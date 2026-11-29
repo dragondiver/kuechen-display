@@ -3,7 +3,8 @@
 
 Drei Befehle, Anleitung in docs/weckwort-probe.md:
 
-  weckwort_probe.py rufe ORDNER      nimmt einzelne Rufe auf, jeder nach einem Ton (auf dem Pi)
+  weckwort_probe.py rufe ORDNER      nimmt einzelne Rufe auf, jeder nach einem Ton (auf dem Pi);
+                                     mit --alle-kanaele alle sechs Kanäle getrennt
   weckwort_probe.py abend ORDNER     nimmt die Küche ohne Ruf auf, in Stücken von 10 Minuten (auf dem Pi)
   weckwort_probe.py zaehlen MODELL   lässt ein openWakeWord-Modell über die Aufnahmen laufen (Pi oder Mac)
 
@@ -60,6 +61,11 @@ def kanal0(roh: bytes, kanaele: int = XVF_KANAELE, kanal: int = XVF_KANAL) -> ar
     proben = array("h")
     proben.frombytes(roh[: len(roh) - len(roh) % (2 * kanaele)])
     return proben[kanal::kanaele]
+
+
+def kanaele_trennen(roh: bytes, kanaele: int = XVF_KANAELE) -> list[array]:
+    """Alle Kanäle aus verschachteltem PCM16, unverändert und gleich lang (dieselben Rahmen)."""
+    return [kanal0(roh, kanaele, kanal) for kanal in range(kanaele)]
 
 
 def pegel_db(proben: array) -> float:
@@ -234,9 +240,15 @@ def ton_datei(ordner: Path) -> Path:
     return pfad
 
 
-def rufe_aufnehmen(ordner: Path, anzahl: int, sekunden: int) -> None:
+def rufe_aufnehmen(
+    ordner: Path, anzahl: int, sekunden: int, alle_kanaele: bool = False
+) -> None:
     ordner.mkdir(parents=True, exist_ok=True)
-    if any(ordner.glob("ruf-*.wav")):
+    # Mit --alle-kanaele liegt nichts direkt im Ordner, sondern in kanal-0 … kanal-5.
+    vorhanden = (
+        ordner.glob("kanal-*/ruf-*.wav") if alle_kanaele else ordner.glob("ruf-*.wav")
+    )
+    if any(vorhanden):
         raise Abbruch(
             f"In {ordner} liegen schon Rufe. Anderen Ordner nehmen oder die alten löschen."
         )
@@ -267,14 +279,25 @@ def rufe_aufnehmen(ordner: Path, anzahl: int, sekunden: int) -> None:
                     f"arecord lieferte keinen Ton (Code {lauf.returncode}, Gerät {MIKRO})"
                 )
             pegel = pegel_db(proben)
-            wav_schreiben(ordner / f"ruf-{n:02d}.wav", proben)
+            if alle_kanaele:
+                for kanal, kanal_proben in enumerate(kanaele_trennen(lauf.stdout)):
+                    ziel = ordner / f"kanal-{kanal}"
+                    ziel.mkdir(exist_ok=True)
+                    wav_schreiben(ziel / f"ruf-{n:02d}.wav", kanal_proben)
+            else:
+                wav_schreiben(ordner / f"ruf-{n:02d}.wav", proben)
             if pegel < LEISE_DB:
                 leise += 1
                 print(f"Spitze {zahl(pegel)} dB, kaum Ton")
             else:
                 print(f"Spitze {zahl(pegel)} dB")
             time.sleep(1)
-    print(f"{anzahl} Rufe in {ordner}.")
+    if alle_kanaele:
+        print(
+            f"{anzahl} Rufe in sechs Kanälen: {ordner}/kanal-0 bis {ordner}/kanal-{XVF_KANAELE - 1}."
+        )
+    else:
+        print(f"{anzahl} Rufe in {ordner}.")
     if leise:
         print(
             f"ACHTUNG: {leise} davon sind fast still. Anhören, bevor gezählt wird.",
@@ -437,6 +460,12 @@ def argumente(argv: list[str] | None = None) -> argparse.Namespace:
     rufe.add_argument("ordner", type=Path)
     rufe.add_argument("--anzahl", type=int, default=20)
     rufe.add_argument("--sekunden", type=int, default=4)
+    rufe.add_argument(
+        "--alle-kanaele",
+        action="store_true",
+        help="jeden Ruf in allen sechs Kanälen sichern (ORDNER/kanal-0 bis kanal-5), "
+        "unverändert und ohne Verstärkung",
+    )
 
     abend = befehle.add_parser("abend", help="Küche ohne Ruf aufnehmen (auf dem Pi)")
     abend.add_argument("ordner", type=Path)
@@ -461,7 +490,7 @@ def main(argv: list[str] | None = None) -> int:
     a = argumente(argv)
     try:
         if a.befehl == "rufe":
-            rufe_aufnehmen(a.ordner, a.anzahl, a.sekunden)
+            rufe_aufnehmen(a.ordner, a.anzahl, a.sekunden, a.alle_kanaele)
         elif a.befehl == "abend":
             abend_aufnehmen(a.ordner, a.stunden)
         else:

@@ -1,5 +1,7 @@
 """Zähllogik der Weckwort-Probe (kuechen-display#111). Ohne Ton, Modell und Pi."""
 
+import contextlib
+import types
 import wave
 from array import array
 
@@ -9,9 +11,11 @@ from weckwort_probe import (
     RAHMEN_S,
     RATE,
     SPERRE_S,
+    XVF_KANAELE,
     Abbruch,
     abend_tabelle,
     ausloeser,
+    kanaele_trennen,
     kanal0,
     main,
     pegel_db,
@@ -39,6 +43,26 @@ def test_kanal0_laesst_angebrochenen_rahmen_weg():
 def test_kanal0_anderer_kanal_und_andere_breite():
     roh = array("h", [1, 2, 3, 4]).tobytes()
     assert list(kanal0(roh, kanaele=2, kanal=1)) == [2, 4]
+
+
+def test_kanaele_trennen_gibt_jedem_kanal_seine_proben():
+    roh = array("h", [10, 11, 12, 13, 14, 15, 20, 21, 22, 23, 24, 25]).tobytes()
+    kanaele = kanaele_trennen(roh)
+    assert [list(k) for k in kanaele] == [
+        [10, 20],
+        [11, 21],
+        [12, 22],
+        [13, 23],
+        [14, 24],
+        [15, 25],
+    ]
+
+
+def test_kanaele_trennen_laesst_angebrochenen_rahmen_weg():
+    roh = array("h", [1, 2, 3, 4, 5, 6, 7, 8, 9]).tobytes() + b"\x07"
+    kanaele = kanaele_trennen(roh)
+    assert len(kanaele) == XVF_KANAELE
+    assert [list(k) for k in kanaele] == [[1], [2], [3], [4], [5], [6]]
 
 
 # --- Pegel -----------------------------------------------------------------------------
@@ -185,3 +209,53 @@ def test_zaehlen_lehnt_tflite_ab(tmp_path, capsys):
     modell.write_bytes(b"")
     assert main(["zaehlen", str(modell), "--abend", str(tmp_path)]) == 1
     assert ".onnx" in capsys.readouterr().err
+
+
+# --- rufe: ein Kanal oder alle sechs, ohne Mikrofon ------------------------------------
+def _aufnahme_vortaeuschen(monkeypatch, sekunden=2):
+    """Ersetzt arecord, Dienst, Ton und Wartezeit. Jeder Kanal hat einen eigenen, festen Wert."""
+    rahmen_zahl = RATE * sekunden
+    roh = array("h", [100, 200, 300, 400, 500, 600] * rahmen_zahl).tobytes()
+    roh += b"\x01"  # angebrochener Rahmen am Ende
+    monkeypatch.setattr(
+        "weckwort_probe.subprocess.run",
+        lambda *a, **k: types.SimpleNamespace(returncode=0, stdout=roh),
+    )
+    monkeypatch.setattr("weckwort_probe.dienst_angehalten", contextlib.nullcontext)
+    monkeypatch.setattr("weckwort_probe.time.sleep", lambda s: None)
+    return rahmen_zahl
+
+
+def test_rufe_ohne_flag_schreibt_kanal_0_in_den_ordner(tmp_path, monkeypatch, capsys):
+    rahmen_zahl = _aufnahme_vortaeuschen(monkeypatch)
+    assert main(["rufe", str(tmp_path), "--anzahl", "2"]) == 0
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["ruf-01.wav", "ruf-02.wav"]
+    proben = wav_lesen(tmp_path / "ruf-01.wav")
+    assert len(proben) == rahmen_zahl
+    assert set(proben) == {100}
+    assert "sechs Kanälen" not in capsys.readouterr().out
+
+
+def test_rufe_mit_flag_schreibt_sechs_unterordner(tmp_path, monkeypatch, capsys):
+    rahmen_zahl = _aufnahme_vortaeuschen(monkeypatch)
+    assert main(["rufe", str(tmp_path), "--anzahl", "2", "--alle-kanaele"]) == 0
+    assert sorted(p.name for p in tmp_path.iterdir()) == [
+        f"kanal-{k}" for k in range(6)
+    ]
+    for kanal in range(6):
+        for name in ("ruf-01.wav", "ruf-02.wav"):
+            proben = wav_lesen(tmp_path / f"kanal-{kanal}" / name)
+            assert len(proben) == rahmen_zahl
+            assert set(proben) == {100 * (kanal + 1)}
+    ausgabe = capsys.readouterr().out
+    # Die gedruckte Spitze bleibt der Wert von Kanal 0 (100 von 32768).
+    assert "Spitze -50,3 dB" in ausgabe
+    assert "sechs Kanälen" in ausgabe
+
+
+def test_rufe_mit_flag_lehnt_vorhandene_aufnahmen_ab(tmp_path, monkeypatch, capsys):
+    _aufnahme_vortaeuschen(monkeypatch)
+    (tmp_path / "kanal-3").mkdir()
+    wav_schreiben(tmp_path / "kanal-3" / "ruf-01.wav", array("h", [0] * RAHMEN))
+    assert main(["rufe", str(tmp_path), "--alle-kanaele"]) == 1
+    assert "schon Rufe" in capsys.readouterr().err
