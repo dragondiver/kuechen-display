@@ -15,7 +15,7 @@ bekommen. Zuerst war das ein Stack-chan-Roboter. Am **4. Oktober** begann danebe
 Übersicht für ein Gerät mit Touchdisplay, Raspberry Pi und Mikrofonleiste. Die
 Stilrichtung stand am selben Tag fest: **Braun und Dieter Rams**.
 
-## Das Gehäuse: von Entwurf C bis O (4.–16. Oktober)
+## Das Gehäuse: von Entwurf C bis O (4.–15. Oktober)
 
 Das Gehäuse entsteht als Blender-Skript, jeder Buchstabe ist ein Entwurf
 (`gehaeuse/blender/entwurf_c.py` bis `entwurf_o.py`). Wichtige Schritte:

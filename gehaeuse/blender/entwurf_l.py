@@ -137,7 +137,7 @@ def label(body_text, size, u, v, m, align="CENTER", nn=3.6):
     return o
 
 label("14:32", 18, -70, 18, TEXT, "LEFT")
-label("Samstag, 4. Oktober", 4.6, -70, 8, TEXT2, "LEFT")
+label("Sonntag, 4. Oktober", 4.6, -70, 8, TEXT2, "LEFT")
 names = ["Rezepte", "YouTube", "Browser", "Eigene Apps"]
 for i, u in enumerate((-54.6, -18.2, 18.2, 54.6)):
     box("kachel", (mm(32), mm(28), mm(0.6)), pt(u, -24, 3.5), TILES[i], bevel=mm(3), seg=4, rot=rot)

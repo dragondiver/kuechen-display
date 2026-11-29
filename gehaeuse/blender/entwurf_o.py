@@ -181,7 +181,7 @@ def label(body_text, size, u, v, m, align="CENTER", nn=3.6):
 
 FX, FY = AW / 154.5, AH / 87
 label("14:32", 18 * FY, -70 * FX, 18 * FY, TEXT, "LEFT")
-label("Samstag, 4. Oktober", 4.6 * FY, -70 * FX, 8 * FY, TEXT2, "LEFT")
+label("Sonntag, 4. Oktober", 4.6 * FY, -70 * FX, 8 * FY, TEXT2, "LEFT")
 names = ["Rezepte", "YouTube", "Browser", "Eigene Apps"]
 for i, u in enumerate([x * FX for x in (-54.6, -18.2, 18.2, 54.6)]):
     box("kachel", (mm(32 * FX), mm(28 * FY), mm(0.6)), pt(u, -24 * FY, 3.5 + NN_UI), TILES[i], bevel=mm(3), seg=4, rot=rot)
