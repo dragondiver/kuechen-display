@@ -132,6 +132,43 @@ bleibt der Dienst aus, bis er von Hand gestartet wird. Nach Strg-C oder einem Fe
 ssh kuechen-display.local 'sudo systemctl start kuechen-dienst'
 ```
 
+### Alle sechs Kanäle aufnehmen
+
+Mit `--alle-kanaele` speichert `rufe` jeden Ruf einmal pro Kanal, damit sich vergleichen lässt, ob
+ein anderer Kanal als Kanal 0 besser erkannt wird (zum Beispiel aus drei Metern Abstand). Die
+sechs Kanäle liefert die 6-Kanal-Firmware des XVF3800 laut
+[Seeed-Wiki](https://wiki.seeedstudio.com/respeaker_xvf3800_introduction/) so:
+
+| Kanal | Inhalt |
+|---|---|
+| 0 | aufbereitetes Audio (Conference), das nimmt sonst `rufe` |
+| 1 | aufbereitetes Audio (ASR) |
+| 2 bis 5 | rohe Mikrofone 0 bis 3 |
+
+```bash
+ssh -t kuechen-display.local 'python3 kuechen-display/werkzeuge/weckwort_probe.py rufe weckwort-probe/studio-fern-6k --anzahl 10 --alle-kanaele'
+```
+
+Es entsteht ein Ordner je Kanal, in jedem dieselben Dateinamen:
+
+```
+studio-fern-6k/kanal-0/ruf-01.wav … ruf-10.wav
+studio-fern-6k/kanal-1/ruf-01.wav … ruf-10.wav
+…
+studio-fern-6k/kanal-5/ruf-01.wav … ruf-10.wav
+```
+
+Die sechs Dateien eines Rufs stammen aus demselben arecord-Lauf und liegen probengenau
+übereinander. Die Proben werden unverändert gespeichert, ohne Verstärkung und ohne Normalisierung;
+die rohen Kanäle 2 bis 5 sind deutlich leiser, das ist so gewollt. Direkt in `ORDNER` liegt in
+diesem Modus keine Datei. Die Spitze in der Zeile nach jedem Ruf ist weiterhin der Wert von Kanal 0.
+
+Jeder `kanal-N`-Ordner lässt sich wie jeder andere Ordner an `zaehlen` geben:
+
+```bash
+… zaehlen elektra.onnx --rufe studio-fern-6k/kanal-0 studio-fern-6k/kanal-1 studio-fern-6k/kanal-2
+```
+
 ## 4. Zählen
 
 Aufnahmen auf den Mac holen:
