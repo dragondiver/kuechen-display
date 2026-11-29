@@ -14,7 +14,7 @@ Maßgeblich ist das drehbare Modell auf der Projektseite:
 <https://dragondiver.github.io/kuechen-display/projekt/>
 
 Dort sieht man Holzmaserung, Bildschirminhalt und Skala so, wie das Gerät aussehen soll.
-Die Screenshots in `projektseite/` halten diesen Stand vom 22.11.2026 fest, falls sich die
+Die Screenshots in `projektseite/` halten den Stand vom 29.11.2026 fest (Dach 2 mm höher), falls sich die
 Seite später ändert. `projektseite/seite_uebersicht.jpg` zeigt alle acht Richtungen auf einem Blatt.
 
 ![Projektseite aus acht Richtungen](projektseite/seite_uebersicht.jpg)
@@ -77,7 +77,7 @@ Bis 27.11.2026 war das Gehäuse 143 mm hoch, die Schräge 148 mm lang. Florian h
 angehoben, damit die Kamera normal eingebaut über das Display passt, und am 29.11.2026 die Maße der
 Kameraaufnahme am Probestück bestätigt. Die Tabelle dazu steht in
 [#6](https://github.com/dragondiver/kuechen-display/issues/6), das Probestück in `gehaeuse/probe/`.
-Die Screenshots in `projektseite/` und `docs/projekt/bilder/entwurf-fertig.jpg` zeigen noch den Stand davor.
+Titelbild und Screenshots sind am 29.11.2026 mit den neuen Maßen neu erzeugt.
 
 Florian hat am 22.11.2026 alle Angaben vom 19.11. gestrichen (Tiefe 120 mm, Höhe 152 mm,
 Schräge 157 mm, Kernplatine auf den Display-Bolzen, Neubau in Code-CAD). Es gilt der Stand
