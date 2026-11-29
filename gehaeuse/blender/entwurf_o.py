@@ -102,7 +102,7 @@ TILES = [mat("t1", (0.9, 0.32, 0.03), 0.4, 0, (1.0, 0.33, 0.04), 0.8),
 # Gehaeuse: Keilprofil (y = Tiefe, z = Hoehe), Ausdehnung in x
 W = mm(235 if acht else 230)
 U0 = -16.3 if acht else -18  # 8″: Rand links = Rand unten = 14 mm  # Display nach links versetzt, rechts Platz fuer die Bedienspalte
-SL = 148.0 if acht else 146.0  # Laenge der Schraege
+SL = 150.0 if acht else 146.0  # Laenge der Schraege; 8″: 148 bis 27.11.2026, Dach 2 mm hoeher (kuechen-display#6)
 _t = math.radians(WINKEL)
 TIEFE = 113.0 if WINKEL == 60 else 105.0  # steiler: Tiefe halten, Oberseite waechst
 HOEHE = SL * math.sin(_t)
@@ -144,6 +144,7 @@ slope = Vector((0, math.cos(TH), math.sin(TH)))
 normal = Vector((0, -math.sin(TH), math.cos(TH)))
 start = Vector((0, mm(YF), mm(0)))
 center = start + slope * mm(71 if acht else 72)
+KAMV = 63 if acht else 66  # 8″: Linsenmitte 134,0 mm auf der Schraege, am Probestueck festgelegt 29.11.2026
 def pt(u, v, nn=0.0, abs_x=False):
     p = center + Vector((mm(u if abs_x else u + U0), 0, 0)) + slope * mm(v) + normal * mm(nn)
     return (p.x, p.y, p.z)
@@ -194,9 +195,9 @@ TOPZ = HOEHE + (1.1 if mantel else 0)
 box("mikroleiste", (mm(124), mm(12), mm(0.8)), (mm(U0), mm((YF + SL * math.cos(_t) + TIEFE / 2) / 2), mm(TOPZ + 0.2)), mat("leiste", (0.08, 0.08, 0.09), 0.6), bevel=mm(1), seg=2)
 for u in (-49.5, -16.5, 16.5, 49.5):
     cyl("mikro", mm(1.2), mm(0.6), (mm(U0 + u), mm((YF + SL * math.cos(_t) + TIEFE / 2) / 2), mm(TOPZ + 0.5)), HOLE, verts=16)
-cyl("kamera_ring", mm(4.2), mm(1.2), pt(0, 66, 0.6), SILVER, rot=rot, verts=32)
-cyl("kamera_linse", mm(3.0), mm(1.6), pt(0, 66, 0.9), LENS, rot=rot, verts=32)
-cyl("kamera_led", mm(1.0), mm(0.8), pt(10, 66, 0.4), TEAL, rot=rot, verts=12)
+cyl("kamera_ring", mm(4.2), mm(1.2), pt(0, KAMV, 0.6), SILVER, rot=rot, verts=32)
+cyl("kamera_linse", mm(3.0), mm(1.6), pt(0, KAMV, 0.9), LENS, rot=rot, verts=32)
+cyl("kamera_led", mm(1.0), mm(0.8), pt(10, KAMV, 0.4), TEAL, rot=rot, verts=12)
 
 # Lautsprecher: regelmaessiges Lochraster (Braun-Art) und oranger Drehknopf
 fy = mm(YF)
@@ -442,6 +443,7 @@ VIEWS = {
     "back": (180, 12, 1.0, 55, mid),
     "top": (0, 84, 1.0, 55, mid),
     "detail": (-20, 32, 0.42, 85, Vector(pt(0, 50, 0))),
+    "leicht": (-22, 16, 0.5, 55, mid),
     "hinten": (155, 18, 1.0, 55, mid),
     "gitter": (-75, 12, 0.32, 85, Vector((-W / 2, mm(SPK_Y), mm(SPK_Z)))),
     "lippe": (-38, 14, 0.42, 85, Vector((mm(30), mm(-51.5), mm(22)))),

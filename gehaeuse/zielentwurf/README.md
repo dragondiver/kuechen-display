@@ -66,11 +66,18 @@ Gemessen am Modell:
 |---|---|
 | Breite | 235 mm |
 | Tiefe | 105 mm |
-| Höhe ohne Füße | 143 mm |
-| Länge der Schräge | 148 mm |
-| Oberseite | 67 mm |
+| Höhe ohne Füße | 145 mm |
+| Länge der Schräge | 150 mm |
+| Oberseite | 66,5 mm |
 | Neigung der Front | 75° |
 | Rückwand | lotrecht |
+| Linsenmitte auf der Schräge | 134 mm |
+
+Bis 27.11.2026 war das Gehäuse 143 mm hoch, die Schräge 148 mm lang. Florian hat das Dach um 2 mm
+angehoben, damit die Kamera normal eingebaut über das Display passt, und am 29.11.2026 die Maße der
+Kameraaufnahme am Probestück bestätigt. Die Tabelle dazu steht in
+[#6](https://github.com/dragondiver/kuechen-display/issues/6), das Probestück in `gehaeuse/probe/`.
+Die Screenshots in `projektseite/` und `docs/projekt/bilder/entwurf-fertig.jpg` zeigen noch den Stand davor.
 
 Florian hat am 22.11.2026 alle Angaben vom 19.11. gestrichen (Tiefe 120 mm, Höhe 152 mm,
 Schräge 157 mm, Kernplatine auf den Display-Bolzen, Neubau in Code-CAD). Es gilt der Stand
