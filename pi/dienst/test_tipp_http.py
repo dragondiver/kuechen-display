@@ -94,8 +94,13 @@ def test_gueltige_anfrage_bleibt_unveraendert(server):
 def test_nachricht_der_bridge_mit_nicht_endlichem_wert_laesst_die_schleife_leben(
     monkeypatch, roh
 ):
+    ausgefuehrt = []
     monkeypatch.setattr(dienst, "leitung", dienst.Leitung())
+    monkeypatch.setattr(dienst, "ausfuehren", ausgefuehrt.append)
     dienst.nachricht_verarbeiten('{"type":"lautstaerke","wert":' + roh + "}")
+    # Ohne Wirkung: keine Aktion, der Regler bleibt. Dass die Schleife danach weiterläuft, zeigt
+    # test_vertrag.py (Leitung.nachricht ergibt []) und der nächste Test (Ausnahmen werden geschluckt).
+    assert ausgefuehrt == [[]]
 
 
 def test_unerwartete_ausnahme_bei_einer_nachricht_wird_geloggt_und_geschluckt(
@@ -111,3 +116,13 @@ def test_unerwartete_ausnahme_bei_einer_nachricht_wird_geloggt_und_geschluckt(
     assert [
         r for r in caplog.records if r.exc_info and "RuntimeError" in repr(r.exc_info)
     ]
+
+
+@pytest.mark.parametrize(
+    "body", ["1" * 5000, "[" * 60000], ids=["5000_ziffern", "60000_klammern"]
+)
+def test_body_den_json_nicht_lesen_kann_ergibt_400(server, body):
+    # Ziffern: ValueError (int-Grenze); Klammern: RecursionError (bleibt unter POST_MAX_BYTES, sonst 413).
+    # Beides endete vorher ohne Antwort (#131).
+    status, _ = post(server, body.encode())
+    assert status == 400

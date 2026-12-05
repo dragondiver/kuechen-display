@@ -266,9 +266,40 @@ def ablage_aufraeumen() -> None:
         an_bruecke(nachricht)
 
 
+def host_erlaubt(host: str | None, port: int) -> bool:
+    return host in (f"localhost:{port}", f"127.0.0.1:{port}")
+
+
 class Handler(StatischOhneCache):
     def log_message(self, format, *args):
         pass
+
+    def parse_request(self) -> bool:
+        """Jede Anfrage muss an localhost oder 127.0.0.1 auf dem eigenen Port gehen. Ein Browser schickt
+        den Namen aus der Adresszeile als Host; eine fremde Seite, die ihren Namen auf 127.0.0.1 zeigen
+        lässt (DNS-Rebinding), kommt mit ihrem eigenen Namen und wird hier abgewiesen (#131)."""
+        if not super().parse_request():
+            return False
+        if not host_erlaubt(self.headers.get("Host"), self.server.server_address[1]):
+            self.send_error(403)
+            return False
+        return True
+
+    def ereignisse_erlaubt(self) -> bool:
+        """Der Strom hat Nebenwirkungen (Kiosk vorn, Rezept zurücksetzen). Durch kommt die Kiosk-Seite
+        (EventSource derselben Herkunft: Sec-Fetch-Site same-origin, bei GET ohne Origin) und curl
+        (beides fehlt). Eine Seite aus dem Netz ist cross-site und trägt ihren Origin (#131)."""
+        port = self.server.server_address[1]
+        if self.headers.get("Sec-Fetch-Site", "same-origin") not in (
+            "same-origin",
+            "none",
+        ):
+            return False
+        origin = self.headers.get("Origin")
+        return origin is None or origin in (
+            f"http://localhost:{port}",
+            f"http://127.0.0.1:{port}",
+        )
 
     def do_GET(self):
         if self.path == "/lage":
@@ -277,6 +308,9 @@ class Handler(StatischOhneCache):
             return self.wach_lage()
         if self.path != "/ereignisse":
             return super().do_GET()
+        if not self.ereignisse_erlaubt():
+            self.send_error(403)
+            return
         with ablage_sperre:
             offen = ablage.kiosk_vorn(time.monotonic())
         # Die Kiosk-Seite ist vorn, also ist kein Rezept offen (die Erweiterung läuft nur in https-Seiten).
@@ -470,6 +504,11 @@ class Handler(StatischOhneCache):
             daten = json.loads(roh) if roh else {}
         except json.JSONDecodeError:
             daten = {}
+        except (ValueError, RecursionError):
+            # Zu lange Ziffernfolge (int-Grenze) oder zu tiefe Verschachtelung: sonst bricht die
+            # Anfrage ohne Antwort ab (#131).
+            self.antworte(400, {"fehler": "Body nicht lesbar"})
+            return
         # Was Mikrofon oder Elektra auslöst, nur mit eigenem Header. Eine fremde Webseite im Kiosk
         # kann ihn nicht ohne Vorabfrage (OPTIONS, beantwortet der Dienst nicht) mitschicken;
         # ohne ihn könnte sie per no-cors-POST das Mikrofon öffnen (verifier zu #71).
