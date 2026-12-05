@@ -4,6 +4,7 @@ import contextlib
 import types
 import wave
 from array import array
+from pathlib import Path
 
 import pytest
 from weckwort_probe import (
@@ -25,6 +26,7 @@ from weckwort_probe import (
     wav_dateien,
     wav_lesen,
     wav_schreiben,
+    zaehlen,
     zeit_text,
 )
 
@@ -259,3 +261,29 @@ def test_rufe_mit_flag_lehnt_vorhandene_aufnahmen_ab(tmp_path, monkeypatch, caps
     wav_schreiben(tmp_path / "kanal-3" / "ruf-01.wav", array("h", [0] * RAHMEN))
     assert main(["rufe", str(tmp_path), "--alle-kanaele"]) == 1
     assert "schon Rufe" in capsys.readouterr().err
+
+
+# --- zaehlen --rufe: gleichnamige Ordner bleiben getrennt ------------------------------
+def test_zaehlen_rufe_haelt_gleichnamige_ordner_auseinander(
+    tmp_path, monkeypatch, capsys
+):
+    class Attrappe:
+        def __init__(self, modell):
+            pass
+
+        def werte(self, proben):
+            return [proben[0] / 1000]
+
+    monkeypatch.setattr("weckwort_probe.Erkenner", Attrappe)
+    ordner = []
+    for eltern, wert in (("a", 900), ("b", 100)):
+        kanal = tmp_path / eltern / "kanal-0"
+        kanal.mkdir(parents=True)
+        wav_schreiben(kanal / "ruf-01.wav", array("h", [wert] * RAHMEN))
+        ordner.append(str(kanal))
+
+    zaehlen(tmp_path / "elektra.onnx", [Path(o) for o in ordner], None, 0.5)
+
+    ausgabe = capsys.readouterr().out
+    assert f"  {ordner[0]}: 0,90" in ausgabe
+    assert f"  {ordner[1]}: 0,10" in ausgabe
