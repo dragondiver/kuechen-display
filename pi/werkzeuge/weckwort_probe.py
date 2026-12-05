@@ -410,7 +410,7 @@ def zaehlen(
                 rechen_s += time.perf_counter() - anfang
                 ton_s += len(proben) / RATE
                 hoechst.append(max(werte, default=0.0))
-            reihen[ordner.name] = hoechst
+            reihen[str(ordner)] = hoechst
         print()
         print("\n".join(rufe_tabelle(reihen)))
         print(f"\nHöchster Wert je Ruf (unter {zahl(schwelle)} wäre überhört):")
