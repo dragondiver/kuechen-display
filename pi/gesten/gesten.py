@@ -10,6 +10,7 @@ Die Kamera läuft nur, wenn dieser Dienst läuft; beim Tischtest nur zum Testen 
 Anleitung: docs/stimme-und-geste.md
 """
 
+import http.client
 import json
 import logging
 import os
@@ -60,7 +61,8 @@ def sende_schleife() -> None:
         )
         try:
             urllib.request.urlopen(anfrage, timeout=2).close()
-        except OSError as fehler:
+        except (OSError, http.client.HTTPException) as fehler:
+            # HTTPException (z. B. BadStatusLine) ist kein OSError; ohne sie stürbe der Thread (#131).
             if art == "geste":
                 log.warning("Geste nicht zugestellt (%s): %s", fehler, ereignis)
 
