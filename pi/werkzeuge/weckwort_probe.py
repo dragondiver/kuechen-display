@@ -359,7 +359,7 @@ class Erkenner:
             from openwakeword.model import Model
         except ImportError as fehler:
             raise Abbruch(
-                f"openwakeword oder numpy fehlt ({fehler}); Einrichtung: docs/weckwort-probe.md"
+                f"openwakeword oder numpy fehlt ({fehler}); Einrichtung: git log -p -- docs/weckwort-probe.md (Stand vor dem 06.12.2026)"
             ) from fehler
         self.numpy = numpy
         try:
@@ -369,7 +369,7 @@ class Erkenner:
         except Exception as fehler:  # onnxruntime wirft je nach Ursache Verschiedenes
             raise Abbruch(
                 f"Modell nicht ladbar: {fehler}. Fehlen die Grundmodelle von openWakeWord? "
-                "Siehe docs/weckwort-probe.md, „Einrichten“."
+                "Siehe git log -p -- docs/weckwort-probe.md (Stand vor dem 06.12.2026)."
             ) from fehler
 
     def werte(self, proben: array) -> list[float]:

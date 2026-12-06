@@ -364,15 +364,15 @@ ssh kuechen-display.local 'journalctl -u kuechen-dienst -f | grep -i aktivierung
 
 ### Nicht gemessen
 
-Auf dem Mac sind die Logik mit einem Stub getestet und ein Lauf mit echtem Hark über eine Aufnahme gemacht.
-Auf dem Pi ist noch nichts gelaufen. Der Gruß ist nur mit Stubs getestet: Ob er am Gerät hörbar ankommt, ob die
-Totzeit von 0,4 s reicht (Bluetooth-Verzögerung, Raumhall) und ob Elektra sich trotzdem hört, ist offen.
+Stand 06.12.2026. Hark v0.5 läuft seit 16:37 im Dienst auf dem Pi (PR #136). Die ersten beiden Rufe kamen an, beim ersten war das Display dunkel und ging an. Den Gruß gibt es seit 17:44 (PR #137). Nach einem Test sagte Florian: Der Gruß klingt gut, der Anfang der Frage kam an. Die Messungen stehen in #111 und in `docs/weckwort-probe.md`.
 
-- Ob Hark auf dem Pi 5 mit Python 3.13 installiert und läuft, die Last des Erkenners und ob die Rahmen
-  ankommen, ohne dass die Warteschlange überläuft.
-- Ob Hark „Hey Elektra“ am XVF3800 auf Kanal 1 so trifft wie in den Aufnahmen von Kanal 0, aus 1 m und aus 3 m.
-- Karins Stimme, Fehlauslöser im Gespräch (Elektriker, Elektrik, Elektronik waren auf dem Mac die Fehltreffer)
-  und beim Fernsehen oder bei Musik. Das bleibt in #111 offen.
+Weiter offen:
+
+- Fehlauslöser im Gespräch und über einen Abend mit Musik und Fernseher (Elektriker, Elektrik, Elektronik waren auf dem Mac die Fehltreffer).
+- Ob Kanal 1 eine Echounterdrückung hat. Das betrifft das Hineinrufen, während das Display spricht.
+- Eine zweite Stimme: Karin mit „Hey Elektra“ am Board.
+- Dauerbetrieb über Stunden.
+- Ob die Totzeit von 0,4 s bei jedem Raumhall und jeder Bluetooth-Verzögerung reicht. Sie ist nicht systematisch gemessen. Ein Gespräch am Display belegt nicht, dass sie immer reicht.
 - Die Wartezeit von „Hey Elektra“ bis zum offenen Mikrofon, auch aus dunklem Display.
 
 ## Einrichten
