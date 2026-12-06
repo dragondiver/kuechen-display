@@ -169,6 +169,11 @@ class Weckwort:
             belegt, jetzt
         )
 
+    def wecken(self) -> int:
+        """Ein Wecken für den Schlafwächter (GET /wach) ohne Wort, z. B. vom Aktivierungswort."""
+        self.wecken_zaehler += 1
+        return self.wecken_zaehler
+
     def wort(self, text: str, belegt: bool, jetzt: float) -> Treffer | None:
         """Ein Erkennungsergebnis. Gibt zurück, was zu tun ist, oder None, wenn nichts."""
         wort, verworfen = wort_lesen(text)
@@ -253,9 +258,10 @@ class Lauscher:
     Rest von vorhin ein Wort ergibt.
     """
 
-    def __init__(self, erkenner, bei_text) -> None:
+    def __init__(self, erkenner, bei_text, name: str = "Weckwort") -> None:
         self.erkenner = erkenner
-        self.bei_text = bei_text  # (text) -> None, läuft im Faden der Erkennung
+        self.bei_text = bei_text  # (ergebnis) -> None, läuft im Faden der Erkennung
+        self.name = name  # fürs Journal
         self.schlange: queue.Queue = queue.Queue(maxsize=WARTESCHLANGE)
         self.bereit = True
         self.hoerte = False
@@ -297,7 +303,7 @@ class Lauscher:
                     self.bei_text(text)
         except Exception:
             log.exception(
-                "Erkennung ausgefallen, das Weckwort ist aus bis zum Neustart"
+                "Erkennung ausgefallen, %s ist aus bis zum Neustart", self.name
             )
             self.bereit = False
             return False

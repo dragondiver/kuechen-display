@@ -11,6 +11,8 @@ WorkingDirectory=/home/florian/kuechen-display/dienst
 Environment=XDG_RUNTIME_DIR=/run/user/1000
 # Weckwort „Weiter“/„Zurück“ bei offenem Rezept (#89): an oder aus. Anleitung: docs/stimme-und-geste.md
 Environment=WECKWORT=an
+# Aktivierungswort „Hey Elektra“ (#111): an oder aus. Anleitung: docs/stimme-und-geste.md
+Environment=AKTIVIERUNG=an
 # Geheimnisse (HA_TOKEN, RUNDFUNK_GERAETE_TOKEN) aus dem 1Password-Environment kuechen-display,
 # auf den Pi gebracht mit heim-agent/deploy/pi-env-push.sh. Das Minus: ohne die Datei startet
 # der Dienst trotzdem und nimmt die alten Token-Dateien unter ~/.config/kuechen-display/.
