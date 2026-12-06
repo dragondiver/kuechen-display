@@ -250,9 +250,9 @@ Alles hier ist aus Quelltext und Handbuch, nicht aus einem Lauf am Gerät.
 
 ## Aktivierungswort „Hey Elektra“
 
-Seit #111, Stand 06.12.2026. „Hey Elektra“ beginnt ein Gespräch, so wie der Tipp auf die Figur. Der Ton wird
-auf dem Pi ausgewertet, es verlässt kein Ton das Gerät. Der Erkenner ist Hark (Alpha, Paket `hark-ww`,
-Tag `v0.5.0-alpha`) mit dem Suchwort „Hey Elektra“, Sprache `de`, Stufe `balanced`. Er braucht nur numpy und
+Seit #111, Stand 06.12.2026. „Hey Elektra“ beginnt ein Gespräch, so wie der Tipp auf die Figur. Der Pi
+wertet den Ton selbst aus, es verlässt kein Ton das Gerät. Der Erkenner ist Hark (Alpha, Paket `hark-ww`,
+Tag `v0.5.0-alpha`, im Skript auf den Commit gepinnt) mit dem Suchwort „Hey Elektra“, Sprache `de`, Stufe `balanced`. Er braucht nur numpy und
 onnxruntime, kein PyTorch.
 
 | Lage | „Hey Elektra“ |
@@ -262,8 +262,7 @@ onnxruntime, kein PyTorch.
 | Keine Leitung zur Bridge | wie beim Tipp: der Hinweis „Elektra ist gerade nicht erreichbar“, es beginnt nichts; ein dunkles Display geht trotzdem an |
 | Elektra hört zu, denkt oder spricht; ein Diktat läuft; Wiedergabe läuft | nichts, dazu noch 1,5 Sekunden danach. Ein Treffer beendet nie ein laufendes Gespräch und unterbricht Elektra nicht |
 
-Eine eigene Rückmeldung gibt es nicht, es kommt kein zusätzlicher Ton. Man sieht und hört, was beim Tipp
-auch passiert.
+Eine eigene Rückmeldung gibt es nicht, es kommt kein zusätzlicher Ton. Die Rückmeldung ist dieselbe wie beim Tipp.
 
 ### Wie es funktioniert
 
@@ -273,10 +272,10 @@ auch passiert.
   braucht auf dem Pi bis zu 104 ms je Kandidat, ein Rahmen ist 60 ms lang. Die Rahmen gehen unverändert hinein
   (960 Proben, float32 in [-1, 1]). Auf dem Mac liefern 60-ms-Rahmen dieselben Treffer wie 80-ms-Blöcke
   (je 9 von 10 Aufnahmen „Hey Elektra“ aus 1 m).
-- Nach jedem Treffer wird der Hark-Strom zurückgesetzt (`reset()`), sonst überhört Hark Folgerufe (#111,
+- Nach jedem Treffer setzt der Dienst den Hark-Strom zurück (`reset()`), sonst überhört Hark Folgerufe (#111,
   29.11.2026). Ein frischer Strom beginnt außerdem, sobald die Erkennung wieder Ton bekommt, also nach einem
   Gespräch, Diktat oder einer Wiedergabe. Nach Zeit wird nicht zurückgesetzt.
-- Hark wird erst beim Start geladen und nicht beim Import. Das Laden (beim ersten Mal mit dem Herunterladen der
+- Der Dienst lädt Hark erst beim Start und nicht beim Import. Das Laden (beim ersten Mal mit dem Herunterladen der
   Gewichte) läuft in einem eigenen Faden, der Dienst startet nicht erst danach.
 - „Weiter“ und „Zurück“ (Vosk, #89) laufen unverändert daneben. Sobald ein Treffer das Gespräch öffnet, ist
   Vosk gesperrt, weil Elektra dran ist. Ob das #115 löst (Vosk hört „Elektra“ als „weiter“), hängt davon ab, wer
@@ -287,12 +286,13 @@ auch passiert.
 `pi/install-kiosk.sh` (aufgerufen von `pi/push.sh`) installiert `hark-ww` in `~/kuechen-venv`:
 
 ```bash
-~/kuechen-venv/bin/pip install "hark-ww @ git+https://github.com/pioborgelt/hark.git@v0.5.0-alpha"
+~/kuechen-venv/bin/pip install "hark-ww @ git+https://github.com/pioborgelt/hark.git@4d3b43c709db95c43c8f1d7582c91c6888fc3959"  # = v0.5.0-alpha
 ```
 
 Das Paket gibt es nicht auf PyPI, deshalb braucht der Pi `git` und Netz. Das Skript installiert nur, wenn die
-Version 0.5.0a0 noch nicht da ist, und lädt danach die Gewichte (rund 47 MB) nach `~/.cache/hark` vor. Lizenz:
-Code MIT, Gewichte CC BY-NC 4.0, für den privaten Gebrauch frei.
+Version 0.5.0a0 noch nicht da ist, und lädt danach die Gewichte (rund 47 MB) nach `~/.cache/hark` vor. Lizenz: Der Code steht unter MIT. Die
+v0.5-Gewichte sind laut Release-Text auf frei lizenzierten Datensätzen trainiert; eine eigene Lizenzangabe für sie
+fehlt im Repo (CC BY-NC 4.0 nennt die README nur für v0.4).
 
 Wie beim Weckwort darf das ausfallen (offline, `git` fehlt): Das Skript nennt den Grund, richtet Dienst, Wächter
 und Kiosk trotzdem ein und weist am Ende noch einmal darauf hin. Ein erneuter Lauf mit Netz holt es nach, danach
@@ -326,6 +326,8 @@ ssh kuechen-display.local 'journalctl -u kuechen-dienst -f | grep -i aktivierung
 | `Aktivierungswort aus (AKTIVIERUNG=aus in der Unit)` | abgeschaltet |
 | `AKTIVIERUNG='…' geht nicht (an oder aus), …` | ungültiger Wert, das Aktivierungswort bleibt aus |
 | `Erkennung kommt nicht mit, … Rahmen verworfen` | Hark rechnet langsamer, als der Ton ankommt |
+| `Erkennung ausgefallen, das Aktivierungswort ist aus bis zum Neustart` | Hark hat beim Rechnen eine Ausnahme geworfen (Traceback darüber); der Dienst läuft weiter |
+| `Aktivierungswort: Gespräch läuft schon, nichts zu tun` | ein Tipp kam dem Treffer um Sekundenbruchteile zuvor; der Treffer ändert nichts |
 
 ### Nicht gemessen
 

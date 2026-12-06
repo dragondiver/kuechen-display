@@ -10,7 +10,8 @@ Ein Prozess, vier Aufgaben:
 - holt Wetter und Termine aus Home Assistant und schickt sie der Seite (docs/datenweg.md).
 
 Ein Gespräch beginnt mit einem Tipp auf die Figur (Festlegung 8.11.2026) oder mit dem Ruf „Hey
-Elektra“ (Aktivierungswort, #111, aktivierung.py; Kanal 1 des XVF3800, Schalter AKTIVIERUNG). Ton geht an den Standardausgang von PipeWire (beim Tischtest Bluetooth).
+Elektra“ (Aktivierungswort, #111, aktivierung.py; Kanal 1 des XVF3800, Schalter AKTIVIERUNG).
+Ton geht an den Standardausgang von PipeWire (beim Tischtest Bluetooth).
 
 Anleitung: docs/stimme-und-geste.md
 """
@@ -948,7 +949,7 @@ def mikro_schleife(weiter=lambda: True, warten=time.sleep) -> None:
                     aufnahme.rahmen(ton)
             if lauscher is not None:
                 lauscher.rahmen(ton, weckwort_hoert())
-            if aktivierung_lauscher is not None:
+            if aktivierung_lauscher is not None and aktivierung_lauscher.bereit:
                 # Hark hört auf Kanal 1; das Gespräch mit der Bridge bleibt auf Kanal 0.
                 hoeren = aktivierung_hoert()
                 aktivierung_lauscher.rahmen(

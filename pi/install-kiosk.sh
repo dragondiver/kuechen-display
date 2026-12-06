@@ -58,16 +58,17 @@ weckwort_einrichten || WECKWORT_FEHLT=1
 # ausfallen (Pi offline, git fehlt): klare Meldung am Ende, der Rest wird trotzdem eingerichtet, der Dienst läuft
 # ohne Aktivierungswort weiter. Die Gewichte (rund 47 MB) holt Hark beim ersten Start nach ~/.cache/hark; damit der
 # Dienst dafür kein Netz braucht, laden wir sie hier schon vor.
-HARK_TAG=v0.5.0-alpha
+# Gepinnt auf den Commit hinter dem Tag v0.5.0-alpha (ein Tag lässt sich verschieben, ein Commit nicht).
+HARK_COMMIT=4d3b43c709db95c43c8f1d7582c91c6888fc3959
 HARK_VERSION=0.5.0a0
 aktivierung_einrichten() {
   command -v git >/dev/null \
     || { echo "git fehlt (sudo apt install git); ohne git kommt hark-ww nicht aus GitHub." >&2; return 1; }
   [ "$(~/kuechen-venv/bin/python -c 'import importlib.metadata as m; print(m.version("hark-ww"))' 2>/dev/null)" = "$HARK_VERSION" ] \
-    || ~/kuechen-venv/bin/pip install -q "hark-ww @ git+https://github.com/pioborgelt/hark.git@$HARK_TAG" \
-    || { echo "hark-ww $HARK_TAG konnte nicht installiert werden (offline?)." >&2; return 1; }
+    || ~/kuechen-venv/bin/pip install -q "hark-ww @ git+https://github.com/pioborgelt/hark.git@$HARK_COMMIT" \
+    || { echo "hark-ww (v0.5.0-alpha) konnte nicht installiert werden (offline?)." >&2; return 1; }
   ~/kuechen-venv/bin/python -c "from hark import streaming; streaming.HarkEngine(threads=1)" \
-    || { echo "Die Hark-Gewichte konnten nicht geladen werden (offline?)." >&2; return 1; }
+    || { echo "Die Hark-Gewichte konnten nicht geladen werden (kein Netz, oder die Prüfsumme der Download-Datei stimmt nicht; Meldung darüber)." >&2; return 1; }
 }
 AKTIVIERUNG_FEHLT=0
 aktivierung_einrichten || AKTIVIERUNG_FEHLT=1

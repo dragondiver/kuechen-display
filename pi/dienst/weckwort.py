@@ -265,6 +265,7 @@ class Lauscher:
         self.schlange: queue.Queue = queue.Queue(maxsize=WARTESCHLANGE)
         self.bereit = True
         self.hoerte = False
+        self.reset_aus = False  # Reset-Zeichen steht noch aus (Schlange war voll)
         self.verworfen = 0
         self.verworfen_gemeldet = float("-inf")  # noch nie gemeldet
 
@@ -274,22 +275,42 @@ class Lauscher:
         if not hoeren:
             if self.hoerte:
                 self.hoerte = False
-                self._geben(None)
+                self.reset_aus = True
+            self._reset_geben()
+            return
+        # Ein offenes Reset-Zeichen kommt vor dem nächsten Rahmen in die Schlange; solange es nicht
+        # hineinpasst, wird auch dieser Rahmen verworfen, sonst bliebe ein Rest von vorhin im Strom.
+        if self.reset_aus and not self._reset_geben():
+            self._voll()
             return
         self.hoerte = True
         self._geben(ton)
+
+    def _reset_geben(self) -> bool:
+        """Legt ein offenes Reset-Zeichen in die Schlange. True, wenn keins mehr aussteht."""
+        if not self.reset_aus:
+            return True
+        try:
+            self.schlange.put_nowait(None)
+        except queue.Full:
+            return False
+        self.reset_aus = False
+        return True
+
+    def _voll(self) -> None:
+        self.verworfen += 1
+        jetzt = time.monotonic()
+        if jetzt - self.verworfen_gemeldet > 60:
+            self.verworfen_gemeldet = jetzt
+            log.warning(
+                "Erkennung kommt nicht mit, %d Rahmen verworfen", self.verworfen
+            )
 
     def _geben(self, element) -> None:
         try:
             self.schlange.put_nowait(element)
         except queue.Full:
-            self.verworfen += 1
-            jetzt = time.monotonic()
-            if jetzt - self.verworfen_gemeldet > 60:
-                self.verworfen_gemeldet = jetzt
-                log.warning(
-                    "Erkennung kommt nicht mit, %d Rahmen verworfen", self.verworfen
-                )
+            self._voll()
 
     def schritt(self) -> bool:
         """Verarbeitet ein Element der Schlange. False, wenn die Erkennung ausgefallen ist."""

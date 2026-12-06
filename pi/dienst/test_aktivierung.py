@@ -4,11 +4,12 @@ import logging
 from array import array
 
 import aktivierung
-import dienst
 import pytest
 from aktivierung import Aktivierung, HarkErkenner, hark_laden
 from vertrag import RAHMEN_PROBEN, ROH_BYTES, XVF_KANAELE
 from weckwort import NACHLAUF_S, Lauscher
+
+import dienst
 
 
 # --- Wann ausgewertet wird ---------------------------------------------------------------
@@ -16,9 +17,8 @@ def test_ohne_belegung_hoert_die_erkennung():
     assert Aktivierung().hoert(False, 100.0)
 
 
-@pytest.mark.parametrize("belegt", [True])
-def test_bei_belegung_hoert_sie_nicht(belegt):
-    assert not Aktivierung().hoert(belegt, 100.0)
+def test_bei_belegung_hoert_sie_nicht():
+    assert not Aktivierung().hoert(True, 100.0)
 
 
 def test_nach_der_belegung_gilt_noch_der_nachlauf():
@@ -377,3 +377,67 @@ def test_mikro_schleife_gibt_hark_kanal_1_und_der_bridge_kanal_0(monkeypatch):
     dienst.mikro_schleife(weiter=lambda: next(runden))
     assert gesendet == [100]  # Kanal 0
     assert fuer_hark == [(200, True)]  # Kanal 1
+
+
+def test_import_scheitert_mit_anderer_ausnahme_als_importerror_ist_ein_satz_kein_absturz():
+    def importieren(name):
+        raise RuntimeError("onnxruntime: libgomp fehlt")
+
+    erkenner, fehler = hark_laden(importieren)
+    assert erkenner is None and "RuntimeError" in fehler and "onnxruntime" in fehler
+
+
+def test_lauscher_setzt_auch_bei_voller_schlange_zurueck():
+    s = FalscherStrom()
+    l = Lauscher(HarkErkenner(s, lambda b: b), lambda t: None)
+    for _ in range(l.schlange.maxsize):
+        l.rahmen(b"r", True)
+    l.rahmen(b"r", False)  # Schlange voll: das Reset-Zeichen passt nicht hinein
+    assert l.reset_aus
+    l.rahmen(
+        b"r", True
+    )  # noch voll: Rahmen wird verworfen, nicht an den alten Strom gehängt
+    assert l.reset_aus and l.verworfen >= 1
+    while not l.schlange.empty():
+        l.schritt()
+    l.rahmen(b"r", False)  # jetzt ist Platz
+    assert not l.reset_aus
+    while not l.schlange.empty():
+        l.schritt()
+    assert s.zurueckgesetzt == 1
+    assert len(s.gepusht) == l.schlange.maxsize
+
+
+def test_neuer_rahmen_nach_offenem_reset_kommt_erst_nach_dem_reset():
+    s = FalscherStrom()
+    l = Lauscher(HarkErkenner(s, lambda b: b), lambda t: None)
+    for _ in range(l.schlange.maxsize):
+        l.rahmen(b"r", True)
+    l.rahmen(b"r", False)
+    l.schlange.get_nowait()  # Platz für genau ein Element
+    l.rahmen(b"neu", True)  # Reset nimmt den Platz, der Rahmen wird verworfen
+    assert not l.reset_aus and l.schlange.full()
+    assert l.verworfen >= 1
+
+
+@pytest.mark.parametrize("was", ["diktat", "wiedergabe"])
+def test_treffer_bei_diktat_oder_wiedergabe_tut_nichts_mit_dem_echten_belegt(
+    dienst_lage, monkeypatch, was
+):
+    import queue
+
+    monkeypatch.undo()  # Fixture-Ersatz von weckwort_belegt zurücknehmen
+    ausgefuehrt = []
+    monkeypatch.setattr(dienst, "leitung", dienst.Leitung())
+    monkeypatch.setattr(dienst, "aktivierung", Aktivierung())
+    monkeypatch.setattr(dienst, "weckwort", dienst.Weckwort(start=1))
+    monkeypatch.setattr(dienst, "ws", object())
+    monkeypatch.setattr(dienst, "ausfuehren", lambda a: ausgefuehrt.extend(a))
+    if was == "diktat":
+        monkeypatch.setattr(dienst, "aufnahme", type("A", (), {"aktiv": True})())
+    else:
+        q: queue.Queue = queue.Queue()
+        q.put(b"ton")
+        monkeypatch.setattr(dienst, "wiedergabe", q)
+    dienst.aktivierung_treffer(treffer(7.0))
+    assert ausgefuehrt == [] and dienst.weckwort.wecken_zaehler == 0

@@ -117,6 +117,11 @@ def hark_laden(
         np = numpy_laden() if numpy_laden else __import__("numpy")
     except ImportError as fehler:
         return None, f"Paket hark-ww fehlt ({fehler}); {HINWEIS_EINRICHTUNG}"
+    except Exception as fehler:  # noqa: BLE001 - kaputte Installation: onnxruntime/numpy werfen RuntimeError, OSError u. a.
+        return None, (
+            f"Hark lässt sich nicht importieren ({type(fehler).__name__}: {fehler}); "
+            f"{HINWEIS_EINRICHTUNG}"
+        )
     try:
         maschine = streaming.HarkEngine(threads=HARK_FAEDEN)
         ziel = maschine.enroll(SUCHWORT, language=SPRACHE, sensitivity=EMPFINDLICHKEIT)
