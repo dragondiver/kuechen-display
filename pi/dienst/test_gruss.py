@@ -256,6 +256,52 @@ def test_wiedergabe_spielt_den_gruss_vor_der_bridge_stimme(lage, monkeypatch):
     assert geschrieben[4] == bytes(RAHMEN_BYTES)  # danach Stille
 
 
+def test_pw_cat_startet_nicht_dann_bleibt_der_gruss_nicht_offen(lage, monkeypatch):
+    dienst.gruss.starten()
+
+    def kaputt(*a, **k):
+        raise FileNotFoundError("pw-cat")
+
+    runden = iter([True, False])
+    monkeypatch.setattr(dienst.subprocess, "Popen", kaputt)
+    dienst.wiedergabe_schleife(weiter=lambda: next(runden), warten=lambda s: None)
+    assert not dienst.gruss.offen and not dienst.gruss.laeuft()
+    assert not dienst.gruss.stumm()  # nichts gespielt, keine Totzeit
+    assert not dienst.weckwort_belegt()
+
+
+def test_pw_cat_bricht_im_lauf_ab_dann_endet_der_gruss_mit_kurzer_totzeit(
+    lage, monkeypatch
+):
+    dienst.gruss.starten()
+    geschrieben = []
+
+    class Stdin:
+        def write(self, rahmen):
+            geschrieben.append(rahmen)
+            raise BrokenPipeError
+
+        def flush(self):
+            pass
+
+    class Prozess:
+        stdin = Stdin()
+
+        def poll(self):
+            return 1
+
+    runden = iter([True, False])
+    monkeypatch.setattr(dienst.subprocess, "Popen", lambda *a, **k: Prozess())
+    monkeypatch.setattr(dienst.time, "sleep", lambda s: None)
+    dienst.wiedergabe_schleife(weiter=lambda: next(runden))
+    assert len(geschrieben) == 1 and not dienst.gruss.offen
+    # Ein Rahmen ging raus: die Totzeit gilt noch, dann ist das Mikrofon wieder frei.
+    assert [dienst.gruss.stumm() for _ in range(NACH_RAHMEN + 1)] == [
+        True
+    ] * NACH_RAHMEN + [False]
+    assert not dienst.weckwort_belegt()
+
+
 def test_mikro_schickt_waehrend_gruss_plus_totzeit_stille_dann_echten_ton(
     lage, monkeypatch
 ):

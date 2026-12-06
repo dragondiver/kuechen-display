@@ -914,6 +914,8 @@ def wiedergabe_schleife(weiter=lambda: True, warten=time.sleep) -> None:
             if not gestoert:
                 log.warning("pw-cat startet nicht: %s, neuer Versuch in 2 s", fehler)
             gestoert = True
+            # Ohne Wiedergabe bliebe der Gruß offen: Das Mikrofon schickte dauerhaft Stille.
+            gruss.stoppen()
             warten(2)
             continue
         if gestoert:
@@ -939,6 +941,8 @@ def wiedergabe_schleife(weiter=lambda: True, warten=time.sleep) -> None:
                     takt = time.monotonic()  # nach einem Hänger nicht hinterherhetzen
         except (BrokenPipeError, OSError):
             log.warning("pw-cat beendet (Code %s), starte neu", prozess.poll())
+            # Der Rest des Grußes wird nie gespielt. Lief schon etwas, gilt die Totzeit noch kurz.
+            gruss.stoppen()
             time.sleep(1)
 
 

@@ -271,17 +271,23 @@ alles andere läuft wie vorher (dann ist die Rückmeldung wie beim Tipp nur die 
 
 Es gibt drei Aufnahmen: `pi/ton/gruss-hi.wav`, `gruss-hey.wav` und `gruss-hallo.wav`. Der Dienst lädt beim
 Start alle `gruss-*.wav` aus `GRUSS_ORDNER` (Standard `pi/ton` im Repo, `~/kuechen-display/ton` auf dem Pi;
-`push.sh` spiegelt die `.wav`-Dateien aus `pi/ton/`) und nimmt bei jedem Treffer zufällig eine. Format: WAV, PCM 16 Bit, mono, 16 kHz; jedes andere
-Format ist ein Fehler im Journal; die Datei wird übersprungen, die anderen gelten. Woher die Aufnahme kommt: `docs/stimme-erzeugen.md`.
+`push.sh` spiegelt die `.wav`-Dateien aus `pi/ton/`) und nimmt bei jedem Treffer zufällig eine. Format: WAV,
+PCM 16 Bit, mono, 16 kHz. Der Dienst überspringt eine Datei mit anderem Format und schreibt eine Zeile ins
+Journal. Die anderen gelten. Woher die Aufnahmen kommen: `docs/stimme-erzeugen.md`.
 
 - Der Gruß liegt in einer eigenen Warteschlange (`pi/dienst/gruss.py`) und geht in der Wiedergabe vor. Die Bridge
   schickt gleich nach „wort“ den Zustand „zuhören“, und der leert die Wiedergabe; die Gruß-Schlange berührt das
-  nicht. Nur der Tipp auf die Figur oder die Geste Stopp beenden den Gruß.
-- Elektra soll den Gruß nicht hören („Hi-Taubheit“, rundfunk#48/#60). Solange der Gruß läuft und danach 0,4 s
-  schickt der Dienst der Bridge Stille statt Kanal 0, im selben 60-ms-Takt. Gezählt wird in Rahmen, nicht in
-  Sekunden: 7 Rahmen (0,42 s) nach dem letzten Gruß-Rahmen. 0,4 s sind kürzer als die 0,8 s beim ESP32, damit
-  niemand, der gleich weiterspricht, den Satzanfang verliert; Zeitmessung hat dort beim Verbindungsaufbau den
-  Satzanfang verschluckt.
+  nicht. Den Gruß beenden der Tipp auf die Figur (`/tipp`), `/stopp` und die Geste Stopp. Auch ein Ausfall von
+  `pw-cat` beendet ihn, damit das Mikrofon nicht dauerhaft stumm bleibt.
+- Elektra soll den Gruß nicht hören. Sonst hielte sie ihn für Sprache des Nutzers (beim ESP32-Elektra
+  „Hi-Taubheit“, rundfunk#48 und #60). Solange der Gruß läuft und danach 0,4 s schickt der Dienst der Bridge
+  Stille statt Kanal 0, im selben 60-ms-Takt.
+- Gezählt wird in Rahmen, nicht in Sekunden: 7 Rahmen (0,42 s) nach dem letzten Gruß-Rahmen. Beim ESP32 hat die
+  Zeitmessung beim Verbindungsaufbau den Satzanfang verschluckt.
+- Die Totzeit ist mit 0,4 s kürzer als die 0,8 s beim ESP32. So verliert niemand den Satzanfang, wenn er gleich
+  weiterspricht.
+- Insgesamt kommt nach dem Treffer rund 0,9 s lang kein Ton bei Elektra an: der Gruß (0,45 bis 0,53 s) plus
+  0,42 s Totzeit.
 - Während des Grußes und der Totzeit wertet auch Hark nichts aus (gilt als Wiedergabe, dazu die 1,5 s Nachlauf).
 - Der Gruß lässt sich nur durch Entfernen der Dateien abschalten (`pi/ton/gruss-*.wav` löschen, `push.sh`); eine
   Lautstärke dafür gibt es nicht, es gilt die Lautstärke der Wiedergabe.
