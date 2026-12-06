@@ -4,12 +4,11 @@ import logging
 from array import array
 
 import aktivierung
+import dienst
 import pytest
 from aktivierung import Aktivierung, HarkErkenner, hark_laden
 from vertrag import RAHMEN_PROBEN, ROH_BYTES, XVF_KANAELE
 from weckwort import NACHLAUF_S, Lauscher
-
-import dienst
 
 
 # --- Wann ausgewertet wird ---------------------------------------------------------------
@@ -359,6 +358,8 @@ def test_mikro_schleife_gibt_hark_kanal_1_und_der_bridge_kanal_0(monkeypatch):
     gesendet, fuer_hark = [], []
 
     class Hark:
+        bereit = True
+
         def rahmen(self, ton, hoeren):
             fuer_hark.append((array("h", ton)[0] if ton else None, hoeren))
 
