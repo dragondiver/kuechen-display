@@ -1,6 +1,7 @@
 name: test
 
-# Prüft den Code, der auf dem Pi läuft (pi/). Braucht kein Secret, damit auch
+# Prüft den Code, der auf dem Pi läuft (pi/), und die Zähl-Werkzeuge der Weckwort-Probe
+# (werkzeuge/weckwort/). Braucht kein Secret, damit auch
 # Dependabot-PRs voll geprüft werden. Die Blender- und Bild-Skripte bleiben außen vor:
 # sie laufen nur von Hand auf dem Mac.
 
@@ -29,10 +30,10 @@ jobs:
 
       - name: ruff
         run: |
-          ruff check pi
-          ruff format --check pi
+          ruff check pi werkzeuge/weckwort
+          ruff format --check pi werkzeuge/weckwort
 
       # Die Tests brauchen weder Kamera noch Ton noch Netz: sie prüfen nur die
       # reine Logik in vertrag.py und geste.py.
       - name: pytest
-        run: python -m pytest -q pi
+        run: python -m pytest -q pi werkzeuge/weckwort

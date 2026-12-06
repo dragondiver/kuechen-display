@@ -1,309 +1,247 @@
-# Probe fürs Aktivierungswort „Elektra“
+# Probe fürs Aktivierungswort „Hey Elektra“
 
-Stand 22.11.2026. Festlegungen stehen in [#111](https://github.com/dragondiver/kuechen-display/issues/111).
+Stand 06.12.2026. Alle Messungen und Festlegungen stehen in [#111](https://github.com/dragondiver/kuechen-display/issues/111).
 
-> **Stand 28.11.2026:** Die Probe mit openWakeWord ist abgeschlossen. Das eigene Modell erkennt
-> Florians „Elektra“ nicht (#111, 25. und 27.11.). Welcher Erkenner es wird, ist offen; verglichen
-> wurden danach Vosk und Hark. Gültig bleiben `rufe` und `abend` zum Aufnehmen am XVF3800. `zaehlen`
-> und das Training im Colab gelten nur für openWakeWord und stehen hier als Beleg.
+Diese Seite beschreibt die Werkzeuge, mit denen sich das Aktivierungswort prüfen lässt. Man nimmt Rufe am Küchen-Display auf, zählt sie mit Hark und lässt Hark live am Mikrofon hören. Sie ist keine Anleitung für den Einbau. Der Einbau läuft seit 06.12.2026 im Küchen-Dienst und steht in [Stimme auf dem Display](stimme-und-geste.html#aktivierungswort-hey-elektra).
 
-Das Küchen-Display soll auf „Elektra“ hören. Bevor ein Erkenner in den Küchen-Dienst kommt, zeigt
-diese Probe, ob [openWakeWord](https://github.com/dscripka/openWakeWord) das Wort gut genug trifft.
-Am Dienst ändert die Probe nichts.
+## Was entschieden ist
 
-Festlegung vom 22.11.2026: Zuerst gibt es nur eine kleine Probe im Studio, wo der Testaufbau steht,
-mit ein paar Rufen (Schritt 3). Sie zeigt, ob das Modell Florians „Elektra“ überhaupt erkennt und ob
-openWakeWord auf dem Pi läuft. Die Durchgänge in der Küche und der Abend ohne Ruf stehen unter
-„Später“ und sind vorerst nicht geplant.
+- Das Wort ist „Hey Elektra“. Florian hat das am 29.11.2026 festgelegt und am 06.12.2026 bestätigt.
+- Den Erkenner liefert [Hark](https://github.com/pioborgelt/hark), Version v0.5.0-alpha (Commit `4d3b43c709db95c43c8f1d7582c91c6888fc3959`). Suchwort „Hey Elektra“, Sprache `de`, Stufe `balanced`.
+- Hark hört auf Kanal 1 des XVF3800. Das Gespräch mit der Bridge bleibt auf Kanal 0.
+- Das bloße Wort „Elektra“ ist aus 3 m auf Kanal 1 zu unsicher. Live trafen 3 von 10 Rufen.
+- Vosk bleibt für „Weiter“ und „Zurück“ (#89). openWakeWord mit eigenem Modell und Porcupine sind raus.
 
-Ein Werkzeug macht alles: `pi/werkzeuge/weckwort_probe.py`.
+Der Schalter im Dienst heißt `AKTIVIERUNG=an|aus`. Er steht in `pi/dienst/kuechen-dienst.service`. Im Abschnitt „Aktivierungswort „Hey Elektra““ von [Stimme auf dem Display](stimme-und-geste.html#aktivierungswort-hey-elektra) steht, wie man ihn umlegt.
 
-| Befehl | macht | läuft auf |
+## Welches Werkzeug läuft wo
+
+| Werkzeug | macht | läuft auf |
 |---|---|---|
-| `rufe ORDNER` | nimmt einzelne Rufe auf, jeden nach einem Ton | Pi |
-| `abend ORDNER` | nimmt den Raum ohne Ruf auf, in Stücken von 10 Minuten (vorerst nicht gebraucht) | Pi |
-| `zaehlen MODELL` | lässt das Modell über die Aufnahmen laufen und zählt | Pi oder Mac |
+| `pi/werkzeuge/weckwort_probe.py rufe ORDNER` | nimmt einzelne Rufe auf, jeden nach einem Ton | Pi |
+| `pi/werkzeuge/weckwort_probe.py abend ORDNER` | nimmt den Raum ohne Ruf auf, in Stücken von 10 Minuten | Pi |
+| `werkzeuge/weckwort/zaehle.py ORDNER` | zählt Aufnahmen mit Hark, auf Wunsch auch mit Vosk und openWakeWord | Mac |
+| `pi/werkzeuge/hark_pi.py` | zählt Aufnahmen mit Hark, misst Rechenzeit und Speicher | Pi |
+| `pi/werkzeuge/hark_live.sh` | lässt Hark live am Mikrofon hören | Pi |
 
-Aufgenommen wird wie im Dienst: Kanal 0 des XVF3800, 16 kHz, mono.
+Die Aufnahmen liegen auf dem Pi und auf dem Mac je unter `~/weckwort-probe`. Auf dem Mac gehören auch das venv und das Vosk-Modell dorthin. Nichts davon kommt ins Git.
 
 ## Was man wissen muss
 
-- Während einer Aufnahme ist der Küchen-Dienst aus. Er hält das Mikrofon fest, zwei Programme
-  können es nicht gleichzeitig lesen. Das Werkzeug hält ihn an und startet ihn danach wieder, auch
-  nach Strg-C. Solange bleibt die Anzeige stehen und Elektra hört nicht. Für einen Durchgang Rufe
-  sind das ein bis zwei Minuten.
-- Das gilt nur für diese Aufnahmen. Mit dem Training hat es nichts zu tun, das läuft im Colab mit
-  künstlichen Stimmen. Ist das Aktivierungswort später eingebaut, hört der Dienst selbst mit.
-- Die Aufnahmen bleiben auf dem Pi und dem Mac. Sie kommen nicht ins Git.
-- openWakeWord ist für Englisch gebaut. Die Trainingsstimmen sprechen „Elektra“ englisch aus. Ob das
-  für die deutsche Aussprache reicht, ist die Frage dieser Probe.
+- Während einer Aufnahme und während eines Live-Laufs ist der Küchen-Dienst aus. Er hält das Mikrofon fest, zwei Programme können es nicht gleichzeitig lesen. Die Werkzeuge halten ihn an und starten ihn danach wieder, auch nach Strg-C. Solange bleibt die Anzeige stehen, und Elektra hört nicht.
+- Bricht die ssh-Sitzung mitten im Lauf ab, oder wird ein Werkzeug mit `kill` beendet, bleibt der Dienst aus. Dann startet man ihn von Hand:
 
-## 1. Modell trainieren
+  ```bash
+  ssh kuechen-display.local 'sudo systemctl start kuechen-dienst'
+  ```
 
-Im Browser, mit Florians Google-Konto. Das README von openWakeWord verlinkt unter „Training New
-Models“ ein Colab-Notebook und nennt dafür weniger als eine Stunde.
+- Hark ist Alpha. Der Code steht unter MIT, die Gewichte unter CC BY-NC 4.0. Für den privaten Gebrauch ist das frei.
+- Aufnahmen aus der Küche enthalten Gespräche der Familie. Sie bleiben auf Pi und Mac.
 
-1. Notebook öffnen:
-   <https://colab.research.google.com/drive/1q1oe2zOyZp7UsB3jJiQ1IFn8z5YfjwEb?usp=sharing>
-2. Als Wort `elektra` eintragen und die Hörprobe abspielen. Klingt sie falsch, die Schreibweise
-   ändern, bis sie dem deutschen „Elektra“ nahekommt (zum Beispiel `electra`).
-3. Training laufen lassen und am Ende die Datei mit der Endung `.onnx` herunterladen. Die
-   `.tflite`-Datei wird nicht gebraucht.
-4. Die Datei als `~/weckwort-probe/elektra.onnx` auf dem Mac ablegen.
+## Aufnehmen
 
-Die Bedienung des Notebooks habe ich nicht selbst durchgespielt, die Schritte stammen aus dem README.
-
-## 2. Einrichten
-
-### Mac
+Das Werkzeug muss auf dem Pi liegen. `pi/push.sh` spiegelt `pi/werkzeuge/` nach `~/kuechen-display/werkzeuge/` und startet den Dienst neu. Ohne Neustart geht eine einzelne Datei:
 
 ```bash
-mkdir -p ~/weckwort-probe && cd ~/weckwort-probe
+scp pi/werkzeuge/weckwort_probe.py kuechen-display.local:kuechen-display/werkzeuge/
 ```
 
+Aufnehmen braucht auf dem Pi nur die Standardbibliothek. Vor jedem Ruf kommt ein kurzer Ton aus dem Lautsprecher. Danach sagt man einmal „Hey Elektra“, in normaler Lautstärke. Ohne `--anzahl` sind es 20 Rufe von je 4 Sekunden (`--sekunden` ändert die Länge).
+
 ```bash
-uv venv --python 3.13 venv
+ssh -t kuechen-display.local 'python3 kuechen-display/werkzeuge/weckwort_probe.py rufe weckwort-probe/hey-elektra-fern --anzahl 10'
 ```
 
-```bash
-uv pip install --python venv/bin/python --no-deps openwakeword==0.6.0
-```
+Nach jedem Ruf steht die Spitze in dB in der Zeile. Werte unter −50 dB heißen, dass kaum Ton ankam. Das Werkzeug warnt am Ende. Kommt kein Ton aus dem Lautsprecher, meldet es das und macht ohne Ton weiter.
+
+### Kanäle
+
+Der XVF3800 liefert mit der 6-Kanal-Firmware sechs Kanäle (laut [Seeed-Wiki](https://wiki.seeedstudio.com/respeaker_xvf3800_introduction/)):
+
+| Kanal | Inhalt | Wofür |
+|---|---|---|
+| 0 | aufbereitetes Audio (Conference) | Gespräch mit der Bridge; für Erkenner der schlechteste Kanal |
+| 1 | aufbereitetes Audio (ASR) | Hark im Küchen-Dienst |
+| 2 bis 5 | rohe Mikrofone 0 bis 3, ohne Echounterdrückung | zum Vergleichen |
+
+Ohne Option speichert `rufe` nur Kanal 0. Das ist nicht der Kanal, den Hark im Dienst hört. Wer Hark prüfen will, nimmt mit `--alle-kanaele` auf:
 
 ```bash
-uv pip install --python venv/bin/python onnxruntime numpy scipy scikit-learn tqdm requests
-```
-
-```bash
-venv/bin/python -c "import openwakeword.utils as u; u.download_models(['hey_jarvis'])"
-```
-
-Der letzte Befehl holt die zwei Grundmodelle von openWakeWord (Melspektrogramm und Embedding), ohne
-die kein Wortmodell läuft, und dazu das Beispielmodell „hey jarvis“.
-
-### Pi
-
-Das Werkzeug kopieren. Das geht ohne `pi/push.sh`, der Dienst startet dabei nicht neu:
-
-```bash
-scp ~/Development/kuechen-display/pi/werkzeuge/weckwort_probe.py kuechen-display.local:kuechen-display/werkzeuge/
-```
-
-Aufnehmen braucht auf dem Pi nichts weiter. Nur wenn auch dort gezählt werden soll (Schritt 4,
-für die Last), kommt openWakeWord in eine eigene Umgebung neben `~/kuechen-venv`:
-
-```bash
-ssh kuechen-display.local 'python3 -m venv ~/weckwort-venv && ~/weckwort-venv/bin/pip install -q --no-deps openwakeword==0.6.0 && ~/weckwort-venv/bin/pip install -q onnxruntime numpy scipy scikit-learn tqdm requests'
-```
-
-```bash
-ssh kuechen-display.local '~/weckwort-venv/bin/python -c "import openwakeword.utils as u; u.download_models([\"hey_jarvis\"])"'
-```
-
-`--no-deps` ist Absicht: openWakeWord verlangt unter Linux `tflite-runtime`, und davon gibt es kein
-Rad für Python 3.13. Mit `onnxruntime` und der `.onnx`-Datei wird es nicht gebraucht.
-
-## 3. Ein paar Rufe im Studio aufnehmen
-
-Auf dem Pi, in einer ssh-Sitzung. Vor jedem Ruf kommt ein kurzer Ton aus dem Lautsprecher, danach
-einmal „Elektra“ sagen, in normaler Lautstärke. Zehn Rufe von je 4 Sekunden dauern etwa eine Minute.
-
-Einmal aus der Nähe, etwa einen Meter vor dem Aufbau:
-
-```bash
-ssh -t kuechen-display.local 'python3 kuechen-display/werkzeuge/weckwort_probe.py rufe weckwort-probe/studio-nah --anzahl 10'
-```
-
-Einmal von weiter weg, etwa drei Meter:
-
-```bash
-ssh -t kuechen-display.local 'python3 kuechen-display/werkzeuge/weckwort_probe.py rufe weckwort-probe/studio-fern --anzahl 10'
-```
-
-Nach jedem Ruf steht die Spitze in dB in der Zeile. Werte unter −50 dB heißen, dass kaum Ton
-ankam; das Werkzeug warnt am Ende. Kommt kein Ton aus dem Lautsprecher, meldet es das und macht
-ohne Ton weiter, dann zählt die Zeile „Ruf 3/10 …“ als Zeichen.
-
-Ohne `--anzahl` sind es 20 Rufe. Andere Länge: `--sekunden 3`.
-
-Bricht die ssh-Sitzung mitten in einem Durchgang ab oder wird das Werkzeug mit `kill` beendet,
-bleibt der Dienst aus, bis er von Hand gestartet wird. Nach Strg-C oder einem Fehler startet das Werkzeug ihn selbst wieder:
-
-```bash
-ssh kuechen-display.local 'sudo systemctl start kuechen-dienst'
-```
-
-### Alle sechs Kanäle aufnehmen
-
-Mit `--alle-kanaele` speichert `rufe` jeden Ruf einmal pro Kanal, damit sich vergleichen lässt, ob
-ein anderer Kanal als Kanal 0 besser erkannt wird (zum Beispiel aus drei Metern Abstand). Die
-sechs Kanäle liefert die 6-Kanal-Firmware des XVF3800 laut
-[Seeed-Wiki](https://wiki.seeedstudio.com/respeaker_xvf3800_introduction/) so:
-
-| Kanal | Inhalt |
-|---|---|
-| 0 | aufbereitetes Audio (Conference), das nimmt sonst `rufe` |
-| 1 | aufbereitetes Audio (ASR) |
-| 2 bis 5 | rohe Mikrofone 0 bis 3 |
-
-```bash
-ssh -t kuechen-display.local 'python3 kuechen-display/werkzeuge/weckwort_probe.py rufe weckwort-probe/studio-fern-6k --anzahl 10 --alle-kanaele'
+ssh -t kuechen-display.local 'python3 kuechen-display/werkzeuge/weckwort_probe.py rufe weckwort-probe/hey-elektra-fern-6k --anzahl 10 --alle-kanaele'
 ```
 
 Es entsteht ein Ordner je Kanal, in jedem dieselben Dateinamen:
 
 ```
-studio-fern-6k/kanal-0/ruf-01.wav … ruf-10.wav
-studio-fern-6k/kanal-1/ruf-01.wav … ruf-10.wav
+hey-elektra-fern-6k/kanal-0/ruf-01.wav … ruf-10.wav
+hey-elektra-fern-6k/kanal-1/ruf-01.wav … ruf-10.wav
 …
-studio-fern-6k/kanal-5/ruf-01.wav … ruf-10.wav
+hey-elektra-fern-6k/kanal-5/ruf-01.wav … ruf-10.wav
 ```
 
-Die sechs Dateien eines Rufs stammen aus demselben arecord-Lauf und liegen probengenau
-übereinander. Die Proben werden unverändert gespeichert, ohne Verstärkung und ohne Normalisierung;
-die rohen Kanäle 2 bis 5 sind deutlich leiser, das ist so gewollt. Direkt in `ORDNER` liegt in
-diesem Modus keine Datei. Die Spitze in der Zeile nach jedem Ruf ist weiterhin der Wert von Kanal 0.
+Die sechs Dateien eines Rufs stammen aus demselben arecord-Lauf und liegen probengenau übereinander. Die Proben werden unverändert gespeichert, ohne Verstärkung. Die rohen Kanäle 2 bis 5 sind deutlich leiser. Das ist so gewollt. Die Spitze in der Zeile nach jedem Ruf gehört zu Kanal 0.
 
-Jeder `kanal-N`-Ordner lässt sich wie jeder andere Ordner an `zaehlen` geben:
+### Raum ohne Ruf
 
-```bash
-… zaehlen elektra.onnx --rufe studio-fern-6k/kanal-0 studio-fern-6k/kanal-1 studio-fern-6k/kanal-2
-```
-
-## 4. Zählen
-
-Aufnahmen auf den Mac holen:
-
-```bash
-rsync -a kuechen-display.local:weckwort-probe/ ~/weckwort-probe/
-```
-
-Zählen:
-
-```bash
-cd ~/weckwort-probe && venv/bin/python ~/Development/kuechen-display/pi/werkzeuge/weckwort_probe.py zaehlen elektra.onnx --rufe studio-nah studio-fern
-```
-
-Die Ausgabe sieht so aus (Zahlen erfunden):
-
-```text
-Rufe           0,3    0,4    0,5    0,6    0,7
-studio-nah   10/10  10/10   9/10   8/10   6/10
-studio-fern  10/10   9/10   8/10   6/10   4/10
-
-Höchster Wert je Ruf (unter 0,5 wäre überhört):
-  studio-nah: 0,98 0,91 0,43 …
-```
-
-Die Tabelle zeigt je Ordner, wie viele Rufe bei welcher Schwelle erkannt wären. Ein Ruf zählt, wenn
-der höchste Wert seiner Aufnahme die Schwelle erreicht. Die Zeilen darunter nennen den Wert jedes
-einzelnen Rufs; `--schwelle 0.6` ändert nur die Zahl in der Überschrift dieser Liste.
-
-Was die kleine Probe sagt: Liegen die meisten Werte nahe 1, erkennt das Modell die Aussprache, und
-es lohnt sich weiterzumachen. Liegen viele unter 0,5, hilft vielleicht eine andere Schreibweise im
-Training (Schritt 1), sonst ist openWakeWord für dieses Wort nicht geeignet. Über Fehlauslöser sagt
-sie nichts.
-
-Für die Last dasselbe einmal auf dem Pi:
-
-```bash
-scp ~/weckwort-probe/elektra.onnx kuechen-display.local:weckwort-probe/
-```
-
-```bash
-ssh kuechen-display.local 'cd weckwort-probe && ~/weckwort-venv/bin/python ~/kuechen-display/werkzeuge/weckwort_probe.py zaehlen elektra.onnx --rufe studio-nah'
-```
-
-Die letzte Zeile nennt die Rechenzeit als Anteil eines Kerns im Dauerbetrieb.
-
-## Später: Küche und Fehlauslöser
-
-Vorerst nicht geplant (Festlegung 22.11.2026). Das Werkzeug kann es schon, falls es so weit kommt.
-
-Rufe in der Küche, je 20, jeder Durchgang in einen eigenen Ordner:
-
-| Ordner | Platz | dazu |
-|---|---|---|
-| `herd-ruhe` | Herd | nichts |
-| `herd-abzug` | Herd | Abzug an |
-| `herd-musik` | Herd | Musik vom Evoke |
-| `tisch-ruhe` | Tisch | nichts |
-| `tisch-abzug` | Tisch | Abzug an |
-| `tisch-musik` | Tisch | Musik vom Evoke |
-
-```bash
-ssh -t kuechen-display.local 'python3 kuechen-display/werkzeuge/weckwort_probe.py rufe weckwort-probe/herd-ruhe'
-```
-
-Fehlauslöser: eine Aufnahme ohne Ruf, mit Gespräch, Kochen, Musik oder Fernseher. Je länger, desto
-genauer die Zahl; drei Stunden sind rund 350 MB. Der Dienst ist die ganze Zeit aus, und die
-ssh-Sitzung muss offen bleiben. Strg-C hört früher auf, die fertigen Stücke bleiben. Aufnahmen aus
-der Küche enthalten Gespräche der Familie und bleiben auf Pi und Mac.
+`abend` nimmt den Raum ohne Ruf auf, mit Gespräch, Kochen, Musik oder Fernseher. Es ist das Werkzeug für den Fehlauslöser-Test, der noch offen ist. Drei Stunden sind rund 350 MB. Der Dienst ist die ganze Zeit aus, und die ssh-Sitzung muss offen bleiben. Strg-C hört früher auf, die fertigen Stücke bleiben.
 
 ```bash
 ssh -t kuechen-display.local 'python3 kuechen-display/werkzeuge/weckwort_probe.py abend weckwort-probe/abend --stunden 3'
 ```
 
-Gezählt wird mit `--abend`:
+`abend` speichert nur Kanal 0, 16 kHz, mono. Hark hört im Dienst auf Kanal 1. Die Aufnahme zeigt also, wie Hark auf dem schlechtesten Kanal reagiert, nicht wie im Dienst.
+
+## Zählen auf dem Mac
+
+`zaehle.py` zählt einen Aufnahme-Ordner und gibt eine Markdown-Tabelle aus. Hat der Ordner Unterordner `kanal-0` bis `kanal-5`, gibt es eine Zeile je Kanal.
+
+### Zwei Zählweisen
+
+Hark arbeitet mit einem Strom. Was vorher im Strom lag, beeinflusst das Ergebnis. Deshalb zählt `zaehle.py` auf zwei Arten:
+
+- einzeln: Jede Datei läuft in einem frischen Strom, mit 0,5 s Nullen davor und 1,5 s Nullen danach.
+- Strom: Alle Dateien eines Ordners laufen hintereinander durch einen Strom. Das ist die strengere Zählweise. Ein Ruf zählt, wenn ein Treffer in seine Datei fällt oder bis 0,3 s nach ihrem Ende.
+
+Beide Zahlen stehen nebeneinander. Welche der Wirklichkeit näher kommt, zeigt erst ein Lauf am Mikrofon. Im Dienst setzt Hark den Strom nach jedem Treffer zurück.
+
+### Einrichten
+
+Der Mac braucht Colima mit Docker. Hark läuft im Container, ohne Netz, und die Aufnahmen sind nur lesbar eingebunden.
 
 ```bash
-cd ~/weckwort-probe && venv/bin/python ~/Development/kuechen-display/pi/werkzeuge/weckwort_probe.py zaehlen elektra.onnx --rufe herd-ruhe tisch-ruhe --abend abend
+colima start
 ```
+
+Das Image kommt über seinen Digest und bekommt ein lokales Tag. So bleibt die Version festgelegt. Der Digest gehört zu v0.5.0-alpha (auf ghcr unter dem Tag `alpha`).
+
+```bash
+docker pull ghcr.io/pioborgelt/hark@sha256:93eeba62bb47ef998638fd9e078d8d608b5e552b321b643fa7a4061aed0b5614
+docker tag ghcr.io/pioborgelt/hark@sha256:93eeba62bb47ef998638fd9e078d8d608b5e552b321b643fa7a4061aed0b5614 hark:v0.5.0
+```
+
+Die Gewichte (47 MB) liegen im Docker-Volume `hark-data-v5`. Beim ersten Mal lädt Hark sie aus dem Netz. `zaehle.py` läuft mit `--network none` und kann das nicht. Deshalb läuft der erste Start einmal ohne diese Sperre:
+
+```bash
+docker run --rm --entrypoint python -v hark-data-v5:/data hark:v0.5.0 -c "from hark import streaming as s; s.HarkEngine(threads=2).enroll('Hey Elektra', language='de'); print('fertig')"
+```
+
+Aufnahmen vom Pi holen:
+
+```bash
+rsync -a kuechen-display.local:weckwort-probe/ ~/weckwort-probe/
+```
+
+Für Hark allein ist das genug. Vosk und openWakeWord liefern nur Vergleichszahlen (`--vosk`, `--oww`). Dafür braucht es ein venv im Aufnahmen-Ordner und für Vosk das Modell:
+
+```bash
+cd ~/weckwort-probe
+uv venv --python 3.13 venv
+uv pip install --python venv/bin/python vosk==0.3.44
+curl -LO https://alphacephei.com/vosk/models/vosk-model-small-de-0.15.zip
+mkdir -p vosk-modell && unzip -q vosk-model-small-de-0.15.zip -d vosk-modell
+```
+
+Für `--oww` kommt openWakeWord dazu: `uv pip install --python venv/bin/python --no-deps openwakeword==0.6.0` und dann `uv pip install --python venv/bin/python onnxruntime numpy scipy scikit-learn tqdm requests`. Die fertigen Modelle holt `import openwakeword.utils as u; u.download_models(['alexa'])`.
+
+### Aufruf
+
+```bash
+~/weckwort-probe/venv/bin/python ~/Development/kuechen-display/werkzeuge/weckwort/zaehle.py hey-elektra-fern-6k --vosk ""
+```
+
+Die Ordnernamen gelten relativ zum Aufnahmen-Ordner. Der Standard ist `~/weckwort-probe`. Einen anderen Ordner nennt `--aufnahmen PFAD` oder die Umgebungsvariable `WECKWORT_AUFNAHMEN`. Das Skript und der Aufnahmen-Ordner müssen unter `$HOME` liegen, sonst sieht Colima sie nicht.
+
+Ergebnis (Hark v0.5, „Hey Elektra“, `balanced`, 06.12.2026):
 
 ```text
-Abend: 2,95 h in 18 Dateien
-Schwelle  Fehlauslöser  je Stunde
-     0,3             9        3,1
-     0,5             2        0,7
-     0,7             0        0,0
-
-Fehlauslöser bei Schwelle 0,5, zum Nachhören:
-  abend-003.wav bei 04:12 (Wert 0,81)
+| Ordner | Rufe | Hark v5 „Hey Elektra“ einzeln | Hark v5 „Hey Elektra“ Strom |
+|---|---|---|---|
+| hey-elektra-fern-6k/kanal-0 | 10 | 8 | 8 |
+| hey-elektra-fern-6k/kanal-1 | 10 | 10 | 9 |
+| hey-elektra-fern-6k/kanal-2 | 10 | 10 | 10 |
+| hey-elektra-fern-6k/kanal-3 | 10 | 9 | 9 |
+| hey-elektra-fern-6k/kanal-4 | 10 | 10 | 9 |
+| hey-elektra-fern-6k/kanal-5 | 10 | 10 | 9 |
 ```
 
-Nach einem Auslöser zählt 2 Sekunden lang kein zweiter. Die Liste nennt Datei und Stelle, damit man
-nachhören kann, was ausgelöst hat. Grenzwerte dafür, wann das Ergebnis „passt“, sind nicht
-festgelegt (#111).
+Die wichtigsten Optionen:
 
-## Vorher ausprobieren, ohne eigenes Modell
+| Option | Wirkung |
+|---|---|
+| `--hark "Hey Elektra,Elektra"` | Suchwörter für Hark, durch Komma getrennt. Standard ist „Hey Elektra“. Mit `""` fällt Hark weg. |
+| `--stufe sensitive` | Hark-Stufe, Standard `balanced`. |
+| `--hark-version v4` | das alte Hark v0.4 (Image `hark:v0.4.0`, Volume `hark-data-v4`) |
+| `--vosk "hey electra"` | zählt mit Vosk, unverändert und auf −6 dB Spitze angehoben. Das ist der Standard, `""` lässt Vosk weg. |
+| `--oww alexa` | zählt mit einem fertigen openWakeWord-Modell oder mit `PFAD.onnx`, ab `--schwelle` (Standard 0,5) |
+| `--aufnahmen`, `--vosk-modell`, `--oww-modelle` | andere Orte als die Standardorte im Aufnahmen-Ordner |
 
-Mit dem Beispielmodell „hey jarvis“ und einer Mac-Stimme lässt sich prüfen, ob die Einrichtung auf
-dem Mac stimmt:
+Die Tabelle zählt Rufe, also Dateien mit mindestens einem Treffer. Wie oft Hark in einer langen Aufnahme auslöst, sagt sie nicht. Für die Abendaufnahme (Stücke von 10 Minuten) taugt sie deshalb nur grob.
+
+Bei einer neuen Hark-Version lohnt es sich, die vorhandenen Aufnahmen neu zu zählen. Man beginnt mit dem bloßen „Elektra“ (`elektra-fern-6k`, `studio-nah`, `studio-fern`) und nimmt dann „Hey Elektra“ (`hey-elektra-fern-6k`).
+
+## Zählen und Hören auf dem Pi
+
+Hark läuft auf dem Pi in einem eigenen venv neben dem Küchen-Dienst. Der Dienst und sein venv bleiben unberührt.
 
 ```bash
-cd ~/weckwort-probe && mkdir -p test && say -v Samantha -o test/tmp.aiff "Hey Jarvis" && afconvert -f WAVE -d LEI16@16000 -c 1 test/tmp.aiff test/ruf-01.wav
+ssh kuechen-display.local 'python3 -m venv ~/hark5-venv && ~/hark5-venv/bin/pip install "hark-ww @ git+https://github.com/pioborgelt/hark.git@v0.5.0-alpha"'
 ```
+
+Das Tag `v0.5.0-alpha` ist der Commit, den `pi/install-kiosk.sh` für den Dienst festlegt. Nach `pi/push.sh` liegen die Werkzeuge unter `~/kuechen-display/werkzeuge/`.
+
+### Zählen
+
+`hark_pi.py` zählt dieselben zwei Zählweisen wie `zaehle.py` und misst dazu Rechenzeit und Speicher. Es läuft, während der Dienst läuft.
 
 ```bash
-cd ~/weckwort-probe && venv/bin/python ~/Development/kuechen-display/pi/werkzeuge/weckwort_probe.py zaehlen venv/lib/python3.13/site-packages/openwakeword/resources/models/hey_jarvis_v0.1.onnx --rufe test
+ssh kuechen-display.local 'cd weckwort-probe && ~/hark5-venv/bin/python ~/kuechen-display/werkzeuge/hark_pi.py "Hey Elektra" hey-elektra-fern-6k/kanal-1 hey-elektra-nah'
 ```
 
-Erwartet: `test  1/1` in allen Spalten. In `test/` liegt dann noch `tmp.aiff`, die das Werkzeug
-übergeht.
+Je Ordner steht eine Zeile mit „einzeln“ und „Strom“ und der Last als Anteil eines Kerns. Am Ende folgen 60 Sekunden Rauschen (Last in Ruhe) und der höchste Speicherstand des Prozesses.
 
-## Aufräumen
+### Live hören
 
-Nach der Probe, wenn die Zahlen in #111 stehen:
+`hark_live.sh` hält den Dienst an, liest alle sechs Kanäle mit arecord und gibt einen davon an Hark. Danach startet es den Dienst wieder, auch nach Strg-C oder wenn die ssh-Verbindung abreißt. Dafür ruft es `sudo systemctl` auf, deshalb `ssh -t`.
 
 ```bash
-ssh kuechen-display.local 'rm -r ~/weckwort-probe ~/weckwort-venv'
+ssh -t kuechen-display.local 'kuechen-display/werkzeuge/hark_live.sh --kanal 1 --anzahl 10 --abstand 5'
 ```
 
-Auf dem Mac `~/weckwort-probe` löschen, sobald die Aufnahmen nicht mehr gebraucht werden.
+Vor jedem Ruf kommt ein Ton, nach einem Treffer ein höherer Doppelton. Am Ende steht, wie viele Rufe erkannt wurden und wie hoch die Last war. Die Optionen:
+
+| Option | Wirkung |
+|---|---|
+| `--kanal N` | welcher Kanal an Hark geht, Standard 1 |
+| `--wort "Hey Elektra"` | Suchwort |
+| `--frei SEKUNDEN` | ohne Töne zuhören, selbst rufen und mitzählen |
+| `--takt SEKUNDEN` | mit `--frei`: alle so viele Sekunden ein Startton |
+| `--mitschnitt DATEI.wav` | mit `--frei`: alle sechs Kanäle nebenher sichern, zum Nachzählen am Mac |
+| `--kein-doppelton` | nach einem Treffer keinen Ton spielen |
+| `--ohne-reset`, `--ohne-ruhe-reset` | den Strom nach einem Treffer oder in Ruhe nicht zurücksetzen |
+
+Das Skript setzt den Strom nach jedem Treffer zurück und in Ruhe alle zwei Sekunden. Das ist die Abhilfe für einen Fehler in Hark v0.4, der Rufe überhörte (#111, 29.11.2026). Der Dienst setzt nach einem Treffer zurück, nicht nach Zeit. `HARK_VENV=PFAD` wählt ein anderes venv.
+
+## Früher: openWakeWord
+
+Die Probe begann am 22.11.2026 mit einem eigenen openWakeWord-Modell für „Elektra“, trainiert im Colab-Notebook. Das Modell erkannte Florians Rufe nicht, 0 von 20 aus 1 m und aus 3 m. Mac-Stimmen erkannte es (6 von 6 englische Stimmen). Auch Florians englisch gesprochenes „Electra“ blieb bei 0 von 5. Das fertige Modell „hey jarvis“ traf dagegen 4 von 5. Der Tonweg war also nicht schuld.
+
+Danach kamen Porcupine (die kostenlose Stufe gibt es seit 30.06.2026 nicht mehr), Vosk (trifft „electra“, löst aber zu oft falsch aus) und Hark. Die Zahlen stehen in den Kommentaren von #111. Die ausführliche Anleitung mit Training, Einrichtung und `zaehlen MODELL` stand bis zum 06.12.2026 in dieser Datei. Sie liegt in der Git-Historie (`git log -- docs/weckwort-probe.md`).
+
+`weckwort_probe.py zaehlen MODELL` gibt es noch. Es zählt ein openWakeWord-Modell über die Aufnahmen und hat Tests (`pi/werkzeuge/test_weckwort_probe.py`).
 
 ## Gemessen und nicht gemessen
 
-Gemessen am 22.11.2026 auf dem Mac (Python 3.13, openWakeWord 0.6.0 mit `--no-deps`, onnxruntime):
+Gemessen, alles mit einer Stimme (Florian), im Studio, je ein Durchgang. Quelle sind die Kommentare in #111 vom 06.12.2026.
 
-- `zaehlen` mit dem Beispielmodell „hey jarvis“: fünf mit `say` erzeugte Rufe (vier englische
-  Stimmen) ergeben 5/5 bei allen Schwellen, „Hey Jasmin“, „Spotify“ und „Guten Morgen“ ergeben 0/3.
-- Ein deutscher Absatz ohne das Wort löst nicht aus. Ein englischer Absatz mit „Hey Jarvis“ in der
-  Mitte löst einmal aus, mit Datei und Stelle in der Liste.
-- Die Zähllogik hat Tests (`pi/werkzeuge/test_weckwort_probe.py`).
+- Aufnahmen aus 3 m, „Hey Elektra“, Hark v0.5 auf dem Mac, einzeln / Strom: Kanal 0 8 / 8, Kanal 1 10 / 9, Kanal 2 10 / 10, Kanal 3 9 / 9, Kanal 4 10 / 9, Kanal 5 10 / 9. Aus 1 m (`hey-elektra-nah`): 9 / 9.
+- Hark v0.5 auf dem Pi hat dieselben Trefferzahlen wie auf dem Mac. Speicher des Prozesses 168 MB, Laden 1,0 s, in Ruhe 2 % eines Kerns, beim Zählen der Rufe 8 bis 11 %. Der längste 80-ms-Schritt dauerte 83 bis 104 ms. Er entsteht nur, wenn die zweite Stufe einen Kandidaten prüft. Die Temperatur stieg von 49 auf 53 °C, `throttled=0x0`.
+- Live am XVF3800 auf Kanal 1, etwa 3 m, Abstand 5 s: „Hey Elektra“ 9 von 10, bloßes „Elektra“ 3 von 10.
+- Fehlauslöser auf Aufnahmen: In zehn deutschen Sätzen (Mac-Stimme Anna) löst „Hey Elektra“ zweimal aus („Der Elektriker kommt morgen um zehn“, „Die Elektrik im Keller ist alt“). Auf „Alexa“ (6 Kanäle mal 10 Rufe) und auf „Hey Jarvis“ (5 Rufe) löst es nicht aus. Auf die 5 Rufe „Electra“ englisch löst es zweimal aus.
+- Im Dienst am 06.12.2026: vier Rufe „Hey Elektra“, jeder mit Gruß.
 
-Nicht gemessen:
+Nicht gemessen und in #111 offen:
 
-- Alles auf dem Pi: ob sich openWakeWord mit `--no-deps` unter Python 3.13 installieren lässt,
-  `rufe` und `abend` (arecord, Anhalten und Starten des Dienstes, der Ton über `pw-play`) und die
-  Rechenzeit.
-- Das Training im Colab-Notebook und jedes Modell für „Elektra“.
-- Echte Stimmen im Raum. Die Mac-Stimmen sind sauberer Ton ohne Hall und ohne Abstand.
+- Fehlauslöser über einen Abend mit Gespräch, Musik und Fernseher. Elektriker, Elektrik und Elektronik bleiben ein Risiko.
+- Ob Kanal 1 die Echounterdrückung hat. Das betrifft das Hineinrufen, während das Display spricht.
+- Eine zweite Stimme: Karin mit „Hey Elektra“ am Board.
+- Dauerbetrieb über Stunden.
