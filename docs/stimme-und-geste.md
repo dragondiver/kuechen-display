@@ -11,6 +11,7 @@ der Anzeige wechseln.
 |---|---|---|
 | Küchen-Dienst: Seite, Bridge, Ton | `pi/dienst/dienst.py`, `vertrag.py` | Pi, Dienst `kuechen-dienst`, venv `~/kuechen-venv` |
 | Weckwort „Weiter“/„Zurück“ | `pi/dienst/weckwort.py` | im Küchen-Dienst, Modell unter `~/kuechen-display/modelle/` |
+| Aktivierungswort „Hey Elektra“ | `pi/dienst/aktivierung.py` | im Küchen-Dienst, Hark in `~/kuechen-venv`, Gewichte unter `~/.cache/hark` |
 | Gerätewerte für die Bridge | `pi/bruecke/geraete.conf` | raspi-agent, `/etc/systemd/system/rundfunk.service.d/` |
 | Geheimnisse | nicht im Repo, 1Password `kuechen-display/.env` | Pi, `~/kuechen-display/.env` (Rechte 600); früher `~/.config/kuechen-display/geraete-token` |
 | Kameradienst | `pi/gesten/` | Pi, Dienst `kuechen-gesten`, nur beim Testen an |
@@ -27,6 +28,7 @@ damit Bluetooth wach bleibt; sonst fehlt am Anfang etwa eine Sekunde.
 | Was | Wirkung |
 |---|---|
 | Tipp aufs Mikrofon, Elektra ist aus | Gespräch beginnt, sie hört zu |
+| „Hey Elektra“, Elektra ist aus | wie der Tipp; bei dunklem Display geht es zusätzlich an (Abschnitt Aktivierungswort) |
 | Tipp, während sie spricht | sie hört sofort auf und hört wieder zu |
 | Tipp, während sie zuhört oder nachdenkt | Gespräch am Display beendet, Mikrofon zu |
 | Tipp, die Bridge ist nicht erreichbar (Mikrofon blass) | vier Sekunden „Elektra ist gerade nicht erreichbar“, es beginnt nichts (#50) |
@@ -245,6 +247,99 @@ Alles hier ist aus Quelltext und Handbuch, nicht aus einem Lauf am Gerät.
 - Ob Elektras eigene Stimme (Bluetooth, ohne Echounterdrückung) trotz Sperre noch Wörter auslöst, die als
   Nachlauf nach 1,5 Sekunden ankommen.
 - Ob Musik auf dem Evoke ungewollt „Weiter“ oder „Zurück“ auslöst.
+
+## Aktivierungswort „Hey Elektra“
+
+Seit #111, Stand 06.12.2026. „Hey Elektra“ beginnt ein Gespräch, so wie der Tipp auf die Figur. Der Pi
+wertet den Ton selbst aus, es verlässt kein Ton das Gerät. Der Erkenner ist Hark (Alpha, Paket `hark-ww`,
+Tag `v0.5.0-alpha`, im Skript auf den Commit gepinnt) mit dem Suchwort „Hey Elektra“, Sprache `de`, Stufe `balanced`. Er braucht nur numpy und
+onnxruntime, kein PyTorch.
+
+| Lage | „Hey Elektra“ |
+|---|---|
+| Elektra aus, Display an | Gespräch beginnt: `{"type":"wort"}` an die Bridge, Anzeige „zuhören“, Mikrofon offen |
+| Elektra aus, Display dunkel oder Zustand unbekannt | das Display geht an (derselbe Zähler wie beim Weckwort, `GET /wach`) und das Gespräch beginnt; ein Ruf genügt |
+| Keine Leitung zur Bridge | wie beim Tipp: der Hinweis „Elektra ist gerade nicht erreichbar“, es beginnt nichts; ein dunkles Display geht trotzdem an |
+| Elektra hört zu, denkt oder spricht; ein Diktat läuft; Wiedergabe läuft | nichts, dazu noch 1,5 Sekunden danach. Ein Treffer beendet nie ein laufendes Gespräch und unterbricht Elektra nicht |
+
+Eine eigene Rückmeldung gibt es nicht, es kommt kein zusätzlicher Ton. Die Rückmeldung ist dieselbe wie beim Tipp.
+
+### Wie es funktioniert
+
+- Hark hört auf Kanal 1 des XVF3800, das Gespräch mit der Bridge bleibt auf Kanal 0. `mikro_schleife` liest
+  ohnehin alle sechs Kanäle.
+- Hark rechnet in einem eigenen Faden (`Lauscher`, wie beim Weckwort), nicht im Mikrofon-Faden: Die zweite Stufe
+  braucht auf dem Pi bis zu 104 ms je Kandidat, ein Rahmen ist 60 ms lang. Die Rahmen gehen unverändert hinein
+  (960 Proben, float32 in [-1, 1]). Auf dem Mac liefern 60-ms-Rahmen dieselben Treffer wie 80-ms-Blöcke
+  (je 9 von 10 Aufnahmen „Hey Elektra“ aus 1 m).
+- Nach jedem Treffer setzt der Dienst den Hark-Strom zurück (`reset()`), sonst überhört Hark Folgerufe (#111,
+  29.11.2026). Ein frischer Strom beginnt außerdem, sobald die Erkennung wieder Ton bekommt, also nach einem
+  Gespräch, Diktat oder einer Wiedergabe. Nach Zeit wird nicht zurückgesetzt.
+- Der Dienst lädt Hark erst beim Start und nicht beim Import. Das Laden (beim ersten Mal mit dem Herunterladen der
+  Gewichte) läuft in einem eigenen Faden, der Dienst startet nicht erst danach.
+- „Weiter“ und „Zurück“ (Vosk, #89) laufen unverändert daneben. Sobald ein Treffer das Gespräch öffnet, ist
+  Vosk gesperrt, weil Elektra dran ist. Ob das #115 löst (Vosk hört „Elektra“ als „weiter“), hängt davon ab, wer
+  den Ruf zuerst meldet; am Gerät nicht geprüft.
+
+### Einrichten
+
+`pi/install-kiosk.sh` (aufgerufen von `pi/push.sh`) installiert `hark-ww` in `~/kuechen-venv`:
+
+```bash
+~/kuechen-venv/bin/pip install "hark-ww @ git+https://github.com/pioborgelt/hark.git@4d3b43c709db95c43c8f1d7582c91c6888fc3959"  # = v0.5.0-alpha
+```
+
+Das Paket gibt es nicht auf PyPI, deshalb braucht der Pi `git` und Netz. Das Skript installiert nur, wenn die
+Version 0.5.0a0 noch nicht da ist, und lädt danach die Gewichte (rund 47 MB) nach `~/.cache/hark` vor. Lizenz: Der Code steht unter MIT. Die
+v0.5-Gewichte sind laut Release-Text auf frei lizenzierten Datensätzen trainiert; eine eigene Lizenzangabe für sie
+fehlt im Repo (CC BY-NC 4.0 nennt die README nur für v0.4).
+
+Wie beim Weckwort darf das ausfallen (offline, `git` fehlt): Das Skript nennt den Grund, richtet Dienst, Wächter
+und Kiosk trotzdem ein und weist am Ende noch einmal darauf hin. Ein erneuter Lauf mit Netz holt es nach, danach
+`sudo systemctl restart kuechen-dienst`. Fehlt das Paket, fehlen die Gewichte oder das Netz beim Start, läuft
+der Dienst weiter und schreibt `Aktivierungswort nicht verfügbar: …` ins Journal. Die Tests und die CI brauchen
+kein Hark und kein numpy (`pi/requirements-test.txt` bleibt wie es ist).
+
+### Abschalten
+
+In `pi/dienst/kuechen-dienst.service` steht die Zeile `Environment=AKTIVIERUNG=an`. Auf `aus` setzen und
+`pi/push.sh` ausführen; im Journal steht dann `Aktivierungswort aus`. Ein anderer Wert ist ein Fehler im
+Journal, und das Aktivierungswort bleibt aus. Direkt auf dem Pi, bis der nächste `push.sh` die Datei zurücksetzt:
+
+```bash
+ssh kuechen-display.local 'sudo sed -i "s/^Environment=AKTIVIERUNG=.*/Environment=AKTIVIERUNG=aus/" /etc/systemd/system/kuechen-dienst.service && sudo systemctl daemon-reload && sudo systemctl restart kuechen-dienst'
+```
+
+### Im Journal
+
+```bash
+ssh kuechen-display.local 'journalctl -u kuechen-dienst -f | grep -i aktivierung'
+```
+
+| Zeile | Bedeutung |
+|---|---|
+| `Aktivierungswort bereit („Hey Elektra“, Hark, Kanal 1)` | Hark ist geladen, die Erkennung läuft |
+| `Aktivierungswort „Hey Elektra“: Treffer 7.05, Schwelle 1.50` | erkannt, Display war an; das Gespräch beginnt |
+| `… Treffer 7.05, Schwelle 1.50, wecken (Display dunkel), Zähler 3` | erkannt, Display war dunkel oder unbekannt; geweckt und Gespräch begonnen |
+| `Aktivierungswort: Treffer … verworfen, ein Gespräch ist dran` | ein Treffer kam an, während Elektra, ein Diktat oder die Wiedergabe dran waren |
+| `Aktivierungswort nicht verfügbar: …` | Paket, Gewichte oder Netz fehlten beim Start; das Aktivierungswort ist aus bis zum Neustart |
+| `Aktivierungswort aus (AKTIVIERUNG=aus in der Unit)` | abgeschaltet |
+| `AKTIVIERUNG='…' geht nicht (an oder aus), …` | ungültiger Wert, das Aktivierungswort bleibt aus |
+| `Erkennung kommt nicht mit, … Rahmen verworfen` | Hark rechnet langsamer, als der Ton ankommt |
+| `Erkennung ausgefallen, das Aktivierungswort ist aus bis zum Neustart` | Hark hat beim Rechnen eine Ausnahme geworfen (Traceback darüber); der Dienst läuft weiter |
+| `Aktivierungswort: Gespräch läuft schon, nichts zu tun` | ein Tipp kam dem Treffer um Sekundenbruchteile zuvor; der Treffer ändert nichts |
+
+### Nicht gemessen
+
+Auf dem Mac sind die Logik mit einem Stub getestet und ein Lauf mit echtem Hark über eine Aufnahme gemacht.
+Auf dem Pi ist noch nichts gelaufen.
+
+- Ob Hark auf dem Pi 5 mit Python 3.13 installiert und läuft, die Last des Erkenners und ob die Rahmen
+  ankommen, ohne dass die Warteschlange überläuft.
+- Ob Hark „Hey Elektra“ am XVF3800 auf Kanal 1 so trifft wie in den Aufnahmen von Kanal 0, aus 1 m und aus 3 m.
+- Karins Stimme, Fehlauslöser im Gespräch (Elektriker, Elektrik, Elektronik waren auf dem Mac die Fehltreffer)
+  und beim Fernsehen oder bei Musik. Das bleibt in #111 offen.
+- Die Wartezeit von „Hey Elektra“ bis zum offenen Mikrofon, auch aus dunklem Display.
 
 ## Einrichten
 

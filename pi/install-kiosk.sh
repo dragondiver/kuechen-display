@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Auf dem Pi: bash ~/kuechen-display/install-kiosk.sh   (idempotent, fragt sudo für die Dienste)
 # Vom Mac aus ruft pi/push.sh dieses Skript auf (docs/deploy.md).
-# Richtet Küchen-Dienst (mit Weckwort), Schlafwächter, Kameradienst und Chromium-Kiosk ein.
+# Richtet Küchen-Dienst (mit Weckwort und Aktivierungswort), Schlafwächter, Kameradienst und Chromium-Kiosk ein.
 # Anleitung: docs/stimme-und-geste.md und docs/kiosk-und-gesten.md
 set -euo pipefail
 d=$(cd "$(dirname "$0")" && pwd)   # ~/kuechen-display, per rsync vom Mac befüllt
@@ -53,6 +53,26 @@ weckwort_einrichten() {
 WECKWORT_FEHLT=0
 weckwort_einrichten || WECKWORT_FEHLT=1
 
+# Aktivierungswort „Hey Elektra“ (#111, docs/stimme-und-geste.md): Hark (Paket hark-ww, nur numpy und onnxruntime)
+# im selben venv, mit festem Tag aus dem GitHub-Repo; ein Paket auf PyPI gibt es nicht. Wie beim Weckwort darf das
+# ausfallen (Pi offline, git fehlt): klare Meldung am Ende, der Rest wird trotzdem eingerichtet, der Dienst läuft
+# ohne Aktivierungswort weiter. Die Gewichte (rund 47 MB) holt Hark beim ersten Start nach ~/.cache/hark; damit der
+# Dienst dafür kein Netz braucht, laden wir sie hier schon vor.
+# Gepinnt auf den Commit hinter dem Tag v0.5.0-alpha (ein Tag lässt sich verschieben, ein Commit nicht).
+HARK_COMMIT=4d3b43c709db95c43c8f1d7582c91c6888fc3959
+HARK_VERSION=0.5.0a0
+aktivierung_einrichten() {
+  command -v git >/dev/null \
+    || { echo "git fehlt (sudo apt install git); ohne git kommt hark-ww nicht aus GitHub." >&2; return 1; }
+  [ "$(~/kuechen-venv/bin/python -c 'import importlib.metadata as m; print(m.version("hark-ww"))' 2>/dev/null)" = "$HARK_VERSION" ] \
+    || ~/kuechen-venv/bin/pip install -q "hark-ww @ git+https://github.com/pioborgelt/hark.git@$HARK_COMMIT" \
+    || { echo "hark-ww (v0.5.0-alpha) konnte nicht installiert werden (offline?)." >&2; return 1; }
+  ~/kuechen-venv/bin/python -c "from hark import streaming; streaming.HarkEngine(threads=1)" \
+    || { echo "Die Hark-Gewichte konnten nicht geladen werden (kein Netz, oder die Prüfsumme der Download-Datei stimmt nicht; Meldung darüber)." >&2; return 1; }
+}
+AKTIVIERUNG_FEHLT=0
+aktivierung_einrichten || AKTIVIERUNG_FEHLT=1
+
 # Kameradienst: MediaPipe, mit System-Paketen für picamera2 und libcamera.
 [ -d ~/gesten-venv ] || python3 -m venv --system-site-packages ~/gesten-venv
 ~/gesten-venv/bin/python -c "import mediapipe" 2>/dev/null || ~/gesten-venv/bin/pip install -q mediapipe
@@ -94,5 +114,9 @@ install -m 644 "$d/kiosk/kiosk.desktop" ~/.config/autostart/kiosk.desktop
 if [ "$WECKWORT_FEHLT" = 1 ]; then
   echo "ACHTUNG: Das Weckwort ist nicht eingerichtet (Meldung weiter oben). Alles andere läuft." >&2
   echo "Mit Netz erneut bash ~/kuechen-display/install-kiosk.sh, dann holt es Vosk und das Modell nach." >&2
+fi
+if [ "$AKTIVIERUNG_FEHLT" = 1 ]; then
+  echo "ACHTUNG: Das Aktivierungswort „Hey Elektra“ ist nicht eingerichtet (Meldung weiter oben). Alles andere läuft." >&2
+  echo "Mit Netz erneut bash ~/kuechen-display/install-kiosk.sh, dann holt es Hark und die Gewichte nach." >&2
 fi
 echo "Fertig. Kamera für Gesten: sudo systemctl start kuechen-gesten (und stop danach)."

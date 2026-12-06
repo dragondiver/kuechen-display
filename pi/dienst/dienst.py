@@ -9,8 +9,9 @@ Ein Prozess, vier Aufgaben:
 - nimmt Gesten vom Kameradienst (pi/gesten) an und reicht sie an Seite und Bridge weiter;
 - holt Wetter und Termine aus Home Assistant und schickt sie der Seite (docs/datenweg.md).
 
-Ein Gespräch beginnt mit einem Tipp auf die Figur (Festlegung 8.11.2026); das Aktivierungswort
-kommt später. Ton geht an den Standardausgang von PipeWire (beim Tischtest Bluetooth).
+Ein Gespräch beginnt mit einem Tipp auf die Figur (Festlegung 8.11.2026) oder mit dem Ruf „Hey
+Elektra“ (Aktivierungswort, #111, aktivierung.py; Kanal 1 des XVF3800, Schalter AKTIVIERUNG).
+Ton geht an den Standardausgang von PipeWire (beim Tischtest Bluetooth).
 
 Anleitung: docs/stimme-und-geste.md
 """
@@ -34,6 +35,8 @@ from urllib.parse import parse_qs, urlsplit
 from zoneinfo import ZoneInfo
 
 import websockets
+from aktivierung import KANAL as AKTIVIERUNG_KANAL
+from aktivierung import Aktivierung, hark_laden
 from diktat import (
     MAX_S,
     MIN_S,
@@ -174,6 +177,10 @@ WECKWORT_MODELL = Path(
 weckwort = Weckwort()
 weckwort_sperre = threading.Lock()
 lauscher: Lauscher | None = None
+# Aktivierungswort „Hey Elektra“ (#111, docs/stimme-und-geste.md). Schalter: AKTIVIERUNG=an|aus in der Unit.
+aktivierung = Aktivierung()
+aktivierung_sperre = threading.Lock()
+aktivierung_lauscher: Lauscher | None = None  # erst gesetzt, wenn Hark geladen ist
 lokal_zaehler = 0
 # Lautstärke (#99): eine Stellung 0 bis 100 für Schieber und Bridge-Befehl, gemerkt über Neustarts.
 LAUTSTAERKE_DATEI = Path(
@@ -695,6 +702,79 @@ def weckwort_starten() -> None:
     )
 
 
+# --- Aktivierungswort ---------------------------------------------------------
+def aktivierung_hoert() -> bool:
+    """Bekommt Hark gerade Ton? Nicht, solange Elektra, ein Diktat oder die Wiedergabe dran sind."""
+    with aktivierung_sperre:
+        return aktivierung.hoert(weckwort_belegt(), time.monotonic())
+
+
+def aktivierung_treffer(treffer: dict) -> None:
+    """Läuft im Faden von Hark: „Hey Elektra“ beginnt ein Gespräch, wie der Tipp auf die Figur."""
+    jetzt = time.monotonic()
+    with weckwort_sperre:
+        dunkel = weckwort.anzeige.stand(jetzt)
+    with aktivierung_sperre:
+        ruf = aktivierung.ruf(weckwort_belegt(), jetzt, dunkel)
+    wert = treffer.get("combined_score", 0.0)
+    schwelle = treffer.get("threshold", 0.0)
+    if ruf is None:
+        log.info(
+            "Aktivierungswort: Treffer %.2f (Schwelle %.2f) verworfen, ein Gespräch ist dran",
+            wert,
+            schwelle,
+        )
+        return
+    zaehler = None
+    if ruf.wecken:
+        with weckwort_sperre:
+            zaehler = weckwort.wecken()
+    log.info(
+        "Aktivierungswort „Hey Elektra“: Treffer %.2f, Schwelle %.2f%s",
+        wert,
+        schwelle,
+        f", wecken ({ruf.grund}), Zähler {zaehler}" if ruf.wecken else "",
+    )
+    with leitung_sperre:
+        # Zwischen Prüfung und hier kann ein Tipp ein Gespräch geöffnet haben: `tipp` würde es beenden.
+        if leitung.zustand != "aus" or leitung.mikro_offen:
+            log.info("Aktivierungswort: Gespräch läuft schon, nichts zu tun")
+            return
+        ausfuehren(leitung.tipp(ws is not None))
+
+
+def aktivierung_faden() -> None:
+    """Lädt Hark (beim ersten Start mit Netz für die Gewichte) und lässt es dann rechnen. Ein
+    Fehler beim Laden kommt ins Journal, der Dienst läuft ohne Aktivierungswort weiter."""
+    global aktivierung_lauscher
+    erkenner, fehler = hark_laden()
+    if erkenner is None:
+        log.error("Aktivierungswort nicht verfügbar: %s", fehler)
+        return
+    neu = Lauscher(erkenner, aktivierung_treffer, name="das Aktivierungswort")
+    aktivierung_lauscher = neu
+    log.info(
+        "Aktivierungswort bereit („Hey Elektra“, Hark, Kanal %d)", AKTIVIERUNG_KANAL
+    )
+    neu.lauf()
+
+
+def aktivierung_starten() -> None:
+    """Schalter AKTIVIERUNG=an|aus. Hark lädt in einem eigenen Faden, damit der Start nicht auf das
+    Netz wartet. Jeder Ausgang ins Journal, auch der stille Fall „aus“."""
+    schalter = os.environ.get("AKTIVIERUNG", "an").strip().lower()
+    if schalter == "aus":
+        log.info("Aktivierungswort aus (AKTIVIERUNG=aus in der Unit)")
+        return
+    if schalter != "an":
+        log.error(
+            "AKTIVIERUNG=%r geht nicht (an oder aus), das Aktivierungswort bleibt aus",
+            schalter,
+        )
+        return
+    thread_starten(aktivierung_faden, name="aktivierung")
+
+
 # --- Ton ----------------------------------------------------------------------
 def verwerfen() -> None:
     n = 0
@@ -869,6 +949,12 @@ def mikro_schleife(weiter=lambda: True, warten=time.sleep) -> None:
                     aufnahme.rahmen(ton)
             if lauscher is not None:
                 lauscher.rahmen(ton, weckwort_hoert())
+            if aktivierung_lauscher is not None and aktivierung_lauscher.bereit:
+                # Hark hört auf Kanal 1; das Gespräch mit der Bridge bleibt auf Kanal 0.
+                hoeren = aktivierung_hoert()
+                aktivierung_lauscher.rahmen(
+                    kanal(roh, AKTIVIERUNG_KANAL) if hoeren else b"", hoeren
+                )
         log.warning("arecord beendet (Code %s), starte neu", prozess.wait())
         time.sleep(2)
 
@@ -1115,6 +1201,7 @@ def main() -> None:
         log.error("RUNDFUNK_GERAETE_TOKEN fehlt (siehe docs/stimme-und-geste.md)")
         sys.exit(1)
     weckwort_starten()
+    aktivierung_starten()
     lautstaerke_stand.laden()
     for ziel in (
         lautstaerke_wiederherstellen,

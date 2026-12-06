@@ -1,0 +1,138 @@
+"""Aktivierungswort „Hey Elektra“ (kuechen-display#111).
+
+Das Wort beginnt ein Gespräch, wie heute der Tipp auf die Figur: Es löst `leitung.tipp(...)` aus,
+also `{"type":"wort"}` an die Bridge und die Anzeige „zuhoeren“. Erkannt wird auf dem Pi mit Hark
+(Alpha, Paket `hark-ww`), auf Kanal 1 des XVF3800; das Gespräch mit der Bridge bleibt auf Kanal 0.
+Kein Ton verlässt das Gerät.
+
+- Display dunkel (oder Zustand unbekannt): ein Ruf weckt und öffnet das Gespräch.
+- Display an: ein Ruf öffnet das Gespräch.
+- Läuft schon ein Gespräch, ein Diktat oder eine Wiedergabe (samt Nachlauf): der Ton wird nicht
+  ausgewertet. Ein Treffer beendet nie ein laufendes Gespräch und unterbricht Elektra nicht.
+
+Alles Entscheidende ist reine Logik ohne Hark, Uhr und Netz (test_aktivierung.py). Hark wird erst
+in `hark_laden` importiert: Fehlt das Paket, das Gewicht oder das Netz beim ersten Start, läuft der
+Dienst weiter und schreibt einen Fehler ins Journal.
+"""
+
+from __future__ import annotations
+
+import logging
+from dataclasses import dataclass
+
+from weckwort import NACHLAUF_S
+
+log = logging.getLogger("aktivierung")
+
+SUCHWORT = "Hey Elektra"
+SPRACHE = "de"
+EMPFINDLICHKEIT = "balanced"
+KANAL = 1  # Kanal 1 des XVF3800; Kanal 0 geht an die Bridge
+HARK_FAEDEN = 2
+# Einrichtung steht in docs/stimme-und-geste.md, Abschnitt „Aktivierungswort“.
+HINWEIS_EINRICHTUNG = (
+    "Einrichtung: docs/stimme-und-geste.md, Abschnitt Aktivierungswort"
+)
+
+
+@dataclass
+class Ruf:
+    """Was ein Treffer auslöst: das Gespräch öffnen, und ob vorher geweckt wird."""
+
+    wecken: bool
+    grund: str = ""  # nur fürs Journal
+
+
+class Aktivierung:
+    """Zustand der Auswertung. Kennt weder Hark noch Uhr noch Netz."""
+
+    def __init__(self) -> None:
+        self.nachlauf_bis = 0.0
+        self.treffer = 0  # zählt angenommene Rufe
+
+    def gesperrt(self, belegt: bool, jetzt: float) -> bool:
+        """`belegt`: Elektra, Diktat oder Wiedergabe sind dran. Danach noch NACHLAUF_S, wie beim
+        Weckwort: Das Ende ihrer Stimme klingt im Raum nach."""
+        if belegt:
+            self.nachlauf_bis = jetzt + NACHLAUF_S
+        return belegt or jetzt < self.nachlauf_bis
+
+    def hoert(self, belegt: bool, jetzt: float) -> bool:
+        """Soll die Erkennung jetzt Ton bekommen?"""
+        return not self.gesperrt(belegt, jetzt)
+
+    def ruf(self, belegt: bool, jetzt: float, dunkel: bool | None) -> Ruf | None:
+        """Ein Treffer. None, wenn er nichts auslösen darf (ein Gespräch ist dran oder gerade
+        zu Ende). `dunkel` None heißt: Zustand des Displays unbekannt; dann wird geweckt, denn ein
+        Wecken bei hellem Display ist harmlos."""
+        if self.gesperrt(belegt, jetzt):
+            return None
+        self.treffer += 1
+        if dunkel is None:
+            return Ruf(True, "Zustand des Displays unbekannt")
+        if dunkel:
+            return Ruf(True, "Display dunkel")
+        return Ruf(False)
+
+
+# --- Hark --------------------------------------------------------------------------------
+class HarkErkenner:
+    """Dünne Hülle um einen Hark-Strom; nicht Teil der Tests (braucht Paket und Gewichte), dort
+    steht ein Stub. Passt zu `Lauscher`: `ton` gibt den Treffer zurück, wenn es einen gab."""
+
+    def __init__(self, strom, zu_float) -> None:
+        self.strom = strom
+        # PCM16-Bytes -> float32 in [-1, 1]; kommt aus hark_laden (numpy), im Test ein Stub.
+        self.zu_float = zu_float
+
+    def ton(self, daten: bytes) -> dict | None:
+        """Ein Rahmen (60 ms, 960 Proben). Das Ergebnis ist der beste Treffer oder None.
+
+        Nach einem Treffer wird der Strom zurückgesetzt; sonst überhört Hark Folgerufe (#111).
+        """
+        treffer = self.strom.push(self.zu_float(daten))
+        if not treffer:
+            return None
+        self.strom.reset()
+        return max(treffer, key=lambda t: t.get("combined_score", 0.0))
+
+    def zuruecksetzen(self) -> None:
+        self.strom.reset()
+
+
+def hark_laden(
+    importieren=None, numpy_laden=None
+) -> tuple[HarkErkenner | None, str | None]:
+    """Lädt Hark und die Gewichte. Gibt (Erkenner, None) oder (None, Fehlertext) zurück.
+
+    Weder ein fehlendes Paket noch fehlende Gewichte oder Netz bricht den Dienst ab; der Fehler
+    kommt als ein Satz zurück, den der Aufrufer einmal ins Journal schreibt.
+    """
+    try:
+        streaming = (
+            importieren("hark.streaming")
+            if importieren
+            else __import__("hark.streaming", fromlist=["streaming"])
+        )
+        np = numpy_laden() if numpy_laden else __import__("numpy")
+    except ImportError as fehler:
+        return None, f"Paket hark-ww fehlt ({fehler}); {HINWEIS_EINRICHTUNG}"
+    except Exception as fehler:  # noqa: BLE001 - kaputte Installation: onnxruntime/numpy werfen RuntimeError, OSError u. a.
+        return None, (
+            f"Hark lässt sich nicht importieren ({type(fehler).__name__}: {fehler}); "
+            f"{HINWEIS_EINRICHTUNG}"
+        )
+    try:
+        maschine = streaming.HarkEngine(threads=HARK_FAEDEN)
+        ziel = maschine.enroll(SUCHWORT, language=SPRACHE, sensitivity=EMPFINDLICHKEIT)
+        strom = maschine.create_stream([ziel])
+    except Exception as fehler:  # noqa: BLE001 - Hark wirft je nach Ursache viele Arten (Netz, Prüfsumme, Datei)
+        return None, (
+            f"Hark startet nicht ({type(fehler).__name__}: {fehler}); beim ersten Start "
+            f"braucht es Netz für die Gewichte (rund 47 MB); {HINWEIS_EINRICHTUNG}"
+        )
+
+    def zu_float(daten: bytes):
+        return np.frombuffer(daten, dtype=np.int16).astype(np.float32) / 32768.0
+
+    return HarkErkenner(strom, zu_float), None
