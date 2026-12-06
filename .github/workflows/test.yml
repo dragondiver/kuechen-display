@@ -34,6 +34,6 @@ jobs:
           ruff format --check pi werkzeuge/weckwort
 
       # Die Tests brauchen weder Kamera noch Ton noch Netz: sie prüfen nur die
-      # reine Logik in vertrag.py und geste.py.
+      # reine Logik in pi/ und werkzeuge/weckwort.
       - name: pytest
         run: python -m pytest -q pi werkzeuge/weckwort

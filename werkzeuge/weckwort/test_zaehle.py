@@ -1,9 +1,11 @@
 """Reine Teile von zaehle.py (kuechen-display#111). Ohne Docker, Hark, Vosk und Modell."""
 
+import types
 import wave
 from array import array
 
 import pytest
+import zaehle
 from zaehle import angehoben, aufnahmen_ordner, lies, zeilen_finden
 
 
@@ -74,6 +76,41 @@ def test_kanalordner_nur_mit_einer_ziffer(tmp_path):
     assert zeilen_finden(["x"], tmp_path) == ["x"]
 
 
+def test_absoluter_pfad_unter_dem_aufnahmen_ordner_geht(tmp_path):
+    wav(tmp_path / "a" / "kanal-1" / "ruf-01.wav", [0, 1])
+    assert zeilen_finden([str(tmp_path / "a")], tmp_path) == ["a/kanal-1"]
+
+
+def test_absoluter_pfad_ausserhalb_ist_eine_klare_meldung(tmp_path):
+    basis = tmp_path / "aufnahmen"
+    basis.mkdir()
+    wav(tmp_path / "anderswo" / "ruf-01.wav", [0, 1])
+    with pytest.raises(SystemExit) as fehler:
+        zeilen_finden([str(tmp_path / "anderswo")], basis)
+    assert "nicht unter dem Aufnahmen-Ordner" in str(fehler.value)
+
+
+# --- Docker-Aufruf ---------------------------------------------------------------------
+def test_hark_ruft_docker_ohne_netz_und_mit_nur_lesbaren_mounts(monkeypatch, tmp_path):
+    aufrufe = []
+
+    def falsch(argv, **kwargs):
+        aufrufe.append(argv)
+        antwort = (
+            '[{"ordner": "a", "wort": "Hey Elektra", "n": 1, "einzeln": 1, "strom": 1}]'
+        )
+        return types.SimpleNamespace(stdout="JSON" + antwort, stderr="")
+
+    monkeypatch.setattr(zaehle.subprocess, "run", falsch)
+    erg = zaehle.hark(tmp_path, ["a"], "Hey Elektra", "balanced", "v5")
+    argv = aufrufe[0]
+    assert argv[argv.index("--network") + 1] == "none"
+    assert f"{tmp_path}:/aufnahmen:ro" in argv
+    assert f"{zaehle.SKRIPT}:/skript:ro" in argv
+    assert "hark:v0.5.0" in argv
+    assert erg[("a", "Hey Elektra")]["einzeln"] == 1
+
+
 # --- WAV-Prüfung -----------------------------------------------------------------------
 def test_lies_gibt_die_proben_zurueck(tmp_path):
     wav(tmp_path / "a.wav", [0, 5, -7, 32767])
@@ -92,8 +129,9 @@ def test_lies_lehnt_fremdes_format_ab(tmp_path, kwargs):
         w.setsampwidth(kwargs.get("breite", 2))
         w.setframerate(kwargs.get("rate", 16000))
         w.writeframes(bytes(8))
-    with pytest.raises(AssertionError):
+    with pytest.raises(SystemExit) as fehler:
         lies(pfad)
+    assert "x.wav" in str(fehler.value)
 
 
 # --- Verstärkung auf -6 dB -------------------------------------------------------------

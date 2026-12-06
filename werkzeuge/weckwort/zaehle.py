@@ -53,7 +53,13 @@ def zeilen_finden(ordner: list[str], basis: Path) -> list[str]:
     """
     zeilen = []
     for o in ordner:
-        o = o.rstrip("/")
+        pfad = Path(o.rstrip("/") or "/")
+        if pfad.is_absolute():
+            try:
+                pfad = pfad.resolve().relative_to(basis)
+            except ValueError:
+                sys.exit(f"{o} liegt nicht unter dem Aufnahmen-Ordner {basis}")
+        o = str(pfad)
         kanaele = sorted(
             str(p.relative_to(basis))
             for p in (basis / o).glob("kanal-[0-9]")
@@ -67,13 +73,14 @@ def zeilen_finden(ordner: list[str], basis: Path) -> list[str]:
 
 
 def lies(f) -> array:
-    """Eine WAV-Datei als PCM16-Proben. Erwartet 16 kHz, mono, 16 Bit."""
+    """Eine WAV-Datei als PCM16-Proben. Erwartet 16 kHz, mono, 16 Bit, sonst Abbruch mit Meldung."""
     with wave.open(str(f)) as w:
-        assert (
+        if not (
             w.getframerate() == 16000
             and w.getnchannels() == 1
             and w.getsampwidth() == 2
-        ), f
+        ):
+            sys.exit(f"{f}: erwartet 16 kHz, mono, 16 Bit")
         return array("h", w.readframes(w.getnframes()))
 
 
