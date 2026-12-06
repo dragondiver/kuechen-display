@@ -2,6 +2,8 @@
 
 **Projektseite / project page:** <https://dragondiver.github.io/kuechen-display/projekt/>, mit 3D-Modell, Entwürfen, Elektra und Kosten, auf Deutsch und Englisch.
 
+**Blog / blog posts:** <https://fhuber.com/#p-kuechen-display> (Deutsch), <https://fhuber.com/en/#p-kuechen-display> (English).
+
 Das Küchen-Display: ein 8-Zoll-Touch (Waveshare 8inch DSI LCD (C)) mit Raspberry Pi 5,
 reSpeaker XVF3800 Flex und Kamera in einem Gehäuse im Braun-Stil (nach dem RT 20).
 Es steht auf der Halbinsel in der offenen Küche, zeigt im Ruhebildschirm Termine und
