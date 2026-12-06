@@ -46,6 +46,7 @@ from diktat import (
     suchbegriff,
     transkribieren,
 )
+from gruss import Gruss
 from hass import HomeAssistant, termine_karte, wetter_karte
 from konfig import geheimnis
 from lautstaerke import Lautstaerke, pipewire_anteil, pruefen
@@ -181,6 +182,11 @@ lauscher: Lauscher | None = None
 aktivierung = Aktivierung()
 aktivierung_sperre = threading.Lock()
 aktivierung_lauscher: Lauscher | None = None  # erst gesetzt, wenn Hark geladen ist
+# Gruß nach „Hey Elektra“ (#111, gruss.py): eigene Schlange, nicht die der Wiedergabe.
+GRUSS_ORDNER = Path(
+    os.environ.get("GRUSS_ORDNER", str(Path(__file__).resolve().parent.parent / "ton"))
+)
+gruss = Gruss()
 lokal_zaehler = 0
 # Lautstärke (#99): eine Stellung 0 bis 100 für Schieber und Bridge-Befehl, gemerkt über Neustarts.
 LAUTSTAERKE_DATEI = Path(
@@ -579,9 +585,11 @@ class Handler(StatischOhneCache):
             return self.diktat(self.path.rsplit("/", 1)[1], daten)
         if self.path == "/tipp":
             with leitung_sperre:
+                gruss_beenden("Tipp")
                 ausfuehren(leitung.tipp(ws is not None))
         elif self.path == "/stopp":
             with leitung_sperre:
+                gruss_beenden("Stopp")
                 ausfuehren(leitung.stopp())
         elif self.path == "/quittung":
             nachricht, zeile = quittung_leiten(daten)
@@ -595,6 +603,7 @@ class Handler(StatischOhneCache):
             an_seite("geste", daten)
             if daten.get("art") == "stopp":
                 with leitung_sperre:
+                    gruss_beenden("Geste Stopp")
                     ausfuehren(leitung.stopp())
         elif self.path == "/hinweis":
             # Text in der Zeile der Seite, z. B. Anweisungen beim Messen der Gesten.
@@ -636,6 +645,7 @@ def weckwort_belegt() -> bool:
         or leitung.mikro_offen
         or aufnahme.aktiv
         or not wiedergabe.empty()
+        or gruss.laeuft()
     )
 
 
@@ -740,7 +750,30 @@ def aktivierung_treffer(treffer: dict) -> None:
         if leitung.zustand != "aus" or leitung.mikro_offen:
             log.info("Aktivierungswort: Gespräch läuft schon, nichts zu tun")
             return
+        # Der Gruß zuerst: Ab dem ersten Mikrofonrahmen nach `tipp` geht sonst Kanal 0 zur Bridge.
+        # Ohne Leitung öffnet `tipp` nichts, dann gibt es auch keinen Gruß.
+        if ws is not None and gruss.starten():
+            log.info("Gruß: spielt (%d Rahmen)", len(gruss.rahmen))
         ausfuehren(leitung.tipp(ws is not None))
+
+
+def gruss_beenden(wer: str) -> None:
+    """Tipp oder Geste Stopp während des Grußes: sofort aufhören (nur das verwirft den Gruß)."""
+    if gruss.stoppen():
+        log.info("Gruß: beendet (%s)", wer)
+
+
+def gruss_laden() -> None:
+    """Beim Start einmal: alle `gruss-*.wav` aus dem Ordner. Eine Datei mit falschem Format wird
+    übersprungen (eine Zeile im Journal); ist keine brauchbar, gibt es keinen Gruß (eine Zeile).
+    Alles andere läuft wie bisher."""
+    namen, fehler = gruss.laden_ordner(GRUSS_ORDNER)
+    if not namen:
+        log.warning("Kein Gruß nach „Hey Elektra“: %s", "; ".join(fehler))
+        return
+    for f in fehler:
+        log.warning("Gruß nach „Hey Elektra“: Datei übersprungen: %s", f)
+    log.info("Gruß bereit: %s (je Treffer eine zufällig)", ", ".join(namen))
 
 
 def aktivierung_faden() -> None:
@@ -881,6 +914,8 @@ def wiedergabe_schleife(weiter=lambda: True, warten=time.sleep) -> None:
             if not gestoert:
                 log.warning("pw-cat startet nicht: %s, neuer Versuch in 2 s", fehler)
             gestoert = True
+            # Ohne Wiedergabe bliebe der Gruß offen: Das Mikrofon schickte dauerhaft Stille.
+            gruss.stoppen()
             warten(2)
             continue
         if gestoert:
@@ -889,10 +924,13 @@ def wiedergabe_schleife(weiter=lambda: True, warten=time.sleep) -> None:
         takt = time.monotonic()
         try:
             while True:
-                try:
-                    rahmen = wiedergabe.get_nowait()
-                except queue.Empty:
-                    rahmen = stille
+                # Der Gruß geht vor; `verwerfen` (Bridge) kommt an ihn nicht heran.
+                rahmen = gruss.naechster()
+                if rahmen is None:
+                    try:
+                        rahmen = wiedergabe.get_nowait()
+                    except queue.Empty:
+                        rahmen = stille
                 prozess.stdin.write(rahmen)
                 prozess.stdin.flush()
                 takt += RAHMEN_S
@@ -903,6 +941,8 @@ def wiedergabe_schleife(weiter=lambda: True, warten=time.sleep) -> None:
                     takt = time.monotonic()  # nach einem Hänger nicht hinterherhetzen
         except (BrokenPipeError, OSError):
             log.warning("pw-cat beendet (Code %s), starte neu", prozess.poll())
+            # Der Rest des Grußes wird nie gespielt. Lief schon etwas, gilt die Totzeit noch kurz.
+            gruss.stoppen()
             time.sleep(1)
 
 
@@ -942,8 +982,10 @@ def mikro_schleife(weiter=lambda: True, warten=time.sleep) -> None:
             if len(roh) < ROH_BYTES:
                 break
             ton = kanal(roh)
+            # Während des Grußes und danach Stille statt Kanal 0, im selben Takt (gruss.py).
+            stumm = gruss.stumm()
             if leitung.mikro_offen:
-                an_bruecke(ton)
+                an_bruecke(bytes(RAHMEN_BYTES) if stumm else ton)
             if aufnahme.aktiv:
                 with aufnahme_sperre:
                     aufnahme.rahmen(ton)
@@ -1202,6 +1244,7 @@ def main() -> None:
         sys.exit(1)
     weckwort_starten()
     aktivierung_starten()
+    gruss_laden()
     lautstaerke_stand.laden()
     for ziel in (
         lautstaerke_wiederherstellen,

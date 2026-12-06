@@ -40,6 +40,17 @@ nimmt die Seite die Sprachausgabe des Browsers.
 **Optionen:** `--nur <name>` (mehrfach möglich), `--modell <name>` (Standard
 `gpt-4o-mini-tts`), `--stimme <name>` (Standard `marin`).
 
+## Gruß nach „Hey Elektra“
+
+Der Gruß (`pi/ton/gruss-*.wav`, #111, Einzelheiten in `docs/stimme-und-geste.md`, Abschnitt Aktivierungswort)
+kommt nicht aus `stimme_proben.py` und nicht aus der Sprachausgabe der API. Elektra hat „Hi“, „Hey“ und
+„Hallo“ am 06.12.2026 im Gespräch live gesagt. Die drei Aufnahmen sind Ausschnitte daraus. Sie wurden am
+Display mitgeschnitten (`pw-record` mit `stream.capture.sink=true` auf dem XVF-Ausgang) und haben 10 ms Rampen
+an Anfang und Ende. Der Pegel ist unverändert. Format: WAV, PCM 16 Bit, mono, 16 kHz.
+
+Der Dienst nimmt je Treffer zufällig eine der `gruss-*.wav` im Ordner. Liegt keine da, gibt es keinen Gruß.
+Eine Aufnahme hinzufügen oder entfernen heißt, die Datei anzulegen oder zu löschen und `pi/push.sh` zu starten.
+
 ## Wenn etwas nicht klappt
 
 | Meldung | Ursache |
