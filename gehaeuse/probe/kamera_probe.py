@@ -75,6 +75,7 @@ FREISTICH_R = (
     4.9  # hinten rund ums Loch frei, damit nichts auf den Fuß des Tubus drückt
 )
 FREISTICH_TIEF = 1.0
+MIN_WAND = 0.8  # zwei Bahnen der 0,4-mm-Düse; dünner wird offen gezeichnet (Florian, 06.12.2026)
 FUEHRUNG = 2.5  # Höhe der drei Wände; sie führen nur das silberne Gehäuse und bleiben unter der Platine
 KAM_S = (
     134.0  # Linsenmitte auf der Schräge (Entwurf 137; 133,5 bis zur vierten Fassung)
@@ -128,6 +129,23 @@ def baue():
     teil -= Pos(0, KAM_S, WAND - FREISTICH_TIEF / 2 + 0.01) * Cylinder(
         FREISTICH_R, FREISTICH_TIEF + 0.02
     )
+    # Zwischen Freistich und Glastasche bliebe ein Steg, der zu dünn zum Drucken ist (0,1 mm,
+    # #6, 06.12.2026). Dort ist er offen bis in die Tasche. Der Schnitt reicht so weit quer, bis
+    # die Restwand senkrecht zum Freistich mindestens MIN_WAND misst.
+    abstand = KAM_S - tasche  # Linsenmitte zur Taschenwand
+    if abstand - FREISTICH_R < MIN_WAND:
+        x_offen = math.sqrt(max((FREISTICH_R + MIN_WAND) ** 2 - abstand**2, 0.0))
+        x_offen = math.ceil(x_offen * 20) / 20  # auf 0,05 mm aufrunden
+        # Oben endet der Schnitt in der Linsenmitte, also ganz im Freistich: Ein Ende knapp
+        # über dem Kreis ließe dort eine Kerbe mit Messerkante stehen.
+        teil -= quader(
+            -x_offen,
+            x_offen,
+            tasche - 0.01,
+            KAM_S,
+            WAND - FREISTICH_TIEF - 0.01,
+            WAND + 0.01,
+        )
     # Führung für die Kamera: drei niedrige Wände ums Kameragehäuse, unten offen zum Display.
     i = KAM_GEHAEUSE / 2 + SPIEL
     a = i + 1.6
@@ -209,6 +227,54 @@ def baue():
     return teil, einbauten, masse
 
 
+def material(teil, start, richtung, laenge, schritt=0.01):
+    """Wie weit ab start in richtung Material liegt, an der Geometrie abgetastet (höchstens laenge)."""
+    n = 0
+    while n * schritt < laenge:
+        d = (n + 0.5) * schritt
+        p = tuple(s + d * r for s, r in zip(start, richtung, strict=True))
+        if not teil.is_inside(p):
+            break
+        n += 1
+    return n * schritt
+
+
+def wand_freistich_tasche(teil):
+    """Dünnste Wand zwischen Freistich und Glastasche, gemessen an der Geometrie.
+
+    Abgetastet in drei Tiefen des Freistichs, senkrecht zu beiden Flächen: von der Taschenwand
+    nach oben und vom Freistich radial nach außen. Liefert die dünnste Wand, die nicht 0 ist
+    (0 heißt offen), und wie viele Strahlen offen sind. Mehr als das Doppelte von MIN_WAND
+    wird nicht weiter gemessen.
+    """
+    tasche = GLAS_OBEN + SPIEL
+    grenze = 2 * MIN_WAND
+    # Nur der Ausschnitt um den Freistich, sonst dauert das Abtasten eine Minute.
+    rand = FREISTICH_R + grenze + 0.5
+    teil = teil & quader(
+        -rand, rand, tasche - 0.5, KAM_S + 0.5, WAND - FREISTICH_TIEF - 0.5, WAND + 0.5
+    )
+    duennste = grenze
+    offen = gesamt = 0
+    for z in (WAND - FREISTICH_TIEF + 0.1, WAND - FREISTICH_TIEF / 2, WAND - 0.1):
+        for i in range(-49, 50):
+            x = i * FREISTICH_R / 50
+            t = material(teil, (x, tasche + 0.001, z), (0, 1, 0), grenze)
+            offen += t == 0
+            gesamt += 1
+            if t > 0:
+                duennste = min(duennste, t)
+            w = math.asin(x / FREISTICH_R)
+            richtung = (math.sin(w), -math.cos(w), 0)
+            start = (x, KAM_S - FREISTICH_R * math.cos(w) - 0.001, z)
+            t = material(teil, start, richtung, grenze)
+            offen += t == 0
+            gesamt += 1
+            if t > 0:
+                duennste = min(duennste, t)
+    return duennste, offen, gesamt
+
+
 def pruefe(teil, einbauten, masse):
     fehler = []
     for name, wert in masse.items():
@@ -217,6 +283,16 @@ def pruefe(teil, einbauten, masse):
             continue
         if wert < 0.3:
             fehler.append(f"zu wenig Luft: {name} {wert:+.2f} mm")
+    wand, offen, gesamt = wand_freistich_tasche(teil)
+    print(
+        f"  {'Freistich zur Glastasche, dünnste Wand':45s} {wand:+.2f} mm"
+        f" (offen an {offen} von {gesamt} Stellen)"
+    )
+    if wand < MIN_WAND:
+        fehler.append(
+            f"Wand zwischen Freistich und Glastasche {wand:.2f} mm:"
+            f" offen lassen oder mindestens {MIN_WAND:.1f} mm"
+        )
     if abs(masse["Stützen unter der Platine (Auflage)"]) > 0.01:
         fehler.append("Stützen enden nicht an der Platine")
     if masse["Linse hinter der Frontfläche"] < 0:

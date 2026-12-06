@@ -20,7 +20,11 @@ Das Skript rechnet die Luft an neun Stellen aus, prüft auf Durchdringungen und 
 - vier Bilder: Schnitt durch die Mitte, Innenansicht mit und ohne Einbauten, Ansicht von vorn
 
 Endet der Lauf mit „keine Fehler“, ist das Teil druckbar. Die Maße stehen oben im Skript,
-getrennt nach gemessen, aus der Zeichnung und zum Ausprobieren.
+getrennt nach gemessen, aus der Zeichnung und zum Ausprobieren. Seit 06.12.2026 prüft das
+Skript auch die Wand zwischen Freistich und Glastasche: offen oder mindestens 0,8 mm.
+
+Vor dem Druck läuft zusätzlich die [Druckprüfung](druckpruefung.md) über
+`gehaeuse/probe/ausgabe/kamera_probe.step`.
 
 ## Drucken
 
