@@ -1,7 +1,8 @@
 """Gruß nach „Hey Elektra“ (kuechen-display#111).
 
 Nach einem Treffer des Aktivierungsworts spielt das Display selbst eine fertige Aufnahme von Elektras
-Stimme ab („Hi“, „Hallo“). Beim Tipp auf die Figur gibt es keinen Gruß. Über die Bridge läuft nichts.
+Stimme ab. Es liegen mehrere im Ordner (`gruss-*.wav`: „Hi“, „Hey“, „Hallo“), je Treffer wird zufällig
+eine gewählt. Beim Tipp auf die Figur gibt es keinen Gruß. Über die Bridge läuft nichts.
 
 - Eigene Warteschlange, nicht die der Wiedergabe. Gleich nach „wort“ schickt die Bridge „zuhoeren“,
   und jeder Zustand außer „sprechen“ leert die Wiedergabe (vertrag.py, Aktion „verwerfen“). Läge der
@@ -19,6 +20,7 @@ Reine Logik ohne pw-cat und Netz (test_gruss.py).
 from __future__ import annotations
 
 import math
+import random
 import threading
 import wave
 from collections import deque
@@ -29,7 +31,8 @@ from vertrag import RAHMEN_BYTES, RAHMEN_PROBEN, RATE
 NACH_S = 0.4
 # Aufrunden: 0,4 s sind 6,67 Rahmen; lieber 7 (0,42 s) als 6 (0,36 s).
 NACH_RAHMEN = math.ceil(NACH_S * RATE / RAHMEN_PROBEN)
-HINWEIS = "Herkunft der Datei: docs/stimme-erzeugen.md, Abschnitt Gruß"
+HINWEIS = "Herkunft der Dateien: docs/stimme-erzeugen.md, Abschnitt Gruß"
+MUSTER = "gruss-*.wav"
 
 
 def rahmen_lesen(pfad: Path) -> tuple[list[bytes] | None, str | None]:
@@ -60,28 +63,52 @@ class Gruss:
     Wiedergabe-Schleife (`naechster`) und die Mikro-Schleife (`stumm`), dazu der Faden von Hark
     und die HTTP-Fäden (`starten`, `stoppen`); alles unter einer Sperre."""
 
-    def __init__(self) -> None:
-        self.rahmen: list[bytes] = []
+    def __init__(self, zufall=random.choice) -> None:
+        self.zufall = zufall  # im Test ersetzbar
+        self.kandidaten: list[list[bytes]] = []  # je Datei die Rahmen
+        self.rahmen: list[bytes] = []  # die Rahmen des zuletzt gestarteten Grußes
         self.offen: deque[bytes] = deque()
         self.nach = 0  # Mikrofonrahmen Stille, die nach dem letzten Rahmen noch folgen
         self.gespielt = False
         self.sperre = threading.Lock()
 
     def laden(self, pfad: Path) -> str | None:
-        """None bei Erfolg, sonst der Fehlertext für das Journal."""
+        """Eine einzelne Datei als einzigen Gruß. None bei Erfolg, sonst der Fehlertext."""
         rahmen, fehler = rahmen_lesen(pfad)
         with self.sperre:
-            self.rahmen = rahmen or []
+            self.kandidaten = [rahmen] if rahmen else []
         return fehler
 
+    def laden_ordner(self, ordner: Path) -> tuple[list[str], list[str]]:
+        """Alle `gruss-*.wav` im Ordner. Gibt (geladene Namen, Fehlertexte) zurück; eine Datei mit
+        falschem Format wird übersprungen und steht in den Fehlertexten. Fehlt der Ordner oder liegt
+        keine Datei darin, ist die Liste der Namen leer und ein Fehlertext sagt es."""
+        dateien = sorted(ordner.glob(MUSTER)) if ordner.is_dir() else []
+        if not dateien:
+            with self.sperre:
+                self.kandidaten = []
+            return [], [f"keine {MUSTER} in {ordner} ({HINWEIS})"]
+        kandidaten, namen, fehler = [], [], []
+        for datei in dateien:
+            rahmen, f = rahmen_lesen(datei)
+            if rahmen:
+                kandidaten.append(rahmen)
+                namen.append(datei.name)
+            else:
+                fehler.append(f)
+        with self.sperre:
+            self.kandidaten = kandidaten
+        return namen, fehler
+
     def verfuegbar(self) -> bool:
-        return bool(self.rahmen)
+        return bool(self.kandidaten)
 
     def starten(self) -> bool:
-        """Legt den Gruß in die Schlange. False, wenn keiner geladen ist."""
+        """Wählt einen Gruß und legt ihn in die Schlange. False, wenn keiner geladen ist."""
         with self.sperre:
-            if not self.rahmen:
+            if not self.kandidaten:
                 return False
+            self.rahmen = self.zufall(self.kandidaten)
             self.offen = deque(self.rahmen)
             self.nach = 0
             self.gespielt = False

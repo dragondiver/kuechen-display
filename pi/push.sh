@@ -41,7 +41,7 @@ echo "→ spiegeln nach $ZIEL:$PFAD${NUR_ZEIGEN:+ (nur zeigen)}"
   "${rs[@]}" --delete --exclude 'test_*.py' pi/schlafen/ "$ZIEL:$PFAD/schlafen/"
   "${rs[@]}" --delete pi/werkzeuge/ "$ZIEL:$PFAD/werkzeuge/"
   "${rs[@]}" --delete pi/kiosk-rueckweg/ "$ZIEL:$PFAD/kiosk-rueckweg/"
-  # Gruß nach „Hey Elektra“ (#111): nur die WAV-Dateien; fehlt gruss.wav, gibt es keinen Gruß.
+  # Gruß nach „Hey Elektra“ (#111): nur die WAV-Dateien; ohne gruss-*.wav gibt es keinen Gruß.
   "${rs[@]}" --delete --include '*.wav' --exclude '*' pi/ton/ "$ZIEL:$PFAD/ton/"
   # kiosk/ ohne --delete: wetter/ und figur/ kommen aus docs/entwuerfe und liegen nicht in pi/kiosk.
   "${rs[@]}" pi/kiosk/ "$ZIEL:$PFAD/kiosk/"

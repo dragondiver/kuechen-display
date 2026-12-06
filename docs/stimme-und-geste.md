@@ -28,7 +28,7 @@ damit Bluetooth wach bleibt; sonst fehlt am Anfang etwa eine Sekunde.
 | Was | Wirkung |
 |---|---|
 | Tipp aufs Mikrofon, Elektra ist aus | Gespräch beginnt, sie hört zu |
-| „Hey Elektra“, Elektra ist aus | wie der Tipp, dazu ein kurzer Gruß („Hi“ oder „Hallo“); bei dunklem Display geht es zusätzlich an (Abschnitt Aktivierungswort) |
+| „Hey Elektra“, Elektra ist aus | wie der Tipp, dazu ein kurzer Gruß („Hi“, „Hey“ oder „Hallo“, zufällig); bei dunklem Display geht es zusätzlich an (Abschnitt Aktivierungswort) |
 | Tipp, während sie spricht | sie hört sofort auf und hört wieder zu |
 | Tipp, während sie zuhört oder nachdenkt | Gespräch am Display beendet, Mikrofon zu |
 | Tipp, die Bridge ist nicht erreichbar (Mikrofon blass) | vier Sekunden „Elektra ist gerade nicht erreichbar“, es beginnt nichts (#50) |
@@ -264,14 +264,15 @@ onnxruntime, kein PyTorch.
 | Elektra hört zu, denkt oder spricht; ein Diktat läuft; Wiedergabe läuft | nichts, dazu noch 1,5 Sekunden danach. Ein Treffer beendet nie ein laufendes Gespräch und unterbricht Elektra nicht |
 
 Die Rückmeldung ist der Gruß: eine fertige Aufnahme von Elektras Stimme, die das Display sofort selbst abspielt,
-ohne Umweg über die Bridge. Der Tipp auf die Figur grüßt nicht. Fehlt die Aufnahme, gibt es keinen Gruß und
+ohne Umweg über die Bridge. Der Tipp auf die Figur grüßt nicht. Fehlt jede Aufnahme, gibt es keinen Gruß und
 alles andere läuft wie vorher (dann ist die Rückmeldung wie beim Tipp nur die Anzeige „zuhören“).
 
 ### Gruß
 
-Die Datei ist `GRUSS_DATEI`, Standard `pi/ton/gruss.wav` im Repo und `~/kuechen-display/ton/gruss.wav` auf dem
-Pi (`push.sh` spiegelt die `.wav`-Dateien aus `pi/ton/`). Format: WAV, PCM 16 Bit, mono, 16 kHz; jedes andere
-Format ist ein Fehler im Journal und kein Gruß. Woher die Aufnahme kommt: `docs/stimme-erzeugen.md`.
+Es gibt drei Aufnahmen: `pi/ton/gruss-hi.wav`, `gruss-hey.wav` und `gruss-hallo.wav`. Der Dienst lädt beim
+Start alle `gruss-*.wav` aus `GRUSS_ORDNER` (Standard `pi/ton` im Repo, `~/kuechen-display/ton` auf dem Pi;
+`push.sh` spiegelt die `.wav`-Dateien aus `pi/ton/`) und nimmt bei jedem Treffer zufällig eine. Format: WAV, PCM 16 Bit, mono, 16 kHz; jedes andere
+Format ist ein Fehler im Journal; die Datei wird übersprungen, die anderen gelten. Woher die Aufnahme kommt: `docs/stimme-erzeugen.md`.
 
 - Der Gruß liegt in einer eigenen Warteschlange (`pi/dienst/gruss.py`) und geht in der Wiedergabe vor. Die Bridge
   schickt gleich nach „wort“ den Zustand „zuhören“, und der leert die Wiedergabe; die Gruß-Schlange berührt das
@@ -282,7 +283,7 @@ Format ist ein Fehler im Journal und kein Gruß. Woher die Aufnahme kommt: `docs
   niemand, der gleich weiterspricht, den Satzanfang verliert; Zeitmessung hat dort beim Verbindungsaufbau den
   Satzanfang verschluckt.
 - Während des Grußes und der Totzeit wertet auch Hark nichts aus (gilt als Wiedergabe, dazu die 1,5 s Nachlauf).
-- Der Gruß lässt sich nur durch Entfernen der Datei abschalten (`pi/ton/gruss.wav` löschen, `push.sh`); eine
+- Der Gruß lässt sich nur durch Entfernen der Dateien abschalten (`pi/ton/gruss-*.wav` löschen, `push.sh`); eine
   Lautstärke dafür gibt es nicht, es gilt die Lautstärke der Wiedergabe.
 
 ### Wie es funktioniert
@@ -344,8 +345,9 @@ ssh kuechen-display.local 'journalctl -u kuechen-dienst -f | grep -i aktivierung
 | `… Treffer 7.05, Schwelle 1.50, wecken (Display dunkel), Zähler 3` | erkannt, Display war dunkel oder unbekannt; geweckt und Gespräch begonnen |
 | `Aktivierungswort: Treffer … verworfen, ein Gespräch ist dran` | ein Treffer kam an, während Elektra, ein Diktat oder die Wiedergabe dran waren |
 | `Aktivierungswort nicht verfügbar: …` | Paket, Gewichte oder Netz fehlten beim Start; das Aktivierungswort ist aus bis zum Neustart |
-| `Gruß bereit: …/ton/gruss.wav (n Rahmen)` | beim Start: die Datei ist geladen |
-| `Kein Gruß nach „Hey Elektra“: … fehlt …` oder `… ist … Hz …` | beim Start, einmal: Datei fehlt oder hat das falsche Format; es gibt keinen Gruß |
+| `Gruß bereit: gruss-hallo.wav, gruss-hey.wav, gruss-hi.wav (…)` | beim Start: diese Dateien sind geladen |
+| `Gruß nach „Hey Elektra“: Datei übersprungen: … Hz …` | beim Start: eine Datei hat das falsche Format, die anderen gelten |
+| `Kein Gruß nach „Hey Elektra“: …` | beim Start, einmal: keine `gruss-*.wav` da oder keine brauchbar; es gibt keinen Gruß |
 | `Gruß: spielt (n Rahmen)` | ein Treffer hat den Gruß gestartet |
 | `Gruß: beendet (Tipp)` | Tipp, Stopp oder Geste Stopp haben den Gruß abgebrochen |
 | `Aktivierungswort aus (AKTIVIERUNG=aus in der Unit)` | abgeschaltet |

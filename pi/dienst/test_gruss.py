@@ -6,6 +6,7 @@ import threading
 import wave
 from array import array
 from http.server import ThreadingHTTPServer
+from pathlib import Path
 
 import dienst
 import pytest
@@ -63,7 +64,7 @@ def test_fehlende_datei_und_keine_wav(tmp_path):
 # --- Zustand -----------------------------------------------------------------------------
 def gruss_mit(n):
     g = Gruss()
-    g.rahmen = [bytes([i + 1]) * RAHMEN_BYTES for i in range(n)]
+    g.kandidaten = [[bytes([i + 1]) * RAHMEN_BYTES for i in range(n)]]
     return g
 
 
@@ -159,7 +160,7 @@ def test_der_gruss_ueberlebt_zuhoeren_von_der_bridge_direkt_nach_wort(
 ):
     monkeypatch.undo()  # `ausfuehren` echt: „verwerfen“ soll wirklich laufen
     g = Gruss()
-    g.rahmen = [bytes(RAHMEN_BYTES)] * 3
+    g.kandidaten = [[bytes(RAHMEN_BYTES)] * 3]
     monkeypatch.setattr(dienst, "gruss", g)
     monkeypatch.setattr(dienst, "leitung", dienst.Leitung())
     monkeypatch.setattr(dienst, "an_bruecke", lambda d: True)
@@ -297,55 +298,127 @@ def test_mikro_schickt_waehrend_gruss_plus_totzeit_stille_dann_echten_ton(
     assert array("h", gesendet[-1])[0] == 7
 
 
-# --- Start: Datei fehlt oder ist falsch --------------------------------------------------
-def test_fehlende_datei_ist_eine_zeile_im_journal_beim_start_und_sonst_still(
-    monkeypatch, tmp_path, caplog
-):
+# --- Auswahl und Start --------------------------------------------------------------------
+def test_je_treffer_wird_ueber_den_zufall_ein_gruss_gewaehlt():
+    g = Gruss(zufall=lambda liste: liste[-1])
+    g.kandidaten = [[b"a" * RAHMEN_BYTES], [b"b" * RAHMEN_BYTES, b"c" * RAHMEN_BYTES]]
+    assert g.starten()
+    assert g.naechster() == b"b" * RAHMEN_BYTES and g.naechster() == b"c" * RAHMEN_BYTES
+    g.zufall = lambda liste: liste[0]
+    assert g.starten() and g.naechster() == b"a" * RAHMEN_BYTES
+
+
+def test_der_echte_zufall_waehlt_nur_aus_den_kandidaten():
     g = Gruss()
-    monkeypatch.setattr(dienst, "gruss", g)
-    monkeypatch.setattr(dienst, "GRUSS_DATEI", tmp_path / "gruss.wav")
-    with caplog.at_level(logging.INFO, logger="dienst"):
-        dienst.gruss_laden()
-    zeilen = [r for r in caplog.records if "Gruß" in r.getMessage()]
-    assert len(zeilen) == 1 and "fehlt" in zeilen[0].getMessage()
-    # Ein Treffer läuft wie bisher, ohne weitere Zeile und ohne Gruß.
+    g.kandidaten = [[bytes([i]) * RAHMEN_BYTES] for i in range(3)]
+    gewaehlt = set()
+    for _ in range(60):
+        g.starten()
+        gewaehlt.add(g.naechster()[0])
+        g.stoppen()
+    assert gewaehlt == {0, 1, 2}
+
+
+def ordner_mit(tmp_path, **dateien):
+    for name, kwargs in dateien.items():
+        wav_schreiben(tmp_path / f"{name}.wav", **kwargs)
+    return tmp_path
+
+
+def test_ordner_laedt_alle_gruss_dateien_und_nur_diese(tmp_path):
+    ordner_mit(tmp_path, **{"gruss-hi": {}, "gruss-hey": {}, "anderes": {}})
+    g = Gruss()
+    namen, fehler = g.laden_ordner(tmp_path)
+    assert namen == ["gruss-hey.wav", "gruss-hi.wav"] and fehler == []
+    assert len(g.kandidaten) == 2
+
+
+def test_kaputte_datei_wird_uebersprungen_die_anderen_bleiben(tmp_path):
+    ordner_mit(
+        tmp_path, **{"gruss-hi": {}, "gruss-hey": {"rate": 44100}, "gruss-hallo": {}}
+    )
+    g = Gruss()
+    namen, fehler = g.laden_ordner(tmp_path)
+    assert namen == ["gruss-hallo.wav", "gruss-hi.wav"]
+    assert len(fehler) == 1 and "gruss-hey.wav" in fehler[0] and "44100" in fehler[0]
+
+
+def test_keine_gueltige_datei_oder_kein_ordner_ist_ein_fehler_und_kein_gruss(tmp_path):
+    ordner_mit(tmp_path, **{"gruss-hi": {"rate": 8000}})
+    g = Gruss()
+    namen, fehler = g.laden_ordner(tmp_path)
+    assert namen == [] and not g.verfuegbar() and not g.starten()
+    namen, fehler = g.laden_ordner(tmp_path / "gibtsnicht")
+    assert namen == [] and len(fehler) == 1 and "keine gruss-*.wav" in fehler[0]
+
+
+def test_die_gruesse_im_repo_haben_das_format_des_dienstes():
+    ordner = Path(dienst.__file__).resolve().parent.parent / "ton"
+    g = Gruss()
+    namen, fehler = g.laden_ordner(ordner)
+    assert fehler == []
+    assert namen == ["gruss-hallo.wav", "gruss-hey.wav", "gruss-hi.wav"]
+
+
+# --- Start: Journal -----------------------------------------------------------------------
+def treffer_ohne_gruss(monkeypatch):
     monkeypatch.setattr(dienst, "leitung", dienst.Leitung())
     monkeypatch.setattr(dienst, "aktivierung", Aktivierung())
     monkeypatch.setattr(dienst, "weckwort", dienst.Weckwort(start=1))
     monkeypatch.setattr(dienst, "ws", object())
     aktionen = []
     monkeypatch.setattr(dienst, "ausfuehren", aktionen.extend)
+    dienst.aktivierung_treffer(treffer())
+    return aktionen
+
+
+def test_ohne_dateien_eine_zeile_im_journal_beim_start_und_sonst_still(
+    monkeypatch, tmp_path, caplog
+):
+    g = Gruss()
+    monkeypatch.setattr(dienst, "gruss", g)
+    monkeypatch.setattr(dienst, "GRUSS_ORDNER", tmp_path)
+    with caplog.at_level(logging.INFO, logger="dienst"):
+        dienst.gruss_laden()
+    zeilen = [r for r in caplog.records if "Gruß" in r.getMessage()]
+    assert len(zeilen) == 1 and "Kein Gruß" in zeilen[0].getMessage()
     caplog.clear()
     with caplog.at_level(logging.INFO, logger="dienst"):
-        dienst.aktivierung_treffer(treffer())
+        aktionen = treffer_ohne_gruss(monkeypatch)
     assert not g.laeuft() and not g.stumm()
     assert ("senden", {"type": "wort"}) in [(a.art, a.daten) for a in aktionen]
     assert not [r for r in caplog.records if "Gruß" in r.getMessage()]
 
 
-def test_falsches_format_ist_ein_fehler_im_journal_und_kein_gruss(
+def test_eine_kaputte_von_drei_ist_eine_zeile_und_die_zwei_anderen_gelten(
     monkeypatch, tmp_path, caplog
 ):
-    monkeypatch.setattr(dienst, "gruss", Gruss())
-    monkeypatch.setattr(
-        dienst, "GRUSS_DATEI", wav_schreiben(tmp_path / "g.wav", rate=44100)
+    ordner_mit(
+        tmp_path, **{"gruss-hi": {}, "gruss-hey": {"kanaele": 2}, "gruss-hallo": {}}
     )
+    monkeypatch.setattr(dienst, "gruss", Gruss())
+    monkeypatch.setattr(dienst, "GRUSS_ORDNER", tmp_path)
     with caplog.at_level(logging.INFO, logger="dienst"):
         dienst.gruss_laden()
-    assert "44100 Hz" in caplog.text and not dienst.gruss.verfuegbar()
+    warnungen = [r for r in caplog.records if r.levelno == logging.WARNING]
+    assert len(warnungen) == 1 and "gruss-hey.wav" in warnungen[0].getMessage()
+    assert "Gruß bereit: gruss-hallo.wav, gruss-hi.wav" in caplog.text
+    assert len(dienst.gruss.kandidaten) == 2
 
 
-def test_gute_datei_steht_im_journal_als_bereit(monkeypatch, tmp_path, caplog):
+def test_nur_falsche_formate_sind_eine_zeile_und_kein_gruss(
+    monkeypatch, tmp_path, caplog
+):
+    ordner_mit(tmp_path, **{"gruss-hi": {"rate": 44100}, "gruss-hey": {"breite": 1}})
     monkeypatch.setattr(dienst, "gruss", Gruss())
-    monkeypatch.setattr(dienst, "GRUSS_DATEI", wav_schreiben(tmp_path / "g.wav"))
+    monkeypatch.setattr(dienst, "GRUSS_ORDNER", tmp_path)
     with caplog.at_level(logging.INFO, logger="dienst"):
         dienst.gruss_laden()
-    assert "Gruß bereit" in caplog.text and dienst.gruss.verfuegbar()
+    zeilen = [r for r in caplog.records if "Gruß" in r.getMessage()]
+    assert len(zeilen) == 1 and not dienst.gruss.verfuegbar()
+    assert "44100 Hz" in zeilen[0].getMessage()
 
 
-def test_standardpfad_liegt_neben_dem_dienstordner():
-    assert dienst.GRUSS_DATEI.parts[-2:] == ("ton", "gruss.wav")
-    assert (
-        dienst.GRUSS_DATEI.parent.parent
-        == dienst.Path(dienst.__file__).resolve().parent.parent
-    )
+def test_standardordner_liegt_neben_dem_dienstordner():
+    assert dienst.GRUSS_ORDNER.name == "ton"
+    assert dienst.GRUSS_ORDNER.parent == Path(dienst.__file__).resolve().parent.parent

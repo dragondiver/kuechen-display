@@ -183,10 +183,8 @@ aktivierung = Aktivierung()
 aktivierung_sperre = threading.Lock()
 aktivierung_lauscher: Lauscher | None = None  # erst gesetzt, wenn Hark geladen ist
 # Gruß nach „Hey Elektra“ (#111, gruss.py): eigene Schlange, nicht die der Wiedergabe.
-GRUSS_DATEI = Path(
-    os.environ.get(
-        "GRUSS_DATEI", str(Path(__file__).resolve().parent.parent / "ton" / "gruss.wav")
-    )
+GRUSS_ORDNER = Path(
+    os.environ.get("GRUSS_ORDNER", str(Path(__file__).resolve().parent.parent / "ton"))
 )
 gruss = Gruss()
 lokal_zaehler = 0
@@ -766,17 +764,16 @@ def gruss_beenden(wer: str) -> None:
 
 
 def gruss_laden() -> None:
-    """Beim Start einmal: Fehlt die Datei oder hat sie das falsche Format, steht eine Zeile im
-    Journal, und es gibt keinen Gruß. Alles andere läuft wie bisher."""
-    fehler = gruss.laden(GRUSS_DATEI)
-    if fehler:
-        log.warning("Kein Gruß nach „Hey Elektra“: %s", fehler)
-    else:
-        log.info(
-            "Gruß bereit: %s (%d Rahmen)",
-            GRUSS_DATEI,
-            len(gruss.rahmen),
-        )
+    """Beim Start einmal: alle `gruss-*.wav` aus dem Ordner. Eine Datei mit falschem Format wird
+    übersprungen (eine Zeile im Journal); ist keine brauchbar, gibt es keinen Gruß (eine Zeile).
+    Alles andere läuft wie bisher."""
+    namen, fehler = gruss.laden_ordner(GRUSS_ORDNER)
+    if not namen:
+        log.warning("Kein Gruß nach „Hey Elektra“: %s", "; ".join(fehler))
+        return
+    for f in fehler:
+        log.warning("Gruß nach „Hey Elektra“: Datei übersprungen: %s", f)
+    log.info("Gruß bereit: %s (je Treffer eine zufällig)", ", ".join(namen))
 
 
 def aktivierung_faden() -> None:
