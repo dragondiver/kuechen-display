@@ -61,8 +61,8 @@ Diese beiden meldet die Prüfung am Probestück, sie bleiben stehen:
 
 - `printing.wall_supported`, 0,55 mm: Linsenloch zur Glastasche. Bewusst so, die Linsenmitte
   134,0 mm ist in [#6](https://github.com/dragondiver/kuechen-display/issues/6) festgelegt.
-- `printing.wall_unsupported`, 0,74 mm: Fase vorn am Linsenloch gegen die 1-mm-Lippe. Noch
-  nicht entschieden, siehe #6.
+- `printing.wall_unsupported`, 0,74 mm: Fase vorn am Linsenloch gegen die 1-mm-Lippe. Bleibt
+  so, entschieden am 06.12.2026 in #6.
 
 Der Freistich hinter dem Loch ist zur Glastasche hin offen (Entscheidung vom 06.12.2026 in #6).
 Bis dahin stand dort ein Steg von 0,1 mm. Diese Regel prüft auch das Probestück-Skript selbst.
