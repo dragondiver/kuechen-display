@@ -28,7 +28,7 @@ damit Bluetooth wach bleibt; sonst fehlt am Anfang etwa eine Sekunde.
 | Was | Wirkung |
 |---|---|
 | Tipp aufs Mikrofon, Elektra ist aus | Gespräch beginnt, sie hört zu |
-| „Hey Elektra“, Elektra ist aus | wie der Tipp; bei dunklem Display geht es zusätzlich an (Abschnitt Aktivierungswort) |
+| „Hey Elektra“, Elektra ist aus | wie der Tipp, dazu ein kurzer Gruß („Hi“ oder „Hallo“); bei dunklem Display geht es zusätzlich an (Abschnitt Aktivierungswort) |
 | Tipp, während sie spricht | sie hört sofort auf und hört wieder zu |
 | Tipp, während sie zuhört oder nachdenkt | Gespräch am Display beendet, Mikrofon zu |
 | Tipp, die Bridge ist nicht erreichbar (Mikrofon blass) | vier Sekunden „Elektra ist gerade nicht erreichbar“, es beginnt nichts (#50) |
@@ -250,19 +250,40 @@ Alles hier ist aus Quelltext und Handbuch, nicht aus einem Lauf am Gerät.
 
 ## Aktivierungswort „Hey Elektra“
 
-Seit #111, Stand 06.12.2026. „Hey Elektra“ beginnt ein Gespräch, so wie der Tipp auf die Figur. Der Pi
+Seit #111, Stand 06.12.2026. „Hey Elektra“ beginnt ein Gespräch, so wie der Tipp auf die Figur, und Elektra
+grüßt dazu kurz (Abschnitt „Gruß“). Der Pi
 wertet den Ton selbst aus, es verlässt kein Ton das Gerät. Der Erkenner ist Hark (Alpha, Paket `hark-ww`,
 Tag `v0.5.0-alpha`, im Skript auf den Commit gepinnt) mit dem Suchwort „Hey Elektra“, Sprache `de`, Stufe `balanced`. Er braucht nur numpy und
 onnxruntime, kein PyTorch.
 
 | Lage | „Hey Elektra“ |
 |---|---|
-| Elektra aus, Display an | Gespräch beginnt: `{"type":"wort"}` an die Bridge, Anzeige „zuhören“, Mikrofon offen |
+| Elektra aus, Display an | Gespräch beginnt: `{"type":"wort"}` an die Bridge, Anzeige „zuhören“, Mikrofon offen; dazu der Gruß |
 | Elektra aus, Display dunkel oder Zustand unbekannt | das Display geht an (derselbe Zähler wie beim Weckwort, `GET /wach`) und das Gespräch beginnt; ein Ruf genügt |
 | Keine Leitung zur Bridge | wie beim Tipp: der Hinweis „Elektra ist gerade nicht erreichbar“, es beginnt nichts; ein dunkles Display geht trotzdem an |
 | Elektra hört zu, denkt oder spricht; ein Diktat läuft; Wiedergabe läuft | nichts, dazu noch 1,5 Sekunden danach. Ein Treffer beendet nie ein laufendes Gespräch und unterbricht Elektra nicht |
 
-Eine eigene Rückmeldung gibt es nicht, es kommt kein zusätzlicher Ton. Die Rückmeldung ist dieselbe wie beim Tipp.
+Die Rückmeldung ist der Gruß: eine fertige Aufnahme von Elektras Stimme, die das Display sofort selbst abspielt,
+ohne Umweg über die Bridge. Der Tipp auf die Figur grüßt nicht. Fehlt die Aufnahme, gibt es keinen Gruß und
+alles andere läuft wie vorher (dann ist die Rückmeldung wie beim Tipp nur die Anzeige „zuhören“).
+
+### Gruß
+
+Die Datei ist `GRUSS_DATEI`, Standard `pi/ton/gruss.wav` im Repo und `~/kuechen-display/ton/gruss.wav` auf dem
+Pi (`push.sh` spiegelt die `.wav`-Dateien aus `pi/ton/`). Format: WAV, PCM 16 Bit, mono, 16 kHz; jedes andere
+Format ist ein Fehler im Journal und kein Gruß. Woher die Aufnahme kommt: `docs/stimme-erzeugen.md`.
+
+- Der Gruß liegt in einer eigenen Warteschlange (`pi/dienst/gruss.py`) und geht in der Wiedergabe vor. Die Bridge
+  schickt gleich nach „wort“ den Zustand „zuhören“, und der leert die Wiedergabe; die Gruß-Schlange berührt das
+  nicht. Nur der Tipp auf die Figur oder die Geste Stopp beenden den Gruß.
+- Elektra soll den Gruß nicht hören („Hi-Taubheit“, rundfunk#48/#60). Solange der Gruß läuft und danach 0,4 s
+  schickt der Dienst der Bridge Stille statt Kanal 0, im selben 60-ms-Takt. Gezählt wird in Rahmen, nicht in
+  Sekunden: 7 Rahmen (0,42 s) nach dem letzten Gruß-Rahmen. 0,4 s sind kürzer als die 0,8 s beim ESP32, damit
+  niemand, der gleich weiterspricht, den Satzanfang verliert; Zeitmessung hat dort beim Verbindungsaufbau den
+  Satzanfang verschluckt.
+- Während des Grußes und der Totzeit wertet auch Hark nichts aus (gilt als Wiedergabe, dazu die 1,5 s Nachlauf).
+- Der Gruß lässt sich nur durch Entfernen der Datei abschalten (`pi/ton/gruss.wav` löschen, `push.sh`); eine
+  Lautstärke dafür gibt es nicht, es gilt die Lautstärke der Wiedergabe.
 
 ### Wie es funktioniert
 
@@ -323,6 +344,10 @@ ssh kuechen-display.local 'journalctl -u kuechen-dienst -f | grep -i aktivierung
 | `… Treffer 7.05, Schwelle 1.50, wecken (Display dunkel), Zähler 3` | erkannt, Display war dunkel oder unbekannt; geweckt und Gespräch begonnen |
 | `Aktivierungswort: Treffer … verworfen, ein Gespräch ist dran` | ein Treffer kam an, während Elektra, ein Diktat oder die Wiedergabe dran waren |
 | `Aktivierungswort nicht verfügbar: …` | Paket, Gewichte oder Netz fehlten beim Start; das Aktivierungswort ist aus bis zum Neustart |
+| `Gruß bereit: …/ton/gruss.wav (n Rahmen)` | beim Start: die Datei ist geladen |
+| `Kein Gruß nach „Hey Elektra“: … fehlt …` oder `… ist … Hz …` | beim Start, einmal: Datei fehlt oder hat das falsche Format; es gibt keinen Gruß |
+| `Gruß: spielt (n Rahmen)` | ein Treffer hat den Gruß gestartet |
+| `Gruß: beendet (Tipp)` | Tipp, Stopp oder Geste Stopp haben den Gruß abgebrochen |
 | `Aktivierungswort aus (AKTIVIERUNG=aus in der Unit)` | abgeschaltet |
 | `AKTIVIERUNG='…' geht nicht (an oder aus), …` | ungültiger Wert, das Aktivierungswort bleibt aus |
 | `Erkennung kommt nicht mit, … Rahmen verworfen` | Hark rechnet langsamer, als der Ton ankommt |
@@ -332,7 +357,8 @@ ssh kuechen-display.local 'journalctl -u kuechen-dienst -f | grep -i aktivierung
 ### Nicht gemessen
 
 Auf dem Mac sind die Logik mit einem Stub getestet und ein Lauf mit echtem Hark über eine Aufnahme gemacht.
-Auf dem Pi ist noch nichts gelaufen.
+Auf dem Pi ist noch nichts gelaufen. Der Gruß ist nur mit Stubs getestet: Ob er am Gerät hörbar ankommt, ob die
+Totzeit von 0,4 s reicht (Bluetooth-Verzögerung, Raumhall) und ob Elektra sich trotzdem hört, ist offen.
 
 - Ob Hark auf dem Pi 5 mit Python 3.13 installiert und läuft, die Last des Erkenners und ob die Rahmen
   ankommen, ohne dass die Warteschlange überläuft.

@@ -40,6 +40,14 @@ nimmt die Seite die Sprachausgabe des Browsers.
 **Optionen:** `--nur <name>` (mehrfach möglich), `--modell <name>` (Standard
 `gpt-4o-mini-tts`), `--stimme <name>` (Standard `marin`).
 
+## Gruß nach „Hey Elektra“
+
+Der Gruß (`pi/ton/gruss.wav`, #111, Einzelheiten in `docs/stimme-und-geste.md`, Abschnitt Aktivierungswort)
+kommt nicht aus `stimme_proben.py` und nicht aus der Sprachausgabe der API. Er ist ein Ausschnitt aus Elektras
+eigener Live-Stimme, mitgeschnitten am Display (`pw-record` mit `stream.capture.sink=true` auf dem
+XVF-Ausgang), mit 10 ms Rampen an Anfang und Ende; der Pegel ist unverändert. Format: WAV, PCM 16 Bit, mono,
+16 kHz. Ausgewählt ist, was als `pi/ton/gruss.wav` im Repo liegt; ohne die Datei gibt es keinen Gruß.
+
 ## Wenn etwas nicht klappt
 
 | Meldung | Ursache |
