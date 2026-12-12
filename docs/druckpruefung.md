@@ -93,6 +93,8 @@ rm -rf ~/.cache/cad
 rm -rf "${XDG_STATE_HOME:-$HOME/.local/state}/kuechen-display/cad"
 ```
 
+Nach `cad server stop` kann ein leerer Ordner `/tmp/cad-<uid>/` übrig bleiben. Das ist der Socket-Ordner des Servers, er liegt nicht im `CAD_STATE_DIR`. Er darf weg.
+
 Das Paket cad liegt zusätzlich im Cache von uv, Python 3.14 bei den Python-Versionen von uv.
 Wer auch das entfernen will:
 

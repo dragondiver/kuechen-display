@@ -37,8 +37,9 @@ done
 # Der abgekoppelte Sender von cad liest nur settings.json, nicht die Umgebung.
 cad telemetry off
 
-cad server start
+# Der trap steht vor dem Start, damit auch ein halb gestarteter Server abgeräumt wird.
 trap 'cad server stop || true' EXIT
+cad server start
 
 ergebnis=0
 for datei in "$@"; do

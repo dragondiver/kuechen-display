@@ -239,39 +239,104 @@ def material(teil, start, richtung, laenge, schritt=0.01):
     return n * schritt
 
 
+def strahl(teil, z, grad, schritt, laenge):
+    """Ein Strahl von der Mitte des Freistichs radial nach außen, im Winkel grad zur Taschenwand.
+
+    Fängt im leeren Freistich an. Liefert ("offen", 0) ohne Material auf den ersten laenge mm
+    hinter dem Kreis, ("wand", d) mit d als Abstand vom Kreis bis dahin, wo der Strahl nach dem
+    ersten Material wieder ins Leere tritt, und ("dick", laenge), wenn er bis zum Ende im
+    Material bleibt.
+    """
+    w = math.radians(grad)
+    sw, cw = math.sin(w), -math.cos(w)
+
+    def punkt(r):
+        return (sw * r, KAM_S + cw * r, z)
+
+    if teil.is_inside(punkt(FREISTICH_R - 0.05)):
+        raise RuntimeError(
+            f"Freistich nicht gefunden: Material bei {grad:.2f} Grad, Tiefe {z:.2f} mm"
+        )
+    im_material = False
+    n = 0
+    while n * schritt < laenge:
+        r = FREISTICH_R + (n + 0.5) * schritt
+        innen = teil.is_inside(punkt(r))
+        if innen and not im_material:
+            im_material = True
+        elif not innen and im_material:
+            lo, hi = r - schritt, r  # Austritt dazwischen, auf 0,001 mm halbieren
+            for _ in range(6):
+                mitte = (lo + hi) / 2
+                if teil.is_inside(punkt(mitte)):
+                    lo = mitte
+                else:
+                    hi = mitte
+            return "wand", (lo + hi) / 2 - FREISTICH_R
+        n += 1
+    return ("dick", laenge) if im_material else ("offen", 0.0)
+
+
 def wand_freistich_tasche(teil):
     """Dünnste Wand zwischen Freistich und Glastasche, gemessen an der Geometrie.
 
-    Abgetastet in drei Tiefen des Freistichs, senkrecht zu beiden Flächen: von der Taschenwand
-    nach oben und vom Freistich radial nach außen. Liefert die dünnste Wand, die nicht 0 ist
-    (0 heißt offen), und wie viele Strahlen offen sind. Mehr als das Doppelte von MIN_WAND
-    wird nicht weiter gemessen.
+    Strahlen gehen von der Mitte des Freistichs radial nach außen, in drei Tiefen, über den
+    ganzen Winkelbereich zur Taschenwand. Die Wand ist der Abstand vom Kreis bis dorthin, wo
+    der Strahl nach dem ersten Material wieder ins Leere tritt. So zählt auch die Ecke des
+    Schnitts: Der Strahl knapp hinter der Ecke tritt dort aus dem Material, und sein Abstand
+    zum Kreis ist die Restwand. Ein Strahl ganz ohne Material ist offen (0). Mehr als das
+    Doppelte von MIN_WAND wird nicht weiter gemessen.
+
+    Zwei Durchgänge: grob (0,25 Grad, 0,04 mm), dann fein (0,02 Grad, 0,005 mm) rund um jede
+    Stelle, an der sich offen und Material abwechseln, und rund um die dünnste grobe Wand.
+    Liefert die dünnste Wand, die Zahl offener Strahlen und die Zahl aller (grob und fein).
     """
     tasche = GLAS_OBEN + SPIEL
     grenze = 2 * MIN_WAND
-    # Nur der Ausschnitt um den Freistich, sonst dauert das Abtasten eine Minute.
+    # Nur der Ausschnitt um den Freistich, sonst dauert das Abtasten zu lange.
     rand = FREISTICH_R + grenze + 0.5
     teil = teil & quader(
         -rand, rand, tasche - 0.5, KAM_S + 0.5, WAND - FREISTICH_TIEF - 0.5, WAND + 0.5
     )
+    # Winkelbereich: bis dahin, wo die Taschenwand weiter als FREISTICH_R + grenze entfernt ist.
+    wmax = math.degrees(math.acos(min((KAM_S - tasche) / (FREISTICH_R + grenze), 1.0)))
+    grob, fein = 0.25, 0.02
+    n_grob = math.ceil(wmax / grob)
     duennste = grenze
     offen = gesamt = 0
     for z in (WAND - FREISTICH_TIEF + 0.1, WAND - FREISTICH_TIEF / 2, WAND - 0.1):
-        for i in range(-49, 50):
-            x = i * FREISTICH_R / 50
-            t = material(teil, (x, tasche + 0.001, z), (0, 1, 0), grenze)
-            offen += t == 0
+        ergebnis = {}
+        for i in range(-n_grob, n_grob + 1):
+            ergebnis[i] = strahl(teil, z, i * grob, 0.04, grenze)
+        verfeinern = set()
+        kleinste = min(
+            ergebnis,
+            key=lambda i: ergebnis[i][1] if ergebnis[i][0] == "wand" else grenze + 1,
+        )
+        if ergebnis[kleinste][0] == "wand":
+            verfeinern.add(kleinste)
+        for i in range(-n_grob, n_grob):
+            if (ergebnis[i][0] == "offen") != (ergebnis[i + 1][0] == "offen"):
+                verfeinern.update((i, i + 1))
+        for art, d in ergebnis.values():
             gesamt += 1
-            if t > 0:
-                duennste = min(duennste, t)
-            w = math.asin(x / FREISTICH_R)
-            richtung = (math.sin(w), -math.cos(w), 0)
-            start = (x, KAM_S - FREISTICH_R * math.cos(w) - 0.001, z)
-            t = material(teil, start, richtung, grenze)
-            offen += t == 0
-            gesamt += 1
-            if t > 0:
-                duennste = min(duennste, t)
+            offen += art == "offen"
+            if art == "wand":
+                duennste = min(duennste, d)
+        bearbeitet = set()
+        for i in sorted(verfeinern):
+            for k in range(-round(grob / fein), round(grob / fein) + 1):
+                j = round(i * grob / fein) + k
+                if j in bearbeitet:
+                    continue
+                bearbeitet.add(j)
+                art, d = strahl(teil, z, j * fein, 0.005, min(duennste + 0.1, grenze))
+                gesamt += 1
+                offen += art == "offen"
+                if art == "wand":
+                    duennste = min(duennste, d)
+    if gesamt == 0:
+        raise RuntimeError("Wandmessung ohne einen einzigen Strahl")
     return duennste, offen, gesamt
 
 
