@@ -66,6 +66,7 @@ from vertrag import (
     kanal,
     quittung_leiten,
 )
+from vorpuffer import Vorpuffer
 from wach import Wach
 from weckwort import NICHTS, VOR, WECKEN, ZURUECK, Lauscher, Weckwort, erkenner_laden
 
@@ -128,6 +129,8 @@ leitung_sperre = threading.Lock()
 abonnenten: list[queue.Queue] = []
 abonnenten_sperre = threading.Lock()
 wiedergabe: queue.Queue[bytes] = queue.Queue()
+# Gegen 60-ms-Abrisse mitten im Wort, wenn ein Rahmen der Bridge knapp zu spät kommt (#138).
+vorpuffer = Vorpuffer()
 schleife: asyncio.AbstractEventLoop | None = None
 # Letzter Stand je Ereignisart, den eine neu geöffnete Seite sofort bekommt (z. B. "wetter").
 letzte_daten: dict[str, dict] = {}
@@ -810,6 +813,7 @@ def aktivierung_starten() -> None:
 
 # --- Ton ----------------------------------------------------------------------
 def verwerfen() -> None:
+    vorpuffer.zuruecksetzen()
     n = 0
     while True:
         try:
@@ -882,6 +886,9 @@ def lautstaerke_wiederherstellen(versuche: int = 30, pause_s: float = 2.0) -> No
 def wiedergabe_schleife(weiter=lambda: True, warten=time.sleep) -> None:
     """Schreibt im 60-ms-Takt an pw-cat: Elektras Stimme oder Stille.
 
+    Nach leerer Schlange wartet die Stimme im Vorpuffer auf Nachschub (vorpuffer.py, #138), damit
+    ein knapp verspäteter Rahmen kein Loch mitten ins Wort reißt.
+
     Die Stille hält den Ausgang wach. Bluetooth verschluckt sonst beim Aufwachen
     rund eine Sekunde (Tischtest 8.11.2026). Im Takt schreiben heißt: Es staut sich
     nichts in der Pipe, Verwerfen wirkt sofort.
@@ -927,9 +934,13 @@ def wiedergabe_schleife(weiter=lambda: True, warten=time.sleep) -> None:
                 # Der Gruß geht vor; `verwerfen` (Bridge) kommt an ihn nicht heran.
                 rahmen = gruss.naechster()
                 if rahmen is None:
-                    try:
-                        rahmen = wiedergabe.get_nowait()
-                    except queue.Empty:
+                    rahmen, luecke = vorpuffer.naechster(wiedergabe)
+                    if luecke is not None:
+                        log.info(
+                            "Wiedergabe: Unterlauf beim Sprechen, %d ms Stille (#138)",
+                            round(luecke * RAHMEN_S * 1000),
+                        )
+                    if rahmen is None:
                         rahmen = stille
                 prozess.stdin.write(rahmen)
                 prozess.stdin.flush()

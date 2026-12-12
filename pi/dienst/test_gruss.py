@@ -13,6 +13,7 @@ import pytest
 from aktivierung import Aktivierung
 from gruss import NACH_RAHMEN, Gruss, rahmen_lesen
 from vertrag import RAHMEN_BYTES, RAHMEN_PROBEN, ROH_BYTES, XVF_KANAELE
+from vorpuffer import Vorpuffer
 
 
 def wav_schreiben(
@@ -124,6 +125,7 @@ def lage(monkeypatch, tmp_path):
     g = Gruss()
     assert g.laden(wav_schreiben(tmp_path / "g.wav")) is None
     monkeypatch.setattr(dienst, "gruss", g)
+    monkeypatch.setattr(dienst, "vorpuffer", Vorpuffer())
     monkeypatch.setattr(dienst, "leitung", dienst.Leitung())
     monkeypatch.setattr(dienst, "aktivierung", Aktivierung())
     monkeypatch.setattr(dienst, "weckwort", dienst.Weckwort(start=1))
@@ -235,7 +237,7 @@ def test_wiedergabe_spielt_den_gruss_vor_der_bridge_stimme(lage, monkeypatch):
     class Stdin:
         def write(self, rahmen):
             geschrieben.append(rahmen)
-            if len(geschrieben) == 5:
+            if len(geschrieben) == 7:
                 raise BrokenPipeError
 
         def flush(self):
@@ -252,8 +254,10 @@ def test_wiedergabe_spielt_den_gruss_vor_der_bridge_stimme(lage, monkeypatch):
     monkeypatch.setattr(dienst.time, "sleep", lambda s: None)
     dienst.wiedergabe_schleife(weiter=lambda: next(runden))
     assert geschrieben[:3] == dienst.gruss.rahmen  # der Gruß (3 Rahmen) zuerst
-    assert geschrieben[3] == b"B" * RAHMEN_BYTES
-    assert geschrieben[4] == bytes(RAHMEN_BYTES)  # danach Stille
+    # Ein einzelner Rahmen der Bridge wartet im Vorpuffer zwei Takte (#138), dann spielt er.
+    assert geschrieben[3:5] == [bytes(RAHMEN_BYTES)] * 2
+    assert geschrieben[5] == b"B" * RAHMEN_BYTES
+    assert geschrieben[6] == bytes(RAHMEN_BYTES)  # danach Stille
 
 
 def test_pw_cat_startet_nicht_dann_bleibt_der_gruss_nicht_offen(lage, monkeypatch):
