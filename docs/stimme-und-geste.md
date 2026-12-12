@@ -21,7 +21,10 @@ Der Küchen-Dienst liefert die Kiosk-Seite auf `http://localhost:8080/` aus und 
 Ereignisse unter `/ereignisse`. Er hält die WebSocket-Verbindung zu
 `ws://raspi-agent.local:8000/geraet/netz` (Gerät `kueche`), schickt Kanal 0 des XVF3800 als
 PCM16 mit 16 kHz und spielt Elektras Ton mit `pw-cat`. Zwischen zwei Antworten spielt er Stille,
-damit Bluetooth wach bleibt; sonst fehlt am Anfang etwa eine Sekunde.
+damit Bluetooth wach bleibt; sonst fehlt am Anfang etwa eine Sekunde. Läuft die Schlange mit
+Elektras Ton leer, spielt er erst weiter, wenn drei Rahmen (180 ms) bereitliegen oder der erste
+drei Takte gewartet hat. So reißt ein knapp verspäteter Rahmen kein 60-ms-Loch mitten ins Wort,
+das als Knacken zu hören war (#138, `pi/dienst/vorpuffer.py`).
 
 ## Bedienung
 
@@ -416,6 +419,16 @@ ssh kuechen-display.local 'journalctl -u kuechen-dienst -n 20 --no-pager'
 Nach dem Start steht dort „Mit der Bridge verbunden: … als kueche“. Bei einem Gespräch folgen
 Zeilen wie `Zustand: zuhoeren`, `Zustand: sprechen`. Auf der Seite mit `?debug=1` zeigt die Zeile
 unten links Elektras Zustand.
+
+Aussetzer in Elektras Stimme (#138): Jede Lücke mitten im Sprechen steht als
+`Wiedergabe: Unterlauf beim Sprechen, N ms Stille` im Journal.
+
+```bash
+ssh kuechen-display.local 'journalctl -u kuechen-dienst --since today --no-pager | grep Unterlauf'
+```
+
+Kommen solche Zeilen trotz Vorpuffer häufig, liefert die Bridge noch unregelmäßiger als 180 ms.
+Dann `MINDEST` in `pi/dienst/vorpuffer.py` erhöhen. Der Vertrag erlaubt höchstens 0,3 s.
 
 Nur die Ereignisse ansehen, die die Seite bekommt:
 
