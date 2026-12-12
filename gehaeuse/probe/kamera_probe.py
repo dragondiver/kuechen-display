@@ -75,6 +75,7 @@ FREISTICH_R = (
     4.9  # hinten rund ums Loch frei, damit nichts auf den Fuß des Tubus drückt
 )
 FREISTICH_TIEF = 1.0
+MIN_WAND = 0.8  # zwei Bahnen der 0,4-mm-Düse; dünner wird offen gezeichnet (Florian, 06.12.2026)
 FUEHRUNG = 2.5  # Höhe der drei Wände; sie führen nur das silberne Gehäuse und bleiben unter der Platine
 KAM_S = (
     134.0  # Linsenmitte auf der Schräge (Entwurf 137; 133,5 bis zur vierten Fassung)
@@ -128,6 +129,23 @@ def baue():
     teil -= Pos(0, KAM_S, WAND - FREISTICH_TIEF / 2 + 0.01) * Cylinder(
         FREISTICH_R, FREISTICH_TIEF + 0.02
     )
+    # Zwischen Freistich und Glastasche bliebe ein Steg, der zu dünn zum Drucken ist (0,1 mm,
+    # #6, 06.12.2026). Dort ist er offen bis in die Tasche. Der Schnitt reicht so weit quer, bis
+    # die Restwand senkrecht zum Freistich mindestens MIN_WAND misst.
+    abstand = KAM_S - tasche  # Linsenmitte zur Taschenwand
+    if abstand - FREISTICH_R < MIN_WAND:
+        x_offen = math.sqrt(max((FREISTICH_R + MIN_WAND) ** 2 - abstand**2, 0.0))
+        x_offen = math.ceil(x_offen * 20) / 20  # auf 0,05 mm aufrunden
+        # Oben endet der Schnitt in der Linsenmitte, also ganz im Freistich: Ein Ende knapp
+        # über dem Kreis ließe dort eine Kerbe mit Messerkante stehen.
+        teil -= quader(
+            -x_offen,
+            x_offen,
+            tasche - 0.01,
+            KAM_S,
+            WAND - FREISTICH_TIEF - 0.01,
+            WAND + 0.01,
+        )
     # Führung für die Kamera: drei niedrige Wände ums Kameragehäuse, unten offen zum Display.
     i = KAM_GEHAEUSE / 2 + SPIEL
     a = i + 1.6
@@ -209,6 +227,119 @@ def baue():
     return teil, einbauten, masse
 
 
+def material(teil, start, richtung, laenge, schritt=0.01):
+    """Wie weit ab start in richtung Material liegt, an der Geometrie abgetastet (höchstens laenge)."""
+    n = 0
+    while n * schritt < laenge:
+        d = (n + 0.5) * schritt
+        p = tuple(s + d * r for s, r in zip(start, richtung, strict=True))
+        if not teil.is_inside(p):
+            break
+        n += 1
+    return n * schritt
+
+
+def strahl(teil, z, grad, schritt, laenge):
+    """Ein Strahl von der Mitte des Freistichs radial nach außen, im Winkel grad zur Taschenwand.
+
+    Fängt im leeren Freistich an. Liefert ("offen", 0) ohne Material auf den ersten laenge mm
+    hinter dem Kreis, ("wand", d) mit d als Abstand vom Kreis bis dahin, wo der Strahl nach dem
+    ersten Material wieder ins Leere tritt, und ("dick", laenge), wenn er bis zum Ende im
+    Material bleibt.
+    """
+    w = math.radians(grad)
+    sw, cw = math.sin(w), -math.cos(w)
+
+    def punkt(r):
+        return (sw * r, KAM_S + cw * r, z)
+
+    if teil.is_inside(punkt(FREISTICH_R - 0.05)):
+        raise RuntimeError(
+            f"Freistich nicht gefunden: Material bei {grad:.2f} Grad, Tiefe {z:.2f} mm"
+        )
+    im_material = False
+    n = 0
+    while n * schritt < laenge:
+        r = FREISTICH_R + (n + 0.5) * schritt
+        innen = teil.is_inside(punkt(r))
+        if innen and not im_material:
+            im_material = True
+        elif not innen and im_material:
+            lo, hi = r - schritt, r  # Austritt dazwischen, auf 0,001 mm halbieren
+            for _ in range(6):
+                mitte = (lo + hi) / 2
+                if teil.is_inside(punkt(mitte)):
+                    lo = mitte
+                else:
+                    hi = mitte
+            return "wand", (lo + hi) / 2 - FREISTICH_R
+        n += 1
+    return ("dick", laenge) if im_material else ("offen", 0.0)
+
+
+def wand_freistich_tasche(teil):
+    """Dünnste Wand zwischen Freistich und Glastasche, gemessen an der Geometrie.
+
+    Strahlen gehen von der Mitte des Freistichs radial nach außen, in drei Tiefen, über den
+    ganzen Winkelbereich zur Taschenwand. Die Wand ist der Abstand vom Kreis bis dorthin, wo
+    der Strahl nach dem ersten Material wieder ins Leere tritt. So zählt auch die Ecke des
+    Schnitts: Der Strahl knapp hinter der Ecke tritt dort aus dem Material, und sein Abstand
+    zum Kreis ist die Restwand. Ein Strahl ganz ohne Material ist offen (0). Mehr als das
+    Doppelte von MIN_WAND wird nicht weiter gemessen.
+
+    Zwei Durchgänge: grob (0,25 Grad, 0,04 mm), dann fein (0,02 Grad, 0,005 mm) rund um jede
+    Stelle, an der sich offen und Material abwechseln, und rund um die dünnste grobe Wand.
+    Liefert die dünnste Wand, die Zahl offener Strahlen und die Zahl aller (grob und fein).
+    """
+    tasche = GLAS_OBEN + SPIEL
+    grenze = 2 * MIN_WAND
+    # Nur der Ausschnitt um den Freistich, sonst dauert das Abtasten zu lange.
+    rand = FREISTICH_R + grenze + 0.5
+    teil = teil & quader(
+        -rand, rand, tasche - 0.5, KAM_S + 0.5, WAND - FREISTICH_TIEF - 0.5, WAND + 0.5
+    )
+    # Winkelbereich: bis dahin, wo die Taschenwand weiter als FREISTICH_R + grenze entfernt ist.
+    wmax = math.degrees(math.acos(min((KAM_S - tasche) / (FREISTICH_R + grenze), 1.0)))
+    grob, fein = 0.25, 0.02
+    n_grob = math.ceil(wmax / grob)
+    duennste = grenze
+    offen = gesamt = 0
+    for z in (WAND - FREISTICH_TIEF + 0.1, WAND - FREISTICH_TIEF / 2, WAND - 0.1):
+        ergebnis = {}
+        for i in range(-n_grob, n_grob + 1):
+            ergebnis[i] = strahl(teil, z, i * grob, 0.04, grenze)
+        verfeinern = set()
+        kleinste = min(
+            ergebnis,
+            key=lambda i: ergebnis[i][1] if ergebnis[i][0] == "wand" else grenze + 1,
+        )
+        if ergebnis[kleinste][0] == "wand":
+            verfeinern.add(kleinste)
+        for i in range(-n_grob, n_grob):
+            if (ergebnis[i][0] == "offen") != (ergebnis[i + 1][0] == "offen"):
+                verfeinern.update((i, i + 1))
+        for art, d in ergebnis.values():
+            gesamt += 1
+            offen += art == "offen"
+            if art == "wand":
+                duennste = min(duennste, d)
+        bearbeitet = set()
+        for i in sorted(verfeinern):
+            for k in range(-round(grob / fein), round(grob / fein) + 1):
+                j = round(i * grob / fein) + k
+                if j in bearbeitet:
+                    continue
+                bearbeitet.add(j)
+                art, d = strahl(teil, z, j * fein, 0.005, min(duennste + 0.1, grenze))
+                gesamt += 1
+                offen += art == "offen"
+                if art == "wand":
+                    duennste = min(duennste, d)
+    if gesamt == 0:
+        raise RuntimeError("Wandmessung ohne einen einzigen Strahl")
+    return duennste, offen, gesamt
+
+
 def pruefe(teil, einbauten, masse):
     fehler = []
     for name, wert in masse.items():
@@ -217,6 +348,16 @@ def pruefe(teil, einbauten, masse):
             continue
         if wert < 0.3:
             fehler.append(f"zu wenig Luft: {name} {wert:+.2f} mm")
+    wand, offen, gesamt = wand_freistich_tasche(teil)
+    print(
+        f"  {'Freistich zur Glastasche, dünnste Wand':45s} {wand:+.2f} mm"
+        f" (offen an {offen} von {gesamt} Stellen)"
+    )
+    if wand < MIN_WAND:
+        fehler.append(
+            f"Wand zwischen Freistich und Glastasche {wand:.2f} mm:"
+            f" offen lassen oder mindestens {MIN_WAND:.1f} mm"
+        )
     if abs(masse["Stützen unter der Platine (Auflage)"]) > 0.01:
         fehler.append("Stützen enden nicht an der Platine")
     if masse["Linse hinter der Frontfläche"] < 0:
