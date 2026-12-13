@@ -1,18 +1,17 @@
-"""Vorpuffer für Elektras Stimme (kuechen-display#138).
+"""Zähler für Unterläufe in Elektras Stimme, mit abschaltbarem Vorpuffer (kuechen-display#138).
 
 Die Wiedergabe schreibt im festen 60-ms-Takt an pw-cat. War die Schlange in einem Takt leer,
-ging bisher sofort ein Rahmen Stille hinaus, auch mitten im Wort: Kam ein Rahmen der Bridge
-ein paar Millisekunden zu spät, hörte man einen harten Abriss von 60 ms (Mitschnitt 12.12.2026,
-Knacken an genau diesen Stellen).
+geht sofort ein Rahmen Stille hinaus, auch mitten im Wort. Ein Unterlauf ist so eine Stille
+mitten im Sprechen: Die Schlange lief leer und füllt sich wieder, ohne dass dazwischen
+verworfen wurde. Der Dienst schreibt jeden Unterlauf ins Journal. Dauert die Stille MAX_LUECKE
+Takte oder länger, ist es eine Pause vor einem neuen Satz und kein Unterlauf.
 
-Jetzt gilt: Nach leerer Schlange spielt die Wiedergabe erst wieder, wenn MINDEST Rahmen
-bereitliegen oder der erste davon schon MAX_WARTEN Takte wartet (sonst bliebe das Ende eines
-Satzes liegen). Das sind höchstens 2 Takte Stille, also 0,12 s Verzögerung. Der Vertrag erlaubt
-0,3 s.
-
-Ein Unterlauf ist eine Stille mitten im Sprechen: Die Schlange lief leer und füllt sich wieder,
-ohne dass dazwischen verworfen wurde. Der Dienst schreibt ihn ins Journal. Dauert die Stille
-MAX_LUECKE Takte oder länger, ist es eine Pause vor einem neuen Satz und kein Unterlauf.
+Die Klasse kann auch puffern: Nach leerer Schlange spielt sie erst wieder, wenn MINDEST
+Rahmen bereitliegen oder der erste davon schon MAX_WARTEN Takte wartet. Mit den Standardwerten
+1 und 1 ist das aus: Ein bereitliegender Rahmen spielt im selben Takt. Der Hörtest am
+13.12.2026 zeigte, dass der Puffer das Knacken nicht behebt. Er dehnt 60-ms-Lücken auf meist
+180 ms (Kommentare in #138). Werte über 1 schalten ihn wieder ein. Der Vertrag erlaubt
+höchstens 0,3 s Verzögerung.
 
 Reine Logik ohne pw-cat (test_vorpuffer.py).
 """
@@ -22,11 +21,9 @@ from __future__ import annotations
 import queue
 import threading
 
-MINDEST = 3  # Rahmen, ab denen nach leerer Schlange wieder gespielt wird (180 ms)
+MINDEST = 1  # Rahmen, ab denen nach leerer Schlange wieder gespielt wird (1 = aus)
 MAX_LUECKE = 10  # Takte Stille (600 ms), ab denen es eine Pause ist
-MAX_WARTEN = (
-    3  # Takte, die ein einzelner Rahmen höchstens wartet, bevor er trotzdem spielt
-)
+MAX_WARTEN = 1  # Takte, die ein einzelner Rahmen höchstens wartet (1 = spielt sofort)
 
 
 class Vorpuffer:

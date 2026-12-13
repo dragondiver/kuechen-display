@@ -21,11 +21,11 @@ Der Küchen-Dienst liefert die Kiosk-Seite auf `http://localhost:8080/` aus und 
 Ereignisse unter `/ereignisse`. Er hält die WebSocket-Verbindung zu
 `ws://raspi-agent.local:8000/geraet/netz` (Gerät `kueche`), schickt Kanal 0 des XVF3800 als
 PCM16 mit 16 kHz und spielt Elektras Ton mit `pw-cat`. Zwischen zwei Antworten spielt er Stille,
-damit Bluetooth wach bleibt; sonst fehlt am Anfang etwa eine Sekunde. Läuft die Schlange mit
-Elektras Ton leer, spielt er erst weiter, wenn drei Rahmen (180 ms) bereitliegen oder der erste
-Rahmen drei Takte gewartet hat. Das kostet höchstens 0,12 s. So kommt ein knapp verspäteter
-Rahmen noch rechtzeitig. Sonst fehlen 60 ms mitten im Wort, und das ist als Knacken zu hören
-(#138, `pi/dienst/vorpuffer.py`).
+damit Bluetooth wach bleibt; sonst fehlt am Anfang etwa eine Sekunde. Läuft die Schlange
+mit Elektras Ton leer, geht Stille hinaus, bis der nächste Rahmen da ist. Der Dienst zählt
+diese Unterläufe im Journal (#138, `pi/dienst/vorpuffer.py`). Ein Vorpuffer ist eingebaut, aber
+aus: Er dehnte im Hörtest am 13.12.2026 die 60-ms-Lücken auf meist 180 ms und behob das Knacken
+nicht.
 
 ## Bedienung
 
@@ -421,7 +421,7 @@ Nach dem Start steht dort „Mit der Bridge verbunden: … als kueche“. Bei ei
 Zeilen wie `Zustand: zuhoeren`, `Zustand: sprechen`. Auf der Seite mit `?debug=1` zeigt die Zeile
 unten links Elektras Zustand.
 
-Aussetzer in Elektras Stimme (#138): Jede Lücke mitten im Sprechen steht als
+Unterläufe in Elektras Stimme (#138): Jede Stille mitten im Sprechen steht als
 `Wiedergabe: Unterlauf beim Sprechen, N ms Stille` im Journal.
 
 ```bash
@@ -430,10 +430,10 @@ ssh kuechen-display.local 'journalctl -u kuechen-dienst --since today --no-pager
 
 Eine Stille ab 10 Takten (600 ms) gilt als Pause und kommt nicht ins Journal.
 
-Kommen solche Zeilen trotz Vorpuffer häufig, liefert die Bridge noch unregelmäßiger als 180 ms.
-Dann `MINDEST` und `MAX_WARTEN` in `pi/dienst/vorpuffer.py` zusammen erhöhen. Mit nur einem von
-beiden bleibt die Wartezeit gleich. Der Vertrag (`pi/dienst/vertrag.py`) erlaubt höchstens 0,3 s,
-das sind etwa 5 Takte.
+Den Vorpuffer schaltet man mit `MINDEST` und `MAX_WARTEN` in `pi/dienst/vorpuffer.py` ein.
+Beide stehen auf 1. Werte über 1 lassen den Dienst nach einem Unterlauf warten. Beide Werte
+zusammen erhöhen, sonst bleibt die Wartezeit gleich. Der Vertrag (`pi/dienst/vertrag.py`)
+erlaubt höchstens 0,3 s, das sind etwa 5 Takte.
 
 Nur die Ereignisse ansehen, die die Seite bekommt:
 

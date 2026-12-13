@@ -1,4 +1,4 @@
-"""Vorpuffer gegen 60-ms-Abrisse in Elektras Stimme (#138)."""
+"""Unterlauf-Zähler und Vorpuffer für Elektras Stimme (#138)."""
 
 import queue
 
@@ -22,7 +22,7 @@ def test_leere_schlange_gibt_stille():
 
 
 def test_genug_rahmen_spielen_sofort():
-    p = Vorpuffer(mindest=3)
+    p = Vorpuffer(mindest=3, max_warten=3)
     q = schlange(b"a", b"b", b"c")
     assert [r for r, _ in takte(p, q, 3)] == [b"a", b"b", b"c"]
 
@@ -52,7 +52,7 @@ def test_luecke_mitten_im_sprechen_wird_gemeldet_und_aufgefangen():
 
 
 def test_nach_verwerfen_ist_der_naechste_satz_keine_luecke():
-    p = Vorpuffer(mindest=1)
+    p = Vorpuffer()
     q = schlange(b"a")
     p.naechster(q)
     p.naechster(q)  # leer gelaufen
@@ -62,7 +62,7 @@ def test_nach_verwerfen_ist_der_naechste_satz_keine_luecke():
 
 
 def test_laufender_satz_spielt_auch_einzelne_rahmen_ohne_warten():
-    p = Vorpuffer(mindest=3)
+    p = Vorpuffer(mindest=3, max_warten=3)
     q = schlange(b"a", b"b", b"c")
     takte(p, q, 2)
     # nur noch einer in der Schlange: kein erneutes Warten, solange es läuft
@@ -108,3 +108,14 @@ def test_grenze_max_luecke():
         takte(p, q, stille - 1)
         q.put(b"b")
         assert p.naechster(q) == (b"b", erwartet)
+
+
+def test_standardwerte_puffern_nicht():
+    # Ohne Vorpuffer: Ein Rahmen nach dem Unterlauf spielt im selben Takt.
+    p = Vorpuffer()
+    q = schlange(b"a")
+    assert p.naechster(q) == (b"a", None)
+    assert p.naechster(q) == (None, None)  # Unterlauf beginnt
+    assert p.naechster(q) == (None, None)
+    q.put(b"b")
+    assert p.naechster(q) == (b"b", 2)  # Lücke = Zahl der leeren Takte

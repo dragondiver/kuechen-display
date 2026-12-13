@@ -237,7 +237,7 @@ def test_wiedergabe_spielt_den_gruss_vor_der_bridge_stimme(lage, monkeypatch):
     class Stdin:
         def write(self, rahmen):
             geschrieben.append(rahmen)
-            if len(geschrieben) == 7:
+            if len(geschrieben) == 5:
                 raise BrokenPipeError
 
         def flush(self):
@@ -254,10 +254,8 @@ def test_wiedergabe_spielt_den_gruss_vor_der_bridge_stimme(lage, monkeypatch):
     monkeypatch.setattr(dienst.time, "sleep", lambda s: None)
     dienst.wiedergabe_schleife(weiter=lambda: next(runden))
     assert geschrieben[:3] == dienst.gruss.rahmen  # der Gruß (3 Rahmen) zuerst
-    # Ein einzelner Rahmen der Bridge wartet im Vorpuffer zwei Takte (#138), dann spielt er.
-    assert geschrieben[3:5] == [bytes(RAHMEN_BYTES)] * 2
-    assert geschrieben[5] == b"B" * RAHMEN_BYTES
-    assert geschrieben[6] == bytes(RAHMEN_BYTES)  # danach Stille
+    assert geschrieben[3] == b"B" * RAHMEN_BYTES
+    assert geschrieben[4] == bytes(RAHMEN_BYTES)  # danach Stille
 
 
 def test_pw_cat_startet_nicht_dann_bleibt_der_gruss_nicht_offen(lage, monkeypatch):
