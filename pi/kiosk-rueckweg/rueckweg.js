@@ -152,6 +152,14 @@
   // Übersicht eines Rezepts: /<locale>/kd/recipes/<id>/overview. „vor“ startet das Kochen (ArrowRight), „zurück“ gibt es dort nicht.
   const UEBERSICHT_PFAD = /^\/[a-z]{2}(?:-[A-Za-z]+)?\/kd\/recipes\/[^/]+\/overview\/?$/;
   const UEBERSICHT_TASTE = { vor: 'ArrowRight' };
+  // Elektra öffnet ein Rezept oder sucht (#141). Die Bridge prüft die Werte schon (rundfunk: server.py),
+  // die Leiste prüft sie noch einmal, weil sie eine Adresse daraus baut.
+  const REZEPT_ID = /^[A-Za-z0-9_-]{1,64}$/;
+  const SUCHE_MAX = 80;
+  const SUCHE_HASH = '#kd-suche=';  // trägt den Suchbegriff über die Navigation zur Rezeptauswahl
+  function uebersichtAdresse(id) {
+    return 'https://mise-en-place.fhuber.com/de/kd/recipes/' + encodeURIComponent(id) + '/overview';
+  }
   function schrittTasten() {
     if (location.host !== KOCH_ANSICHT.host) return null;
     if (KOCH_ANSICHT.pfad.test(location.pathname)) return SCHRITT_TASTE;
@@ -187,6 +195,21 @@
         // offene Suche verloren).
         else if (arg.name === 'rezepte' && location.pathname.replace(/\/$/, '') !== u.pathname.replace(/\/$/, '')) location.href = ziel;
       });
+    } else if (b.name === 'rezept_oeffnen') {
+      if (typeof arg.recipe_id !== 'string' || !REZEPT_ID.test(arg.recipe_id)) quittiere(b.id, 'Das ist keine gültige Rezept-ID.');
+      else quittiere(b.id, null, function () { location.href = uebersichtAdresse(arg.recipe_id); });
+    } else if (b.name === 'rezepte_suchen') {
+      const begriff = typeof arg.begriff === 'string' ? arg.begriff.trim() : '';
+      if (!begriff || begriff.length > SUCHE_MAX) quittiere(b.id, 'Der Suchbegriff fehlt oder ist zu lang.');
+      else if (location.host === KOCH_ANSICHT.host && AUSWAHL_PFAD.test(location.pathname)) {
+        // Schon in der Rezeptauswahl: Begriff direkt einsetzen und das Ergebnis melden.
+        const ziel = suchfeld();
+        if (!ziel) quittiere(b.id, 'Das Suchfeld ist auf der Seite nicht da.');
+        else { setzeWert(ziel, begriff); quittiere(b.id, null); }
+      } else {
+        // Sonst erst quittieren, dann zur Auswahl; dort setzt suchfeldFuellen() den Begriff aus dem Hash.
+        quittiere(b.id, null, function () { location.href = APPS.rezepte + SUCHE_HASH + encodeURIComponent(begriff); });
+      }
     } else if (b.name === 'rezeptschritt' && schrittTasten()) {
       const taste = schrittTasten()[arg.richtung];
       if (!taste) quittiere(b.id, SCHRITT_TASTE[arg.richtung] ? 'Hier geht es nur vor.' : 'Unbekannte Richtung: ' + arg.richtung);
@@ -436,9 +459,37 @@
     }
     // Auf dem Weg über den Seitenknopf nicht fokussieren (Bildschirmtastatur); sonst (Spotify) wie bisher.
     if (!seitenKnopf()) feld.focus();
-    // Über den Setter des Prototyps, damit React (Spotify) die Änderung als Eingabe bemerkt.
-    const proto = feld.tagName === 'TEXTAREA' ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
-    Object.getOwnPropertyDescriptor(proto, 'value').set.call(feld, text);
-    feld.dispatchEvent(new Event('input', { bubbles: true }));
+    setzeWert(feld, text);
   }
+  // Über den Setter des Prototyps, damit React (Spotify) die Änderung als Eingabe bemerkt. Das Diktat
+  // und rezepte_suchen (#141) setzen Text auf diesem Weg.
+  function setzeWert(ziel, text) {
+    const proto = ziel.tagName === 'TEXTAREA' ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+    Object.getOwnPropertyDescriptor(proto, 'value').set.call(ziel, text);
+    ziel.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+  // Das Suchfeld der Rezeptauswahl: das Feld, auf das der Diktat-Knopf der Seite zeigt (data-kd-diktat).
+  function suchfeld() {
+    const knopf = document.querySelector('[data-kd-diktat]');
+    const ziel = knopf && document.getElementById(knopf.getAttribute('data-kd-diktat'));
+    return textfeld(ziel) ? ziel : null;
+  }
+  // rezepte_suchen von einer anderen Seite aus: Das Inhaltsskript startet nach der Navigation neu und
+  // findet den Begriff im Hash (#kd-suche=...). Den Hash liest nur die Erweiterung; die Seite ignoriert ihn.
+  // Er wird sofort entfernt, damit ein Neuladen nicht noch einmal sucht. Die Seite baut ihr Feld
+  // womöglich erst nach document_end auf: bis zu 10 s alle 200 ms nachsehen.
+  function suchfeldFuellen() {
+    if (location.host !== KOCH_ANSICHT.host || !location.hash.startsWith(SUCHE_HASH)) return;
+    let begriff = '';
+    try { begriff = decodeURIComponent(location.hash.slice(SUCHE_HASH.length)).trim().slice(0, SUCHE_MAX); } catch (e) { /* kaputter Hash: ignorieren */ }
+    history.replaceState(null, '', location.pathname + location.search);
+    if (!begriff || !AUSWAHL_PFAD.test(location.pathname)) return;
+    let versuche = 0;
+    const zeitgeber = setInterval(function () {
+      const ziel = suchfeld();
+      if (ziel) { clearInterval(zeitgeber); setzeWert(ziel, begriff); }
+      else if (++versuche >= 50) { clearInterval(zeitgeber); console.warn('Küchen-Display: Suchfeld für „' + begriff + '“ nicht gefunden.'); }
+    }, 200);
+  }
+  suchfeldFuellen();
 })();

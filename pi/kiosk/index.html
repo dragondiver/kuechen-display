@@ -523,6 +523,27 @@
       }
       fehler = 'Diese App gibt es auf der Anzeige nicht: ' + b.argumente.name;
     }
+    else if (b.name === 'rezept_oeffnen' || b.name === 'rezepte_suchen') {
+      // Rezept öffnen und Rezepte suchen (#141): erst quittieren, dann navigieren. Die Rückweg-Leiste prüft
+      // die Werte auf der Zielseite noch einmal; den Suchbegriff liest sie aus dem Hash (rueckweg.js).
+      const kachel = document.querySelector('.app[data-app="rezepte"]');
+      const a = b.argumente || {};
+      let ziel = null;
+      if (!kachel) fehler = 'Die Rezepte-App gibt es auf der Anzeige nicht.';
+      else if (b.name === 'rezept_oeffnen') {
+        if (typeof a.recipe_id === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(a.recipe_id))
+          ziel = 'https://mise-en-place.fhuber.com/de/kd/recipes/' + encodeURIComponent(a.recipe_id) + '/overview';
+        else fehler = 'Das ist keine gültige Rezept-ID.';
+      } else {
+        const begriff = typeof a.begriff === 'string' ? a.begriff.trim() : '';
+        if (begriff && begriff.length <= 80) ziel = kachel.dataset.adresse + '#kd-suche=' + encodeURIComponent(begriff);
+        else fehler = 'Der Suchbegriff fehlt oder ist zu lang.';
+      }
+      if (ziel) {
+        melde('/quittung', { id: b.id, ok: true }).finally(function () { location.href = ziel; });
+        return;
+      }
+    }
     else if (b.name === 'rezeptschritt') fehler = 'Es ist kein Rezept offen.';
     else fehler = 'Das kann die Anzeige noch nicht: ' + b.name;
     melde('/quittung', fehler ? { id: b.id, ok: false, fehler: fehler } : { id: b.id, ok: true });
