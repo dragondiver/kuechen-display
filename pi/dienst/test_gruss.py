@@ -13,6 +13,7 @@ import pytest
 from aktivierung import Aktivierung
 from gruss import NACH_RAHMEN, Gruss, rahmen_lesen
 from vertrag import RAHMEN_BYTES, RAHMEN_PROBEN, ROH_BYTES, XVF_KANAELE
+from vorpuffer import Vorpuffer
 
 
 def wav_schreiben(
@@ -124,6 +125,7 @@ def lage(monkeypatch, tmp_path):
     g = Gruss()
     assert g.laden(wav_schreiben(tmp_path / "g.wav")) is None
     monkeypatch.setattr(dienst, "gruss", g)
+    monkeypatch.setattr(dienst, "vorpuffer", Vorpuffer())
     monkeypatch.setattr(dienst, "leitung", dienst.Leitung())
     monkeypatch.setattr(dienst, "aktivierung", Aktivierung())
     monkeypatch.setattr(dienst, "weckwort", dienst.Weckwort(start=1))

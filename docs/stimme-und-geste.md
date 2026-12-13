@@ -21,7 +21,11 @@ Der Küchen-Dienst liefert die Kiosk-Seite auf `http://localhost:8080/` aus und 
 Ereignisse unter `/ereignisse`. Er hält die WebSocket-Verbindung zu
 `ws://raspi-agent.local:8000/geraet/netz` (Gerät `kueche`), schickt Kanal 0 des XVF3800 als
 PCM16 mit 16 kHz und spielt Elektras Ton mit `pw-cat`. Zwischen zwei Antworten spielt er Stille,
-damit Bluetooth wach bleibt; sonst fehlt am Anfang etwa eine Sekunde.
+damit Bluetooth wach bleibt; sonst fehlt am Anfang etwa eine Sekunde. Läuft die Schlange
+mit Elektras Ton leer, geht Stille hinaus, bis der nächste Rahmen da ist. Der Dienst zählt
+diese Unterläufe im Journal (#138, `pi/dienst/vorpuffer.py`). Ein Vorpuffer ist eingebaut, aber
+aus: Er dehnte im Hörtest am 13.12.2026 die 60-ms-Lücken auf meist 180 ms und behob das Knacken
+nicht.
 
 ## Bedienung
 
@@ -416,6 +420,20 @@ ssh kuechen-display.local 'journalctl -u kuechen-dienst -n 20 --no-pager'
 Nach dem Start steht dort „Mit der Bridge verbunden: … als kueche“. Bei einem Gespräch folgen
 Zeilen wie `Zustand: zuhoeren`, `Zustand: sprechen`. Auf der Seite mit `?debug=1` zeigt die Zeile
 unten links Elektras Zustand.
+
+Unterläufe in Elektras Stimme (#138): Jede Stille mitten im Sprechen steht als
+`Wiedergabe: Unterlauf beim Sprechen, N ms Stille` im Journal.
+
+```bash
+ssh kuechen-display.local 'journalctl -u kuechen-dienst --since today --no-pager | grep Unterlauf'
+```
+
+Eine Stille ab 10 Takten (600 ms) gilt als Pause und kommt nicht ins Journal.
+
+Den Vorpuffer schaltet man mit `MINDEST` und `MAX_WARTEN` in `pi/dienst/vorpuffer.py` ein.
+Beide stehen auf 1. Werte über 1 lassen den Dienst nach einem Unterlauf warten. Beide Werte
+zusammen erhöhen, sonst bleibt die Wartezeit gleich. Der Vertrag (`pi/dienst/vertrag.py`)
+erlaubt höchstens 0,3 s, das sind etwa 5 Takte.
 
 Nur die Ereignisse ansehen, die die Seite bekommt:
 
