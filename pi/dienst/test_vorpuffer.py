@@ -2,7 +2,7 @@
 
 import queue
 
-from vorpuffer import Vorpuffer
+from vorpuffer import MAX_LUECKE, Vorpuffer
 
 
 def takte(p, q, n):
@@ -67,3 +67,44 @@ def test_laufender_satz_spielt_auch_einzelne_rahmen_ohne_warten():
     takte(p, q, 2)
     # nur noch einer in der Schlange: kein erneutes Warten, solange es läuft
     assert p.naechster(q) == (b"c", None)
+
+
+def _unterlauf_vorbereiten(p, q):
+    """Ein Satz läuft, die Schlange läuft leer (kein verwerfen danach)."""
+    for r in (b"a", b"b", b"c"):
+        q.put(r)
+    takte(p, q, 3)
+    assert p.naechster(q) == (None, None)  # leer gelaufen
+
+
+def test_lange_pause_ohne_verwerfen_ist_keine_luecke():
+    p = Vorpuffer(mindest=3, max_warten=3)
+    q = queue.Queue()
+    _unterlauf_vorbereiten(p, q)
+    takte(p, q, 100)
+    for r in (b"d", b"e", b"f"):
+        q.put(r)
+    assert takte(p, q, 3) == [(b"d", None), (b"e", None), (b"f", None)]
+
+
+def test_kurze_luecke_wird_gemeldet():
+    p = Vorpuffer(mindest=3, max_warten=3)
+    q = queue.Queue()
+    _unterlauf_vorbereiten(p, q)
+    takte(p, q, 1)  # zwei Takte Stille insgesamt
+    for r in (b"d", b"e", b"f"):
+        q.put(r)
+    assert p.naechster(q) == (b"d", 2)
+
+
+def test_grenze_max_luecke():
+    # MAX_LUECKE - 1 Takte Stille: noch Unterlauf. MAX_LUECKE Takte: Pause.
+    for stille, erwartet in ((MAX_LUECKE - 1, MAX_LUECKE - 1), (MAX_LUECKE, None)):
+        p = Vorpuffer(mindest=1, max_warten=1)
+        q = queue.Queue()
+        q.put(b"a")
+        p.naechster(q)
+        assert p.naechster(q) == (None, None)  # Takt 1 der Stille
+        takte(p, q, stille - 1)
+        q.put(b"b")
+        assert p.naechster(q) == (b"b", erwartet)

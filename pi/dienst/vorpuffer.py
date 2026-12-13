@@ -7,10 +7,12 @@ Knacken an genau diesen Stellen).
 
 Jetzt gilt: Nach leerer Schlange spielt die Wiedergabe erst wieder, wenn MINDEST Rahmen
 bereitliegen oder der erste davon schon MAX_WARTEN Takte wartet (sonst bliebe das Ende eines
-Satzes liegen). Das sind höchstens 0,18 s Verzögerung, unter den 0,3 s aus dem Vertrag.
+Satzes liegen). Das sind höchstens 2 Takte Stille, also 0,12 s Verzögerung. Der Vertrag erlaubt
+0,3 s.
 
-Eine Lücke mitten im Sprechen (die Schlange lief leer und füllt sich wieder, ohne dass dazwischen
-verworfen wurde) zählt als Unterlauf; der Dienst schreibt sie ins Journal.
+Ein Unterlauf ist eine Stille mitten im Sprechen: Die Schlange lief leer und füllt sich wieder,
+ohne dass dazwischen verworfen wurde. Der Dienst schreibt ihn ins Journal. Dauert die Stille
+MAX_LUECKE Takte oder länger, ist es eine Pause vor einem neuen Satz und kein Unterlauf.
 
 Reine Logik ohne pw-cat (test_vorpuffer.py).
 """
@@ -21,6 +23,7 @@ import queue
 import threading
 
 MINDEST = 3  # Rahmen, ab denen nach leerer Schlange wieder gespielt wird (180 ms)
+MAX_LUECKE = 10  # Takte Stille (600 ms), ab denen es eine Pause ist
 MAX_WARTEN = (
     3  # Takte, die ein einzelner Rahmen höchstens wartet, bevor er trotzdem spielt
 )
@@ -75,6 +78,9 @@ class Vorpuffer:
     def _stille(self) -> tuple[None, None]:
         if self.abgerissen:
             self.luecke += 1
+            if self.luecke >= MAX_LUECKE:  # Pause, nächster Satz: keine Meldung
+                self.abgerissen = False
+                self.luecke = 0
         return None, None
 
     def zuruecksetzen(self) -> None:

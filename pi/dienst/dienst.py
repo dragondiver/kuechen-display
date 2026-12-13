@@ -813,7 +813,8 @@ def aktivierung_starten() -> None:
 
 # --- Ton ----------------------------------------------------------------------
 def verwerfen() -> None:
-    vorpuffer.zuruecksetzen()
+    # Erst leeren, dann zurücksetzen: Holt der Wiedergabe-Faden dazwischen noch einen alten
+    # Rahmen, setzt `zuruecksetzen` den Zustand danach ohnehin zurück.
     n = 0
     while True:
         try:
@@ -821,6 +822,7 @@ def verwerfen() -> None:
             n += 1
         except queue.Empty:
             break
+    vorpuffer.zuruecksetzen()
     if n:
         log.info("Wiedergabe: %d Rahmen verworfen", n)
 

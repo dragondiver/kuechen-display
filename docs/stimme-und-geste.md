@@ -23,8 +23,9 @@ Ereignisse unter `/ereignisse`. Er hält die WebSocket-Verbindung zu
 PCM16 mit 16 kHz und spielt Elektras Ton mit `pw-cat`. Zwischen zwei Antworten spielt er Stille,
 damit Bluetooth wach bleibt; sonst fehlt am Anfang etwa eine Sekunde. Läuft die Schlange mit
 Elektras Ton leer, spielt er erst weiter, wenn drei Rahmen (180 ms) bereitliegen oder der erste
-drei Takte gewartet hat. So reißt ein knapp verspäteter Rahmen kein 60-ms-Loch mitten ins Wort,
-das als Knacken zu hören war (#138, `pi/dienst/vorpuffer.py`).
+Rahmen drei Takte gewartet hat. Das kostet höchstens 0,12 s. So kommt ein knapp verspäteter
+Rahmen noch rechtzeitig. Sonst fehlen 60 ms mitten im Wort, und das ist als Knacken zu hören
+(#138, `pi/dienst/vorpuffer.py`).
 
 ## Bedienung
 
@@ -427,8 +428,12 @@ Aussetzer in Elektras Stimme (#138): Jede Lücke mitten im Sprechen steht als
 ssh kuechen-display.local 'journalctl -u kuechen-dienst --since today --no-pager | grep Unterlauf'
 ```
 
+Eine Stille ab 10 Takten (600 ms) gilt als Pause und kommt nicht ins Journal.
+
 Kommen solche Zeilen trotz Vorpuffer häufig, liefert die Bridge noch unregelmäßiger als 180 ms.
-Dann `MINDEST` in `pi/dienst/vorpuffer.py` erhöhen. Der Vertrag erlaubt höchstens 0,3 s.
+Dann `MINDEST` und `MAX_WARTEN` in `pi/dienst/vorpuffer.py` zusammen erhöhen. Mit nur einem von
+beiden bleibt die Wartezeit gleich. Der Vertrag (`pi/dienst/vertrag.py`) erlaubt höchstens 0,3 s,
+das sind etwa 5 Takte.
 
 Nur die Ereignisse ansehen, die die Seite bekommt:
 
