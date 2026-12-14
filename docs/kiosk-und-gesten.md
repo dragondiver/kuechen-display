@@ -107,6 +107,14 @@ Berührungen des Schiebers sehen die Wisch- und Langdruck-Regeln der Seite nicht
 Figur, löst also kein Gespräch aus. Ob ein neuer Stand übernommen wird, entscheidet `Regeln.standUebernehmen`
 (`regeln.js`, mit Test).
 
+### Rezeptschritt: Sprung und Stand (#142)
+
+Elektras Werkzeug `rezeptschritt` kennt zusätzlich `nummer` (Sprung zu Schritt n) und `anzahl` mit `richtung`
+(k Schritte vor oder zurück). `pi/kiosk-rueckweg/rueckweg.js` prüft die Grenzen am Stand der Seite
+(`data-kd-stand` aus mise-en-place, gelesen und geprüft in `stand.js`, Test: `node --test pi/kiosk-rueckweg/stand.test.js`)
+und schickt den Sprung per `window.postMessage` an die Seite. Quittiert wird erst nach dem Wechsel, höchstens 3 s später,
+mit dem Feld `stand` („Schritt 3 von 6“). Der Dienst gibt `stand` unverändert an die Bridge weiter.
+
 ### Rückbau, wenn der Drehregler sitzt
 
 Der Schieber hängt an einem Block in `pi/kiosk-rueckweg/rueckweg.js`, markiert mit

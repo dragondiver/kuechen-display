@@ -183,10 +183,14 @@ def quittung_leiten(daten: dict) -> tuple[dict | None, str | None]:
             return None, f"Weckwort: {kennung} ausgeführt"
         grund = str(daten.get("fehler", "kein Grund gemeldet"))[:120]
         return None, f"Weckwort: {kennung} ohne Wirkung: {grund}"
-    return {
+    nachricht = {
         "type": "quittung",
         **{k: daten[k] for k in ("id", "ok", "fehler") if k in daten},
-    }, None
+    }
+    # „stand“: der Satz, den rezeptschritt nach dem Wechsel meldet (#142), unverändert weiter.
+    if isinstance(daten.get("stand"), str) and daten["stand"]:
+        nachricht["stand"] = daten["stand"]
+    return nachricht, None
 
 
 def abgelaufene_melden(alt: list[dict]) -> tuple[list[dict], list[str]]:

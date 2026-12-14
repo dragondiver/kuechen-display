@@ -240,6 +240,29 @@ def test_quittung_der_bridge_geht_weiter_an_die_bridge():
     assert zeile is None
 
 
+def test_quittung_reicht_den_stand_unveraendert_weiter():
+    from vertrag import quittung_leiten
+
+    nachricht, zeile = quittung_leiten(
+        {"id": 7, "ok": True, "stand": "Schritt 3 von 6, Seite 2 von 2"}
+    )
+    assert nachricht == {
+        "type": "quittung",
+        "id": 7,
+        "ok": True,
+        "stand": "Schritt 3 von 6, Seite 2 von 2",
+    }
+    assert zeile is None
+
+
+def test_quittung_ohne_brauchbaren_stand_hat_kein_stand_feld():
+    from vertrag import quittung_leiten
+
+    assert "stand" not in quittung_leiten({"id": 7, "ok": True})[0]
+    assert "stand" not in quittung_leiten({"id": 7, "ok": True, "stand": ""})[0]
+    assert "stand" not in quittung_leiten({"id": 7, "ok": True, "stand": {"x": 1}})[0]
+
+
 def test_quittung_eines_lokalen_befehls_geht_nicht_an_die_bridge():
     from vertrag import quittung_leiten
 

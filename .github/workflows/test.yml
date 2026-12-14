@@ -37,3 +37,7 @@ jobs:
       # reine Logik in pi/ und werkzeuge/weckwort.
       - name: pytest
         run: python -m pytest -q pi werkzeuge/weckwort
+
+      # Reine Funktionen der Rückweg-Erweiterung (Stand, Sprünge); Node ist auf ubuntu-latest vorinstalliert.
+      - name: node (Rückweg-Erweiterung)
+        run: node --test pi/kiosk-rueckweg/stand.test.js

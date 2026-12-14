@@ -181,8 +181,55 @@
       } catch (e) { fertig(nichts('Erweiterung: ' + e.message)); }  // z. B. nach Neuladen der Erweiterung
     });
   }
-  function quittiere(id, fehler, danach) {
-    melde('/quittung', fehler ? { id: id, ok: false, fehler: fehler } : { id: id, ok: true }).then(danach || function () {});
+  function quittiere(id, fehler, danach, stand) {
+    const daten = fehler ? { id: id, ok: false, fehler: fehler } : { id: id, ok: true };
+    if (!fehler && stand) daten.stand = stand;
+    melde('/quittung', daten).then(danach || function () {});
+  }
+  // rezeptschritt (#142): quittiert wird erst, wenn die Seite den neuen Stand zeigt (data-kd-stand, siehe
+  // stand.js), höchstens STAND_WARTEN_MS. Der Befehl steht solange in sessionStorage, weil die Übersicht beim
+  // Start des Kochens die Seite neu laden kann; das neue Inhaltsskript quittiert dann (standWeiter()).
+  // Die Bridge wartet länger (rundfunk), die 3 s hier bleiben darunter.
+  const STAND_WARTEN_MS = 3000;
+  const STAND_TAKT_MS = 100;
+  const STAND_SPEICHER = 'kd-rezeptschritt';
+  let standWartet = null;  // { id, vorher, bis, zeitgeber } im laufenden Inhaltsskript
+  function standLesen() { return kdStandLesen(document); }
+  function standAbschluss(id) {
+    // Nur wer den Eintrag noch hält, quittiert: so quittiert ein Befehl nie doppelt.
+    let eintrag = null;
+    try { eintrag = JSON.parse(sessionStorage.getItem(STAND_SPEICHER) || 'null'); } catch (e) { /* kein Speicher */ }
+    if (!eintrag || eintrag.id !== id) return;
+    try { sessionStorage.removeItem(STAND_SPEICHER); } catch (e) { /* weiter */ }
+    if (standWartet && standWartet.id === id) { clearInterval(standWartet.zeitgeber); standWartet = null; }
+    const stand = kdStandSatz(standLesen());
+    quittiere(id, null, null, stand);
+  }
+  function standWarten(id, vorher, bis) {
+    if (standWartet) standAbschluss(standWartet.id);  // ein neuer Befehl beendet den alten mit dem Stand, den es gibt
+    try { sessionStorage.setItem(STAND_SPEICHER, JSON.stringify({ id: id, vorher: vorher, bis: bis })); } catch (e) { /* ohne Speicher gilt nur die Wartezeit hier */ }
+    const eintrag = { id: id, vorher: vorher, bis: bis, zeitgeber: 0 };
+    standWartet = eintrag;
+    eintrag.zeitgeber = setInterval(function () {
+      const jetzt = standLesen();
+      if ((jetzt && kdStandSchluessel(jetzt) !== vorher) || Date.now() >= bis) {
+        // Der Speicher kann fehlen (Privatmodus o. ä.): dann direkt quittieren.
+        let da = false;
+        try { da = !!sessionStorage.getItem(STAND_SPEICHER); } catch (e) { /* nein */ }
+        if (da) standAbschluss(id);
+        else { clearInterval(eintrag.zeitgeber); standWartet = null; quittiere(id, null, null, kdStandSatz(jetzt)); }
+      }
+    }, STAND_TAKT_MS);
+  }
+  // Nach einem Seitenwechsel: Hat das vorige Inhaltsskript einen Befehl offen gelassen, hier zu Ende bringen.
+  function standWeiter() {
+    let eintrag = null;
+    try { eintrag = JSON.parse(sessionStorage.getItem(STAND_SPEICHER) || 'null'); } catch (e) { return; }
+    if (!eintrag || typeof eintrag.bis !== 'number') return;
+    // Liegen geblieben (Seite beim Warten geschlossen): Die Frist ist um, die Bridge hat längst aufgegeben.
+    if (eintrag.bis <= Date.now()) { try { sessionStorage.removeItem(STAND_SPEICHER); } catch (e) { /* weiter */ } return; }
+    const bis = Math.min(eintrag.bis, Date.now() + STAND_WARTEN_MS);
+    standWarten(eintrag.id, eintrag.vorher, bis);
   }
   function ausfuehren(b) {
     const arg = b.argumente || {};
@@ -215,9 +262,30 @@
         location.href = APPS.rezepte + SUCHE_HASH + (typeof b.id === 'number' ? b.id + '&' : '') + encodeURIComponent(begriff);
       }
     } else if (b.name === 'rezeptschritt' && schrittTasten()) {
-      const taste = schrittTasten()[arg.richtung];
-      if (!taste) quittiere(b.id, SCHRITT_TASTE[arg.richtung] ? 'Hier geht es nur vor.' : 'Unbekannte Richtung: ' + arg.richtung);
-      else quittiere(b.id, null, function () { window.dispatchEvent(new KeyboardEvent('keydown', { key: taste, bubbles: true })); });
+      const stand = standLesen();
+      const sprung = arg.nummer !== undefined || arg.anzahl !== undefined;
+      if (sprung) {
+        // Sprung zu Schritt n oder um k Schritte (#142): Grenzen aus dem Stand der Seite prüfen, dann per postMessage.
+        const s = kdSprung(stand, arg, !!document.querySelector('[data-kd-stand]'));
+        if (s.fehler) quittiere(b.id, s.fehler);
+        else if (stand.ansicht === 'schritt' && stand.schritt === s.ziel && stand.seite === 1) quittiere(b.id, null, null, kdStandSatz(stand));  // schon da
+        else {
+          standWarten(b.id, kdStandSchluessel(stand), Date.now() + STAND_WARTEN_MS);
+          window.postMessage(Object.assign({ quelle: 'kd-rueckweg' }, s.nachricht), location.origin);
+        }
+      } else {
+        const taste = schrittTasten()[arg.richtung];
+        if (!taste) quittiere(b.id, SCHRITT_TASTE[arg.richtung] ? 'Hier geht es nur vor.' : 'Unbekannte Richtung: ' + arg.richtung);
+        else if (AUSWAHL_PFAD.test(location.pathname)) {
+          // Rezeptauswahl: kein Stand, wie bisher zuerst quittieren.
+          quittiere(b.id, null, function () { window.dispatchEvent(new KeyboardEvent('keydown', { key: taste, bubbles: true })); });
+        } else if (kdTasteOhneWirkung(stand, arg.richtung)) {
+          quittiere(b.id, null, null, kdStandSatz(stand));  // letzter Schritt: nichts zu warten
+        } else {
+          standWarten(b.id, kdStandSchluessel(stand), Date.now() + STAND_WARTEN_MS);
+          window.dispatchEvent(new KeyboardEvent('keydown', { key: taste, bubbles: true }));
+        }
+      }
     } else {
       quittiere(b.id, b.name === 'rezeptschritt' ? 'Es ist kein Rezept offen.' : 'Das geht in dieser App nicht: ' + b.name);
     }
@@ -515,4 +583,5 @@
     }, SUCHFELD_TAKT_MS);
   }
   suchfeldFuellen();
+  standWeiter();
 })();
