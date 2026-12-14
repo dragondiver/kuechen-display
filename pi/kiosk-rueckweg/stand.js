@@ -55,7 +55,9 @@ function kdStandSatz(s) {
 // Prüft einen Sprung gegen die Grenzen des Reiters. a: { nummer, anzahl, richtung } aus dem Befehl.
 // Ergebnis: { fehler } oder { ziel, nachricht: { befehl: 'schritt', nummer } | { befehl: 'um', anzahl } }.
 // Auf der Übersicht zählt die Schrittnummer ab 0 (die Übersicht selbst): „vor 3“ öffnet Schritt 3.
-function kdSprung(s, a) {
+// elementDa: Das Element data-kd-stand steht auf der Seite, auch wenn sein Stand noch nicht fertig ist.
+function kdSprung(s, a, elementDa) {
+  if (!s && elementDa) return { fehler: 'Die Seite lädt noch, versuch es gleich noch mal.' };
   if (!s || s.schritte === null) return { fehler: 'Hier gibt es keine Schritte.' };
   const ganz = function (n) { return Number.isInteger(n) && n >= 1; };
   const mitNummer = a.nummer !== undefined && a.nummer !== null;

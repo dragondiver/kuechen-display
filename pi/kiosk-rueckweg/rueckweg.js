@@ -226,6 +226,8 @@
     let eintrag = null;
     try { eintrag = JSON.parse(sessionStorage.getItem(STAND_SPEICHER) || 'null'); } catch (e) { return; }
     if (!eintrag || typeof eintrag.bis !== 'number') return;
+    // Liegen geblieben (Seite beim Warten geschlossen): Die Frist ist um, die Bridge hat längst aufgegeben.
+    if (eintrag.bis <= Date.now()) { try { sessionStorage.removeItem(STAND_SPEICHER); } catch (e) { /* weiter */ } return; }
     const bis = Math.min(eintrag.bis, Date.now() + STAND_WARTEN_MS);
     standWarten(eintrag.id, eintrag.vorher, bis);
   }
@@ -264,7 +266,7 @@
       const sprung = arg.nummer !== undefined || arg.anzahl !== undefined;
       if (sprung) {
         // Sprung zu Schritt n oder um k Schritte (#142): Grenzen aus dem Stand der Seite prüfen, dann per postMessage.
-        const s = kdSprung(stand, arg);
+        const s = kdSprung(stand, arg, !!document.querySelector('[data-kd-stand]'));
         if (s.fehler) quittiere(b.id, s.fehler);
         else if (stand.ansicht === 'schritt' && stand.schritt === s.ziel && stand.seite === 1) quittiere(b.id, null, null, kdStandSatz(stand));  // schon da
         else {

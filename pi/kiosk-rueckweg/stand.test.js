@@ -49,6 +49,12 @@ test('Sprung von der Übersicht', () => {
 
 test('Ohne Stand kein Sprung', () => {
   assert.strictEqual(kdSprung(null, { nummer: 2 }).fehler, 'Hier gibt es keine Schritte.');
+  assert.strictEqual(kdSprung(null, { nummer: 2 }, false).fehler, 'Hier gibt es keine Schritte.');
+});
+
+test('Ladezustand: Element da, Stand noch nicht fertig', () => {
+  assert.strictEqual(kdSprung(null, { nummer: 2 }, true).fehler, 'Die Seite lädt noch, versuch es gleich noch mal.');
+  assert.deepStrictEqual(kdSprung(schritt(1, 6), { nummer: 2 }, true), { ziel: 2, nachricht: { befehl: 'schritt', nummer: 2 } });
 });
 
 test('Taste ohne Wirkung am Ende', () => {
