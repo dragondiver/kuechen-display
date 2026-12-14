@@ -21,10 +21,14 @@ function kdStandLesen(wurzel) {
   if (!el) return null;
   const d = el.dataset;
   if (d.kdAnsicht !== 'uebersicht' && d.kdAnsicht !== 'schritt') return null;
+  // Im Ladezustand ist das Element schon da, aber ohne Schritte (Übersicht) oder mit 0 (Koch-Ansicht):
+  // Das ist noch kein Stand, das Warten läuft weiter.
+  const schritte = kdZahl(d.kdSchritte);
+  if (!schritte) return null;
   return {
     ansicht: d.kdAnsicht,
     schritt: kdZahl(d.kdSchritt),
-    schritte: kdZahl(d.kdSchritte),
+    schritte: schritte,
     seite: kdZahl(d.kdSeite),
     seiten: kdZahl(d.kdSeiten),
     reiter: d.kdReiter || '',

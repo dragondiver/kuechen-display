@@ -61,3 +61,11 @@ test('Taste ohne Wirkung am Ende', () => {
   assert.strictEqual(kdTasteOhneWirkung(uebersicht, 'vor'), false);
   assert.strictEqual(kdTasteOhneWirkung(null, 'vor'), false);
 });
+
+test('Ladezustand ist noch kein Stand', () => {
+  const lies = (dataset) => kdStandLesen({ querySelector: () => ({ dataset }) });
+  assert.strictEqual(lies({ kdAnsicht: 'schritt', kdSchritt: '1', kdSchritte: '0', kdSeite: '1', kdSeiten: '1' }), null);
+  assert.strictEqual(lies({ kdAnsicht: 'uebersicht' }), null);
+  assert.strictEqual(lies({ kdAnsicht: 'uebersicht', kdSchritte: '0' }), null);
+  assert.deepStrictEqual(lies({ kdAnsicht: 'uebersicht', kdSchritte: '6' }), uebersicht);
+});
