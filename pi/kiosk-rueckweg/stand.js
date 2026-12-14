@@ -8,11 +8,28 @@
 //   data-kd-schritte  Zahl der Schritte im offenen Reiter
 //   data-kd-seite, data-kd-seiten   Unterseite des Schritts, ab 1
 //   data-kd-reiter    Name des offenen Reiters, leer bei nur einem Reiter
-// Auf der Übersicht sind nur ansicht und schritte gesetzt (Schritte des ersten Reiters).
+//   data-kd-reiterliste  JSON [{"name":"Ganzes Hähnchen","schritte":3},…], nur wenn Reiter gezeigt werden
+// Auf der Übersicht sind ansicht und schritte gesetzt (Schritte des ersten Reiters) und bei Reitern
+// data-kd-reiter (Name des ersten Reiters) und die Reiterliste (kuechen-display, ki-telefon#71).
 
 function kdZahl(text) {
   const n = Number(text);
   return text !== undefined && text !== '' && Number.isInteger(n) && n >= 0 ? n : null;
+}
+
+// Liest die Reiterliste: nur Einträge mit Namen und Schrittzahl ab 1. Kaputtes JSON oder ein anderer
+// Aufbau ergibt keine Liste (leeres Feld), nie einen Absturz.
+function kdReiterliste(text) {
+  if (!text) return [];
+  let roh;
+  try { roh = JSON.parse(text); } catch (e) { return []; }
+  if (!Array.isArray(roh)) return [];
+  const liste = [];
+  for (const r of roh) {
+    if (!r || typeof r.name !== 'string' || !r.name.trim() || !Number.isInteger(r.schritte) || r.schritte < 1) return [];
+    liste.push({ name: r.name.trim(), schritte: r.schritte });
+  }
+  return liste;
 }
 
 // Liest den Stand aus dem Element (oder null, wenn es fehlt oder keine bekannte Ansicht meldet).
@@ -32,6 +49,7 @@ function kdStandLesen(wurzel) {
     seite: kdZahl(d.kdSeite),
     seiten: kdZahl(d.kdSeiten),
     reiter: d.kdReiter || '',
+    reiterliste: kdReiterliste(d.kdReiterliste),
   };
 }
 
@@ -52,8 +70,49 @@ function kdStandSatz(s) {
   return satz;
 }
 
-// Prüft einen Sprung gegen die Grenzen des Reiters. a: { nummer, anzahl, richtung } aus dem Befehl.
-// Ergebnis: { fehler } oder { ziel, nachricht: { befehl: 'schritt', nummer } | { befehl: 'um', anzahl } }.
+// Normalform eines Reiternamens für den Vergleich: ohne Groß/Klein, Leerraum getrimmt und zusammengezogen.
+function kdName(text) {
+  return String(text).trim().replace(/\s+/g, ' ').toLowerCase();
+}
+
+function kdNamen(liste) {
+  return liste.map(function (r) { return r.name; }).join(', ');
+}
+
+// Bildet den Reiternamen (Text, wie ihn die Bridge weiterreicht) auf eine Reiternummer ab, ab 1.
+// Erst ein genauer Treffer, dann ein Treffer am Wortanfang eines Reiternamens („Pommes“ → „Pommes Spezial“).
+// Ergebnis: { nummer, name } oder { fehler }.
+function kdReiterNummer(liste, name) {
+  const gesucht = kdName(name);
+  const anzeige = String(name).trim();
+  if (!liste || !liste.length) return { fehler: 'Dieses Rezept hat keine Reiter.' };
+  if (!gesucht) return { fehler: 'Der Reitername fehlt. Reiter: ' + kdNamen(liste) + '.' };
+  const treffer = function (passt) {
+    const t = [];
+    liste.forEach(function (r, i) { if (passt(kdName(r.name))) t.push({ nummer: i + 1, name: r.name }); });
+    return t;
+  };
+  let t = treffer(function (n) { return n === gesucht; });
+  if (!t.length) t = treffer(function (n) { return n.startsWith(gesucht) || n.indexOf(' ' + gesucht) !== -1; });
+  if (t.length === 1) return t[0];
+  if (t.length > 1) return { fehler: anzeige + ' passt auf mehrere Reiter: ' + t.map(function (x) { return x.name; }).join(', ') + '.' };
+  return { fehler: 'Einen Reiter ' + anzeige + ' gibt es hier nicht. Reiter: ' + kdNamen(liste) + '.' };
+}
+
+// „Dieser Reiter hat nur 3 Schritte.“, mit Reiterliste „Der Reiter Ganzes Hähnchen hat nur 3 Schritte.
+// Weitere Reiter: Pommes Spezial.“ name/schritte: der gemeinte Reiter.
+function kdZuWeit(s, name, schritte) {
+  const zahl = schritte + (schritte === 1 ? ' Schritt.' : ' Schritte.');
+  if (!name || !s.reiterliste || !s.reiterliste.length) return 'Dieser Reiter hat nur ' + zahl;
+  name = name.trim();
+  const weitere = s.reiterliste.filter(function (r) { return kdName(r.name) !== kdName(name); });
+  return 'Der Reiter ' + name + ' hat nur ' + zahl + (weitere.length ? ' Weitere Reiter: ' + kdNamen(weitere) + '.' : '');
+}
+
+// Prüft einen Sprung gegen die Grenzen des Reiters. a: { nummer, anzahl, richtung, reiter } aus dem Befehl.
+// Ergebnis: { fehler } oder { ziel, nachricht: { befehl: 'schritt', nummer } | { befehl: 'um', anzahl } |
+//   { befehl: 'reiter', reiter, nummer? } }; bei einem Reiter-Sprung zusätzlich reiterName (ziel ist dann
+//   die Schrittnummer oder null, wenn nur der Reiter wechselt).
 // Auf der Übersicht zählt die Schrittnummer ab 0 (die Übersicht selbst): „vor 3“ öffnet Schritt 3.
 // elementDa: Das Element data-kd-stand steht auf der Seite, auch wenn sein Stand noch nicht fertig ist.
 function kdSprung(s, a, elementDa) {
@@ -62,6 +121,18 @@ function kdSprung(s, a, elementDa) {
   const ganz = function (n) { return Number.isInteger(n) && n >= 1; };
   const mitNummer = a.nummer !== undefined && a.nummer !== null;
   const mitAnzahl = a.anzahl !== undefined && a.anzahl !== null;
+  const mitReiter = a.reiter !== undefined && a.reiter !== null && a.reiter !== '';
+  if (mitReiter) {
+    if (typeof a.reiter !== 'string') return { fehler: 'Der Reitername muss ein Text sein.' };
+    if (mitAnzahl) return { fehler: 'Reiter und Anzahl gehen nicht zusammen.' };
+    const r = kdReiterNummer(s.reiterliste, a.reiter);
+    if (r.fehler) return { fehler: r.fehler };
+    if (!mitNummer) return { ziel: null, reiterName: r.name, nachricht: { befehl: 'reiter', reiter: r.nummer } };
+    if (!ganz(a.nummer)) return { fehler: 'Die Schrittnummer muss eine ganze Zahl ab 1 sein.' };
+    const schritte = s.reiterliste[r.nummer - 1].schritte;
+    if (a.nummer > schritte) return { fehler: kdZuWeit(s, r.name, schritte) };
+    return { ziel: a.nummer, reiterName: r.name, nachricht: { befehl: 'reiter', reiter: r.nummer, nummer: a.nummer } };
+  }
   if (mitNummer && mitAnzahl) return { fehler: 'Nummer und Anzahl gehen nicht zusammen.' };
   let ziel, nachricht;
   if (mitNummer) {
@@ -78,9 +149,22 @@ function kdSprung(s, a, elementDa) {
     ziel = von + delta;
     nachricht = { befehl: 'um', anzahl: delta };
   }
-  if (ziel > s.schritte) return { fehler: 'Dieser Reiter hat nur ' + s.schritte + (s.schritte === 1 ? ' Schritt.' : ' Schritte.') };
+  if (ziel > s.schritte) return { fehler: kdZuWeit(s, s.reiter, s.schritte) };
   if (ziel < 1) return { fehler: 'So weit zurück geht es nicht, du bist bei Schritt ' + s.schritt + '.' };
   return { ziel: ziel, nachricht: nachricht };
+}
+
+// Steht die Seite schon dort, wohin der Sprung führt? Dann gibt es nichts zu warten, die Quittung kommt gleich.
+function kdSchonDa(s, sprung) {
+  if (!s || s.ansicht !== 'schritt') return false;
+  if (sprung.reiterName !== undefined) {
+    if (kdName(s.reiter) !== kdName(sprung.reiterName)) return false;
+    // Nur der Reiter, ohne Schritt: Die Seite setzt die Unterseite auf 1 zurück (wie ein Klick auf den Reiter).
+    // Ohne Angabe zur Unterseite (seite null) gibt es keine, dann ist es schon da.
+    if (sprung.ziel === null) return s.seite === null || s.seite === 1;
+    return s.schritt === sprung.ziel && s.seite === 1;
+  }
+  return s.schritt === sprung.ziel && s.seite === 1;
 }
 
 // Kann die Pfeiltaste den Stand sicher nicht mehr ändern? „vor“ auf der letzten Seite des letzten Schritts,
@@ -92,4 +176,4 @@ function kdTasteOhneWirkung(s, richtung) {
   return s.seiten === null || s.seiten <= 1 || s.seite === s.seiten;
 }
 
-if (typeof module !== 'undefined') module.exports = { kdStandLesen, kdStandSchluessel, kdStandSatz, kdSprung, kdTasteOhneWirkung };
+if (typeof module !== 'undefined') module.exports = { kdReiterNummer, kdSchonDa, kdStandLesen, kdStandSchluessel, kdStandSatz, kdSprung, kdTasteOhneWirkung };

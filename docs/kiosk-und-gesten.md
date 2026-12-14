@@ -115,6 +115,25 @@ Elektras Werkzeug `rezeptschritt` kennt zusätzlich `nummer` (Sprung zu Schritt 
 und schickt den Sprung per `window.postMessage` an die Seite. Quittiert wird erst nach dem Wechsel, höchstens 3 s später,
 mit dem Feld `stand` („Schritt 3 von 6“). Der Dienst gibt `stand` unverändert an die Bridge weiter.
 
+Reiter (ki-telefon#71):
+
+- Zeigt die Seite Reiter, meldet `data-kd-stand` zusätzlich `data-kd-reiterliste`. Das ist ein JSON wie
+  `[{"name":"Ganzes Hähnchen","schritte":3},…]`. Kaputtes JSON gilt als keine Liste.
+- Auf der Übersicht steht in `data-kd-reiter` der Name des ersten Reiters.
+- `rezeptschritt` bekommt den optionalen Parameter `reiter` (Name als Text), allein oder mit `nummer`.
+  Mit `anzahl` ist es ein Fehler.
+- `kdReiterNummer` in `stand.js` bildet den Namen auf die Reiternummer ab. Groß/Klein zählt nicht,
+  Leerraum am Rand wird getrimmt. Erst gilt ein genauer Treffer, dann der Wortanfang eines Reiternamens
+  („Pommes“ → „Pommes Spezial“).
+- Bei keinem oder mehreren Treffern gibt es einen Fehler mit der Liste der Reiter.
+- Die Schrittgrenze prüft gegen die Schrittzahl des Ziel-Reiters.
+- Die Seite bekommt `{quelle:'kd-rueckweg', befehl:'reiter', reiter:<n>, nummer?:<m>}`, alle Nummern ab 1.
+  Von der Übersicht navigiert sie selbst.
+- Mit Reiterliste nennen die Fehlermeldungen den Reiter: „Der Reiter Ganzes Hähnchen hat nur 3 Schritte.
+  Weitere Reiter: Pommes Spezial.“
+- Die Quittung nennt ihn im `stand`: „Reiter Pommes Spezial, Schritt 2 von 4“.
+- Der Dienst reicht `reiter` mit den anderen Argumenten unverändert durch.
+
 ### Rückbau, wenn der Drehregler sitzt
 
 Der Schieber hängt an einem Block in `pi/kiosk-rueckweg/rueckweg.js`, markiert mit

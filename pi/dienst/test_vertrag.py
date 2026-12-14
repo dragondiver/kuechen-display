@@ -123,6 +123,23 @@ def test_befehl_geht_an_die_anzeige():
     }
 
 
+def test_rezeptschritt_mit_reiter_kommt_unveraendert_an():
+    argumente = {"reiter": "Pommes", "nummer": 2}
+    a = Leitung().nachricht(
+        json.dumps(
+            {"type": "befehl", "id": 4, "name": "rezeptschritt", "argumente": argumente}
+        )
+    )
+    assert a[0].daten["argumente"] == {"reiter": "Pommes", "nummer": 2}
+
+
+def test_rezeptschritt_mit_reiter_geht_ueber_die_ablage():
+    a = Ablage()
+    befehl = {"id": 5, "name": "rezeptschritt", "argumente": {"reiter": "Pommes"}}
+    a.ablegen(befehl, 10.0)
+    assert a.abholen(10.5)["argumente"] == {"reiter": "Pommes"}
+
+
 def test_befehl_ohne_ganzzahlige_id_wird_verworfen():
     assert (
         Leitung().nachricht(json.dumps({"type": "befehl", "id": True, "name": "x"}))
