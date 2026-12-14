@@ -277,6 +277,8 @@
         else if (AUSWAHL_PFAD.test(location.pathname)) {
           // Rezeptauswahl: kein Stand, wie bisher zuerst quittieren.
           quittiere(b.id, null, function () { window.dispatchEvent(new KeyboardEvent('keydown', { key: taste, bubbles: true })); });
+        } else if (kdTasteOhneWirkung(stand, arg.richtung)) {
+          quittiere(b.id, null, null, kdStandSatz(stand));  // letzter Schritt: nichts zu warten
         } else {
           standWarten(b.id, kdStandSchluessel(stand), Date.now() + STAND_WARTEN_MS);
           window.dispatchEvent(new KeyboardEvent('keydown', { key: taste, bubbles: true }));
