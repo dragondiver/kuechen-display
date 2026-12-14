@@ -1,7 +1,7 @@
 // Test für stand.js: node --test pi/kiosk-rueckweg/stand.test.js
 const test = require('node:test');
 const assert = require('node:assert');
-const { kdStandLesen, kdStandSatz, kdSprung } = require('./stand.js');
+const { kdStandLesen, kdStandSatz, kdSprung, kdTasteOhneWirkung } = require('./stand.js');
 
 const schritt = (n, m, extra) => Object.assign({ ansicht: 'schritt', schritt: n, schritte: m, seite: 1, seiten: 1, reiter: '' }, extra);
 const uebersicht = { ansicht: 'uebersicht', schritt: null, schritte: 6, seite: null, seiten: null, reiter: '' };
@@ -49,4 +49,15 @@ test('Sprung von der Übersicht', () => {
 
 test('Ohne Stand kein Sprung', () => {
   assert.strictEqual(kdSprung(null, { nummer: 2 }).fehler, 'Hier gibt es keine Schritte.');
+});
+
+test('Taste ohne Wirkung am Ende', () => {
+  assert.strictEqual(kdTasteOhneWirkung(schritt(6, 6), 'vor'), true);
+  assert.strictEqual(kdTasteOhneWirkung(schritt(6, 6, { seite: 2, seiten: 2 }), 'vor'), true);
+  assert.strictEqual(kdTasteOhneWirkung(schritt(6, 6, { seite: 1, seiten: 2 }), 'vor'), false);
+  assert.strictEqual(kdTasteOhneWirkung(schritt(5, 6), 'vor'), false);
+  assert.strictEqual(kdTasteOhneWirkung(schritt(6, 6), 'zurueck'), false);
+  assert.strictEqual(kdTasteOhneWirkung(schritt(6, 6, { reiter: 'Dressing' }), 'vor'), false);
+  assert.strictEqual(kdTasteOhneWirkung(uebersicht, 'vor'), false);
+  assert.strictEqual(kdTasteOhneWirkung(null, 'vor'), false);
 });

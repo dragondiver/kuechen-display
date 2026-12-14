@@ -77,4 +77,13 @@ function kdSprung(s, a) {
   return { ziel: ziel, nachricht: nachricht };
 }
 
-if (typeof module !== 'undefined') module.exports = { kdStandLesen, kdStandSchluessel, kdStandSatz, kdSprung };
+// Kann die Pfeiltaste den Stand sicher nicht mehr ändern? „vor“ auf der letzten Seite des letzten Schritts,
+// und nur ohne Reiter: Mit Reitern weiß die Erweiterung nicht, ob nach dem letzten Schritt noch ein Reiter kommt.
+// „zurück“ führt immer irgendwohin (bis zur Übersicht), also wird dort nie verkürzt.
+function kdTasteOhneWirkung(s, richtung) {
+  if (!s || richtung !== 'vor' || s.ansicht !== 'schritt' || s.reiter) return false;
+  if (s.schritt === null || s.schritte === null || s.schritt !== s.schritte) return false;
+  return s.seiten === null || s.seiten <= 1 || s.seite === s.seiten;
+}
+
+if (typeof module !== 'undefined') module.exports = { kdStandLesen, kdStandSchluessel, kdStandSatz, kdSprung, kdTasteOhneWirkung };
