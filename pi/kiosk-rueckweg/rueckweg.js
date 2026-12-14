@@ -207,8 +207,9 @@
         if (!ziel) quittiere(b.id, 'Das Suchfeld ist auf der Seite nicht da.');
         else { setzeWert(ziel, begriff); quittiere(b.id, null); }
       } else {
-        // Sonst erst quittieren, dann zur Auswahl; dort setzt suchfeldFuellen() den Begriff aus dem Hash.
-        quittiere(b.id, null, function () { location.href = APPS.rezepte + SUCHE_HASH + encodeURIComponent(begriff); });
+        // Sonst zur Auswahl navigieren, ohne zu quittieren (#144): Die Quittung kommt von der neuen Seite,
+        // sobald das Feld gefüllt ist. suchfeldFuellen() liest dafür Befehls-ID und Begriff aus dem Hash.
+        location.href = APPS.rezepte + SUCHE_HASH + (typeof b.id === 'number' ? b.id + '&' : '') + encodeURIComponent(begriff);
       }
     } else if (b.name === 'rezeptschritt' && schrittTasten()) {
       const taste = schrittTasten()[arg.richtung];
@@ -475,21 +476,40 @@
     return textfeld(ziel) ? ziel : null;
   }
   // rezepte_suchen von einer anderen Seite aus: Das Inhaltsskript startet nach der Navigation neu und
-  // findet den Begriff im Hash (#kd-suche=...). Den Hash liest nur die Erweiterung; die Seite ignoriert ihn.
-  // Er wird sofort entfernt, damit ein Neuladen nicht noch einmal sucht. Die Seite baut ihr Feld
-  // womöglich erst nach document_end auf: bis zu 10 s alle 200 ms nachsehen.
+  // findet im Hash „#kd-suche=<Befehls-ID>&<Begriff>“ (ID und Begriff URL-kodiert; ohne ID nur der Begriff).
+  // Den Hash liest nur die Erweiterung; die Seite ignoriert ihn. Er wird sofort entfernt, damit ein
+  // Neuladen weder noch einmal sucht noch noch einmal quittiert. Die Quittung kommt erst jetzt (#144):
+  // mit Erfolg nach dem Füllen, mit Fehler, wenn das Feld nicht kommt. Die Seite baut ihr Feld womöglich
+  // erst nach document_end auf: bis zu 6 s alle 200 ms nachsehen. Die Bridge wartet 8 s (rundfunk:
+  // REZEPTE_SUCHEN_FRIST_S); die Wartezeit hier muss darunter bleiben, sonst kommt der Fehler zu spät.
+  const SUCHFELD_WARTEN_MS = 6000;
+  const SUCHFELD_TAKT_MS = 200;
+  function suchHashLesen(hash) {
+    let rest = hash.slice(SUCHE_HASH.length);
+    let id = null;
+    const m = /^(\d{1,12})&(.*)$/s.exec(rest);
+    if (m) { id = Number(m[1]); rest = m[2]; }
+    let begriff = '';
+    try { begriff = decodeURIComponent(rest).trim().slice(0, SUCHE_MAX); } catch (e) { /* kaputter Hash: kein Begriff */ }
+    return { id: id, begriff: begriff };
+  }
   function suchfeldFuellen() {
     if (location.host !== KOCH_ANSICHT.host || !location.hash.startsWith(SUCHE_HASH)) return;
-    let begriff = '';
-    try { begriff = decodeURIComponent(location.hash.slice(SUCHE_HASH.length)).trim().slice(0, SUCHE_MAX); } catch (e) { /* kaputter Hash: ignorieren */ }
+    const gelesen = suchHashLesen(location.hash);
+    const id = gelesen.id, begriff = gelesen.begriff;
     history.replaceState(null, '', location.pathname + location.search);
-    if (!begriff || !AUSWAHL_PFAD.test(location.pathname)) return;
+    function fertig(fehler) {
+      if (id !== null) quittiere(id, fehler);
+      else if (fehler) console.warn('Küchen-Display: ' + fehler);
+    }
+    if (!begriff) return fertig('Der Suchbegriff fehlt oder ist zu lang.');
+    if (!AUSWAHL_PFAD.test(location.pathname)) return fertig('Die Rezeptauswahl ist nicht aufgegangen.');
     let versuche = 0;
     const zeitgeber = setInterval(function () {
       const ziel = suchfeld();
-      if (ziel) { clearInterval(zeitgeber); setzeWert(ziel, begriff); }
-      else if (++versuche >= 50) { clearInterval(zeitgeber); console.warn('Küchen-Display: Suchfeld für „' + begriff + '“ nicht gefunden.'); }
-    }, 200);
+      if (ziel) { clearInterval(zeitgeber); setzeWert(ziel, begriff); fertig(null); }
+      else if (++versuche * SUCHFELD_TAKT_MS >= SUCHFELD_WARTEN_MS) { clearInterval(zeitgeber); fertig('Das Suchfeld ist auf der Seite nicht da.'); }
+    }, SUCHFELD_TAKT_MS);
   }
   suchfeldFuellen();
 })();
