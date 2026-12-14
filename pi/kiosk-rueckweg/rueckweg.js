@@ -103,10 +103,12 @@
           -webkit-tap-highlight-color: transparent; transition: background .15s; }
       a:active, button:active { background: rgba(255,255,255,.18); }
       button { cursor: pointer; transition: background .2s, opacity .3s; }
-      /* Wie das Mikrofon der Kiosk-Seite: gedimmt im Ruhezustand, orange, solange Elektra dran ist. */
-      .leiste[data-zustand="aus"] button { opacity: .7; }
-      .leiste:not([data-zustand="aus"]) button { background: rgba(243,154,43,.28); }
-      .leiste:not([data-zustand="aus"]) button svg { filter: drop-shadow(0 0 6px rgba(243,154,43,.9)); }
+      /* Mikro-Knopf (#149): Ohne Gespräch neutral grau wie die anderen Knöpfe. Im Gespräch voll orange
+         gefüllt, das Symbol dunkel, und die ganze Leiste bekommt einen orangen Rand. */
+      button { background: rgba(255,255,255,.1); }
+      .leiste:not([data-zustand="aus"]) { border-color: #f39a2b; }
+      .leiste:not([data-zustand="aus"]) button { background: #f39a2b; }
+      .leiste:not([data-zustand="aus"]) button svg { stroke: #1b1408; }
       .leiste[data-zustand="nachdenken"] button { animation: atmen 1.4s ease-in-out infinite; }
       .leiste[data-verbunden="nein"] button { opacity: .25; }
       /* Weckwort (#89): ein stiller Punkt am Mikro-Knopf, solange der Dienst auf „Weiter“ und „Zurück“ hört.
@@ -115,8 +117,9 @@
       button::after { content: ''; position: absolute; right: 6px; bottom: 6px; width: 7px; height: 7px; border-radius: 50%;
                       background: #8fd6c4; opacity: 0; transform: scale(.4); transition: opacity .3s, transform .25s; }
       .leiste[data-weckwort="ja"] button::after { opacity: .85; transform: scale(1); }
+      .leiste:not([data-zustand="aus"]) button::after { box-shadow: 0 0 0 1.5px #1b1408; }
       .leiste[data-weckwort="ja"].gehoert button::after { transform: scale(1.9); opacity: 1; }
-      @keyframes atmen { 50% { background: rgba(243,154,43,.1); } }
+      @keyframes atmen { 50% { background: rgba(243,154,43,.35); } }
       svg { width: 26px; height: 26px; }
       .trenner { width: 1px; height: 22px; background: rgba(255,255,255,.18); }
       ${regler.css}
