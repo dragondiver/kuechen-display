@@ -104,7 +104,8 @@ function kdReiterNummer(liste, name) {
 function kdZuWeit(s, name, schritte) {
   const zahl = schritte + (schritte === 1 ? ' Schritt.' : ' Schritte.');
   if (!name || !s.reiterliste || !s.reiterliste.length) return 'Dieser Reiter hat nur ' + zahl;
-  const weitere = s.reiterliste.filter(function (r) { return r.name !== name; });
+  name = name.trim();
+  const weitere = s.reiterliste.filter(function (r) { return kdName(r.name) !== kdName(name); });
   return 'Der Reiter ' + name + ' hat nur ' + zahl + (weitere.length ? ' Weitere Reiter: ' + kdNamen(weitere) + '.' : '');
 }
 
@@ -157,7 +158,7 @@ function kdSprung(s, a, elementDa) {
 function kdSchonDa(s, sprung) {
   if (!s || s.ansicht !== 'schritt') return false;
   if (sprung.reiterName !== undefined) {
-    if (s.reiter !== sprung.reiterName) return false;
+    if (kdName(s.reiter) !== kdName(sprung.reiterName)) return false;
     return sprung.ziel === null || (s.schritt === sprung.ziel && s.seite === 1);
   }
   return s.schritt === sprung.ziel && s.seite === 1;

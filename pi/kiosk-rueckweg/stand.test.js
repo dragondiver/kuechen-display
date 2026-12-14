@@ -162,3 +162,9 @@ test('Reiter-Sprung ist schon erledigt', () => {
   assert.strictEqual(kdSchonDa(reiterUebersicht, kdSprung(reiterUebersicht, { reiter: 'Hähnchen' })), false);
   assert.strictEqual(kdSchonDa(schritt(2, 6), { ziel: 2, nachricht: {} }), true);
 });
+
+test('Name mit Leerraum am Rand gilt als derselbe Reiter', () => {
+  const offen = mitReitern(3, 'Ganzes Hähnchen', { reiter: '  Ganzes Hähnchen ' });
+  assert.strictEqual(kdSprung(offen, { nummer: 4 }).fehler, 'Der Reiter Ganzes Hähnchen hat nur 3 Schritte. Weitere Reiter: Pommes Spezial.');
+  assert.strictEqual(kdSchonDa(offen, kdSprung(offen, { reiter: 'hähnchen' })), true);
+});
