@@ -168,3 +168,10 @@ test('Name mit Leerraum am Rand gilt als derselbe Reiter', () => {
   assert.strictEqual(kdSprung(offen, { nummer: 4 }).fehler, 'Der Reiter Ganzes Hähnchen hat nur 3 Schritte. Weitere Reiter: Pommes Spezial.');
   assert.strictEqual(kdSchonDa(offen, kdSprung(offen, { reiter: 'hähnchen' })), true);
 });
+
+test('Nur der Reiter: auf Seite 2 nicht schon da, die Seite springt auf 1 zurück', () => {
+  const sprung = kdSprung(mitReitern(3, 'Pommes Spezial'), { reiter: 'Pommes' });
+  assert.strictEqual(kdSchonDa(mitReitern(3, 'Pommes Spezial', { seite: 2, seiten: 3 }), sprung), false);
+  assert.strictEqual(kdSchonDa(mitReitern(3, 'Pommes Spezial', { seite: 1, seiten: 3 }), sprung), true);
+  assert.strictEqual(kdSchonDa(mitReitern(3, 'Pommes Spezial', { seite: null, seiten: null }), sprung), true);
+});

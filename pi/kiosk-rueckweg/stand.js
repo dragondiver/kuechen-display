@@ -159,7 +159,10 @@ function kdSchonDa(s, sprung) {
   if (!s || s.ansicht !== 'schritt') return false;
   if (sprung.reiterName !== undefined) {
     if (kdName(s.reiter) !== kdName(sprung.reiterName)) return false;
-    return sprung.ziel === null || (s.schritt === sprung.ziel && s.seite === 1);
+    // Nur der Reiter, ohne Schritt: Die Seite setzt die Unterseite auf 1 zurück (wie ein Klick auf den Reiter).
+    // Ohne Angabe zur Unterseite (seite null) gibt es keine, dann ist es schon da.
+    if (sprung.ziel === null) return s.seite === null || s.seite === 1;
+    return s.schritt === sprung.ziel && s.seite === 1;
   }
   return s.schritt === sprung.ziel && s.seite === 1;
 }
