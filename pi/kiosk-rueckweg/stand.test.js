@@ -1,10 +1,10 @@
 // Test für stand.js: node --test pi/kiosk-rueckweg/stand.test.js
 const test = require('node:test');
 const assert = require('node:assert');
-const { kdStandLesen, kdStandSatz, kdSprung, kdTasteOhneWirkung } = require('./stand.js');
+const { kdStandLesen, kdStandSatz, kdSprung, kdTasteOhneWirkung, kdReiterNummer, kdSchonDa } = require('./stand.js');
 
-const schritt = (n, m, extra) => Object.assign({ ansicht: 'schritt', schritt: n, schritte: m, seite: 1, seiten: 1, reiter: '' }, extra);
-const uebersicht = { ansicht: 'uebersicht', schritt: null, schritte: 6, seite: null, seiten: null, reiter: '' };
+const schritt = (n, m, extra) => Object.assign({ ansicht: 'schritt', schritt: n, schritte: m, seite: 1, seiten: 1, reiter: '', reiterliste: [] }, extra);
+const uebersicht = { ansicht: 'uebersicht', schritt: null, schritte: 6, seite: null, seiten: null, reiter: '', reiterliste: [] };
 
 test('Satz', () => {
   assert.strictEqual(kdStandSatz(uebersicht), 'Übersicht');
@@ -74,4 +74,91 @@ test('Ladezustand ist noch kein Stand', () => {
   assert.strictEqual(lies({ kdAnsicht: 'uebersicht' }), null);
   assert.strictEqual(lies({ kdAnsicht: 'uebersicht', kdSchritte: '0' }), null);
   assert.deepStrictEqual(lies({ kdAnsicht: 'uebersicht', kdSchritte: '6' }), uebersicht);
+});
+
+// Reiter (ki-telefon#71)
+const LISTE = [{ name: 'Ganzes Hähnchen', schritte: 3 }, { name: 'Pommes Spezial', schritte: 4 }];
+const mitReitern = (n, name, extra) => schritt(n, LISTE.find((r) => r.name === name).schritte, Object.assign({ reiter: name, reiterliste: LISTE }, extra));
+const reiterUebersicht = Object.assign({}, uebersicht, { schritte: 3, reiter: 'Ganzes Hähnchen', reiterliste: LISTE });
+
+test('Reiterliste lesen, kaputtes JSON ist keine Liste', () => {
+  const lies = (liste) => kdStandLesen({ querySelector: () => ({ dataset: { kdAnsicht: 'schritt', kdSchritt: '1', kdSchritte: '3', kdSeite: '1', kdSeiten: '1', kdReiter: 'Ganzes Hähnchen', kdReiterliste: liste } }) });
+  assert.deepStrictEqual(lies(JSON.stringify(LISTE)).reiterliste, LISTE);
+  assert.deepStrictEqual(lies('{kaputt').reiterliste, []);
+  assert.deepStrictEqual(lies('{"name":"x"}').reiterliste, []);
+  assert.deepStrictEqual(lies('[{"name":"A"}]').reiterliste, []);
+  assert.deepStrictEqual(lies('[{"name":"A","schritte":0}]').reiterliste, []);
+  assert.deepStrictEqual(lies(undefined).reiterliste, []);
+  assert.strictEqual(lies('{kaputt').schritte, 3);
+});
+
+test('Name auf Reiternummer', () => {
+  assert.deepStrictEqual(kdReiterNummer(LISTE, 'Pommes Spezial'), { nummer: 2, name: 'Pommes Spezial' });
+  assert.deepStrictEqual(kdReiterNummer(LISTE, '  pommes SPEZIAL '), { nummer: 2, name: 'Pommes Spezial' });
+  assert.deepStrictEqual(kdReiterNummer(LISTE, 'Pommes'), { nummer: 2, name: 'Pommes Spezial' });
+  assert.deepStrictEqual(kdReiterNummer(LISTE, 'spezial'), { nummer: 2, name: 'Pommes Spezial' });
+  assert.deepStrictEqual(kdReiterNummer(LISTE, 'ganzes'), { nummer: 1, name: 'Ganzes Hähnchen' });
+  assert.strictEqual(kdReiterNummer(LISTE, 'Dressing').fehler, 'Einen Reiter Dressing gibt es hier nicht. Reiter: Ganzes Hähnchen, Pommes Spezial.');
+  assert.strictEqual(kdReiterNummer(LISTE, 'mmes').fehler.startsWith('Einen Reiter mmes gibt es'), true);
+  assert.strictEqual(kdReiterNummer([], 'x').fehler, 'Dieses Rezept hat keine Reiter.');
+});
+
+test('Name: genauer Treffer schlägt Wortanfang, mehrdeutig ist ein Fehler', () => {
+  const l = [{ name: 'Sauce', schritte: 2 }, { name: 'Sauce Spezial', schritte: 3 }, { name: 'Salat', schritte: 1 }];
+  assert.strictEqual(kdReiterNummer(l, 'sauce').nummer, 1);
+  assert.strictEqual(kdReiterNummer(l, 'Sa').fehler, 'Sa passt auf mehrere Reiter: Sauce, Sauce Spezial, Salat.');
+  assert.strictEqual(kdReiterNummer(l, 'Sauce Sp').nummer, 2);
+});
+
+test('Sprung zu Reiter mit Nummer', () => {
+  assert.deepStrictEqual(kdSprung(mitReitern(1, 'Ganzes Hähnchen'), { reiter: 'pommes', nummer: 2 }), {
+    ziel: 2, reiterName: 'Pommes Spezial', nachricht: { befehl: 'reiter', reiter: 2, nummer: 2 },
+  });
+  assert.deepStrictEqual(kdSprung(reiterUebersicht, { reiter: 'Pommes Spezial', nummer: 4 }).nachricht, { befehl: 'reiter', reiter: 2, nummer: 4 });
+});
+
+test('Sprung zu Reiter allein', () => {
+  assert.deepStrictEqual(kdSprung(mitReitern(2, 'Ganzes Hähnchen'), { reiter: 'Pommes' }), {
+    ziel: null, reiterName: 'Pommes Spezial', nachricht: { befehl: 'reiter', reiter: 2 },
+  });
+});
+
+test('Reiter mit Anzahl ist ein Fehler', () => {
+  assert.strictEqual(kdSprung(mitReitern(1, 'Ganzes Hähnchen'), { reiter: 'Pommes', anzahl: 1, richtung: 'vor' }).fehler, 'Reiter und Anzahl gehen nicht zusammen.');
+});
+
+test('Reiter ohne Reiterliste und unbekannter Reiter', () => {
+  assert.strictEqual(kdSprung(schritt(1, 6), { reiter: 'Pommes' }).fehler, 'Dieses Rezept hat keine Reiter.');
+  assert.strictEqual(kdSprung(mitReitern(1, 'Ganzes Hähnchen'), { reiter: 'Dressing', nummer: 1 }).fehler,
+    'Einen Reiter Dressing gibt es hier nicht. Reiter: Ganzes Hähnchen, Pommes Spezial.');
+  assert.strictEqual(kdSprung(mitReitern(1, 'Ganzes Hähnchen'), { reiter: 5 }).fehler, 'Der Reitername muss ein Text sein.');
+  assert.ok(kdSprung(mitReitern(1, 'Ganzes Hähnchen'), { reiter: 'Pommes', nummer: 0 }).fehler);
+});
+
+test('Schrittgrenze gilt im Ziel-Reiter', () => {
+  // Der offene Reiter hat 3 Schritte, das Ziel 4: Schritt 4 im Ziel ist erlaubt, Schritt 5 nicht.
+  assert.ok(kdSprung(mitReitern(1, 'Ganzes Hähnchen'), { reiter: 'Pommes', nummer: 4 }).ziel === 4);
+  assert.strictEqual(kdSprung(mitReitern(1, 'Ganzes Hähnchen'), { reiter: 'Pommes', nummer: 5 }).fehler,
+    'Der Reiter Pommes Spezial hat nur 4 Schritte. Weitere Reiter: Ganzes Hähnchen.');
+  assert.strictEqual(kdSprung(mitReitern(1, 'Pommes Spezial'), { reiter: 'Hähnchen', nummer: 4 }).fehler,
+    'Der Reiter Ganzes Hähnchen hat nur 3 Schritte. Weitere Reiter: Pommes Spezial.');
+});
+
+test('Fehlermeldung nennt den Reiter, sobald es eine Liste gibt', () => {
+  assert.strictEqual(kdSprung(mitReitern(1, 'Ganzes Hähnchen'), { nummer: 4 }).fehler, 'Der Reiter Ganzes Hähnchen hat nur 3 Schritte. Weitere Reiter: Pommes Spezial.');
+  assert.strictEqual(kdSprung(mitReitern(3, 'Ganzes Hähnchen'), { anzahl: 1, richtung: 'vor' }).fehler, 'Der Reiter Ganzes Hähnchen hat nur 3 Schritte. Weitere Reiter: Pommes Spezial.');
+  assert.strictEqual(kdSprung(reiterUebersicht, { nummer: 4 }).fehler, 'Der Reiter Ganzes Hähnchen hat nur 3 Schritte. Weitere Reiter: Pommes Spezial.');
+  // Ohne Liste bleibt der alte Text.
+  assert.strictEqual(kdSprung(schritt(1, 6, { reiter: 'X' }), { nummer: 7 }).fehler, 'Dieser Reiter hat nur 6 Schritte.');
+});
+
+test('Reiter-Sprung ist schon erledigt', () => {
+  const ziel = kdSprung(mitReitern(2, 'Pommes Spezial'), { reiter: 'Pommes', nummer: 2 });
+  assert.strictEqual(kdSchonDa(mitReitern(2, 'Pommes Spezial'), ziel), true);
+  assert.strictEqual(kdSchonDa(mitReitern(3, 'Pommes Spezial'), ziel), false);
+  assert.strictEqual(kdSchonDa(mitReitern(2, 'Ganzes Hähnchen'), ziel), false);
+  const nurReiter = kdSprung(mitReitern(3, 'Pommes Spezial'), { reiter: 'Pommes' });
+  assert.strictEqual(kdSchonDa(mitReitern(3, 'Pommes Spezial'), nurReiter), true);
+  assert.strictEqual(kdSchonDa(reiterUebersicht, kdSprung(reiterUebersicht, { reiter: 'Hähnchen' })), false);
+  assert.strictEqual(kdSchonDa(schritt(2, 6), { ziel: 2, nachricht: {} }), true);
 });

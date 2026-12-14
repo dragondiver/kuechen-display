@@ -263,12 +263,12 @@
       }
     } else if (b.name === 'rezeptschritt' && schrittTasten()) {
       const stand = standLesen();
-      const sprung = arg.nummer !== undefined || arg.anzahl !== undefined;
+      const sprung = arg.nummer !== undefined || arg.anzahl !== undefined || arg.reiter !== undefined;
       if (sprung) {
-        // Sprung zu Schritt n oder um k Schritte (#142): Grenzen aus dem Stand der Seite prüfen, dann per postMessage.
+        // Sprung zu Schritt n, um k Schritte (#142) oder zu einem Reiter (ki-telefon#71): Grenzen aus dem Stand der Seite prüfen, dann per postMessage.
         const s = kdSprung(stand, arg, !!document.querySelector('[data-kd-stand]'));
         if (s.fehler) quittiere(b.id, s.fehler);
-        else if (stand.ansicht === 'schritt' && stand.schritt === s.ziel && stand.seite === 1) quittiere(b.id, null, null, kdStandSatz(stand));  // schon da
+        else if (kdSchonDa(stand, s)) quittiere(b.id, null, null, kdStandSatz(stand));  // schon da
         else {
           standWarten(b.id, kdStandSchluessel(stand), Date.now() + STAND_WARTEN_MS);
           window.postMessage(Object.assign({ quelle: 'kd-rueckweg' }, s.nachricht), location.origin);
