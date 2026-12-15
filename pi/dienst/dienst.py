@@ -1179,8 +1179,18 @@ async def bruecke_beginnen(verbindung) -> None:
         if lautstaerke_stand.stellung != hallo["lautstaerke"]:
             an_bruecke({"type": "lautstaerke", "wert": lautstaerke_stand.stellung})
     # Nach dem hallo der Stand des offenen Rezepts (rundfunk#246), auch bei Wiederverbindung.
+    # Nur, wenn die Seite es noch meldet: Dieselbe Frist wie beim Weckwort (weckwort.rezept.gilt, 8 s,
+    # mit Ausnahme für ein dunkles Display). Nach einem Absturz ohne pagehide bleibt sonst ein altes
+    # Rezept stehen.
+    with weckwort_sperre:
+        jetzt = time.monotonic()
+        meldet_noch = weckwort.rezept.gilt(jetzt, weckwort.anzeige.seit(jetzt))
     with rezept_sperre:
-        if rezept_letzte is not None and rezept_letzte["id"] is not None:
+        if (
+            meldet_noch
+            and rezept_letzte is not None
+            and rezept_letzte["id"] is not None
+        ):
             an_bruecke(rezept_letzte)
 
 

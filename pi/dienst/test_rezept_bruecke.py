@@ -4,6 +4,7 @@ import asyncio
 import http.client
 import json
 import threading
+import time
 from http.server import ThreadingHTTPServer
 
 import dienst
@@ -88,6 +89,7 @@ class FakeVerbindung:
 
 
 def test_nach_dem_hallo_geht_der_stand_des_offenen_rezepts_nach(frisch, monkeypatch):
+    dienst.weckwort.rezept.melden(True, time.monotonic())
     dienst.rezept_weiterleiten(
         {"type": "rezept", "id": "42", "portionen": 4, "stand": None}
     )
@@ -107,5 +109,19 @@ def test_nach_dem_hallo_ohne_offenes_rezept_geht_nichts_nach(frisch, monkeypatch
         {"type": "rezept", "id": None, "portionen": None, "stand": None}
     )
     frisch.clear()
+    asyncio.run(dienst.bruecke_beginnen(FakeVerbindung()))
+    assert frisch == []
+
+
+def test_nach_dem_hallo_geht_ein_verstummtes_rezept_nicht_mehr_nach(
+    frisch, monkeypatch
+):
+    """Die Seite hat ohne pagehide aufgehört zu melden (Absturz): Frist wie beim Weckwort."""
+    dienst.weckwort.rezept.melden(True, time.monotonic() - 60)
+    dienst.rezept_weiterleiten(
+        {"type": "rezept", "id": "42", "portionen": 4, "stand": None}
+    )
+    frisch.clear()
+    monkeypatch.setattr(dienst, "ws", None)
     asyncio.run(dienst.bruecke_beginnen(FakeVerbindung()))
     assert frisch == []
