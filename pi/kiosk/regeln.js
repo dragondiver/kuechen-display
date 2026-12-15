@@ -22,19 +22,16 @@
     return !eigenAktiv && jetztMs >= schutzBisMs;
   }
   // Per Sprache blättern (rundfunk#238, Teil 2): Die Bridge kennt die offene Seite nicht, die Anzeige rechnet.
-  // Reihe laut Vertrag: heute, morgen, apps; am Rand Fehler, kein Kreis. Index wie `seite` in index.html:
-  // 0 und 1 sind Apps-Seiten, 2 Heute, 3 Morgen.
-  const BLAETTER_REIHE = ['heute', 'morgen', 'apps'];
-  function seitenName(index) {
-    return index === 2 ? 'heute' : index === 3 ? 'morgen' : 'apps';
-  }
-  // Gibt { ziel: 'morgen' } oder { fehler: 'letzte Seite' } zurück.
+  // Reihe wie auf dem Bildschirm und beim Wischen, links nach rechts: Apps 2, Apps 1, Heute, Morgen (Index 0 bis 3,
+  // wie `seite` in index.html). `vor` geht nach rechts. Am Rand Fehler, kein Kreis.
+  const BLAETTER_SEITEN = 4;
+  // Gibt { ziel: <Index> } oder { fehler: 'letzte Seite' } zurück.
   function naechsteSeite(index, richtung) {
     if (richtung !== 'vor' && richtung !== 'zurueck') return { fehler: 'Unbekannte Richtung: ' + richtung };
-    const n = BLAETTER_REIHE.indexOf(seitenName(index)) + (richtung === 'vor' ? 1 : -1);
+    const n = index + (richtung === 'vor' ? 1 : -1);
     if (n < 0) return { fehler: 'erste Seite' };
-    if (n >= BLAETTER_REIHE.length) return { fehler: 'letzte Seite' };
-    return { ziel: BLAETTER_REIHE[n] };
+    if (n >= BLAETTER_SEITEN) return { fehler: 'letzte Seite' };
+    return { ziel: n };
   }
   aussen.naechsteSeite = naechsteSeite;
   aussen.LAUTSTAERKE_SCHUTZ_MS = LAUTSTAERKE_SCHUTZ_MS;

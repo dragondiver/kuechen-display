@@ -517,7 +517,7 @@
     else if (b.name === 'blaettern') {
       // Per Sprache blättern (rundfunk#238): die Anzeige rechnet die nächste Seite aus, am Rand Fehler.
       const n = Regeln.naechsteSeite(seite, (b.argumente || {}).richtung);
-      if (n.ziel) setzeSeite(SEITEN[n.ziel]); else fehler = n.fehler;
+      if (n.ziel !== undefined) setzeSeite(n.ziel); else fehler = n.fehler;
     }
     else if (b.name === 'app_oeffnen') {
       // Apps mit Kachel data-app (#70); erst quittieren, dann wechseln, sonst geht die Quittung verloren.
