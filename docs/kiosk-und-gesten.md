@@ -120,6 +120,8 @@ Reiter (ki-telefon#71):
 - Zeigt die Seite Reiter, meldet `data-kd-stand` zusätzlich `data-kd-reiterliste`. Das ist ein JSON wie
   `[{"name":"Ganzes Hähnchen","schritte":3},…]`. Kaputtes JSON gilt als keine Liste.
 - Auf der Übersicht steht in `data-kd-reiter` der Name des ersten Reiters.
+- „Vor“ auf dem letzten Schritt (letzte Seite) des letzten Reiters ändert nichts, mise-en-place springt am Reiterende nicht weiter.
+  Dort quittiert die Erweiterung sofort statt nach 3 s (`kdTasteOhneWirkung`, #154). Fehlt die Liste, bleibt es bei der Frist.
 - `rezeptschritt` bekommt den optionalen Parameter `reiter` (Name als Text), allein oder mit `nummer`.
   Mit `anzahl` ist es ein Fehler.
 - `kdReiterNummer` in `stand.js` bildet den Namen auf die Reiternummer ab. Groß/Klein zählt nicht,
