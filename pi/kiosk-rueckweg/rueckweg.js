@@ -332,7 +332,17 @@
     const offen = !!schrittTasten();
     if (!offen && !rezeptGemeldet) return;
     rezeptGemeldet = offen;
-    melde('/rezept', { offen: offen }).then(function (a) {
+    // Dazu, was offen ist (rundfunk#246): id und Portionen aus der Adresse, Stand von der Seite.
+    // Elektra fragt das mit offenes_rezept ab. Fehlt etwas, fehlt nur das Feld.
+    const daten = { offen: offen };
+    const info = offen ? kdRezeptInfo(location.pathname, location.search) : null;
+    if (info) {
+      daten.id = info.id;
+      if (info.portionen) daten.portionen = info.portionen;
+      const satz = kdStandSatz(standLesen());
+      if (satz) daten.stand = satz;
+    }
+    melde('/rezept', daten).then(function (a) {
       if (!a.ok && !rezeptWarnung) {
         rezeptWarnung = true;
         console.warn('Küchen-Display: Rezept-Meldung fürs Weckwort ging nicht:', a.daten.fehler || a);

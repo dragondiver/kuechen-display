@@ -13,6 +13,7 @@ from __future__ import annotations
 import json
 import logging
 import math
+import re
 from array import array
 from dataclasses import dataclass, field
 
@@ -28,6 +29,10 @@ XVF_KANAL = 0
 ROH_BYTES = RAHMEN_PROBEN * XVF_KANAELE * 2
 
 NICHT_ERREICHBAR = "Elektra ist gerade nicht erreichbar"
+
+# Meldung „rezept“ an die Bridge (rundfunk#246): wie REZEPT_ID_MUSTER und REZEPT_STAND_MAX in server.py.
+REZEPT_ID = re.compile(r"[A-Za-z0-9_-]{1,64}")
+REZEPT_STAND_MAX = 80
 
 ZUSTAENDE = ("zuhoeren", "nachdenken", "sprechen", "aus")
 
@@ -191,6 +196,32 @@ def quittung_leiten(daten: dict) -> tuple[dict | None, str | None]:
     if isinstance(daten.get("stand"), str) and daten["stand"]:
         nachricht["stand"] = daten["stand"]
     return nachricht, None
+
+
+def rezept_nachricht(daten: dict) -> dict:
+    """Aus der Meldung /rezept der Rückweg-Erweiterung die Nachricht an die Bridge (rundfunk#246).
+
+    {"type":"rezept","id":…,"portionen":…,"stand":…}. Kein Rezept offen (offen nicht true, keine
+    gültige id, z. B. in der Rezeptauswahl) heißt id None. Unbrauchbare Portionen oder ein
+    unbrauchbarer Stand fallen einzeln weg; der Stand wird auf 80 Zeichen gekürzt. Was die Bridge
+    nicht annimmt, schickt der Dienst gar nicht erst."""
+    leer = {"type": "rezept", "id": None, "portionen": None, "stand": None}
+    rezept_id = daten.get("id")
+    if daten.get("offen") is not True or not (
+        isinstance(rezept_id, str) and REZEPT_ID.fullmatch(rezept_id)
+    ):
+        return leer
+    portionen = daten.get("portionen")
+    if type(portionen) is not int or portionen < 1:
+        portionen = None
+    stand = daten.get("stand")
+    stand = " ".join(stand.split())[:REZEPT_STAND_MAX] if isinstance(stand, str) else ""
+    return {
+        "type": "rezept",
+        "id": rezept_id,
+        "portionen": portionen,
+        "stand": stand or None,
+    }
 
 
 def abgelaufene_melden(alt: list[dict]) -> tuple[list[dict], list[str]]:

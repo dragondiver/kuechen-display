@@ -177,4 +177,16 @@ function kdTasteOhneWirkung(s, richtung) {
   return s.seiten === null || s.seiten <= 1 || s.seite === s.seiten;
 }
 
-if (typeof module !== 'undefined') module.exports = { kdReiterNummer, kdSchonDa, kdStandLesen, kdStandSchluessel, kdStandSatz, kdSprung, kdTasteOhneWirkung };
+// Welches Rezept ist offen (rundfunk#246)? Aus der Adresse der Seite: Koch-Ansicht
+// /<locale>/kd/recipes/<id> und Übersicht /<locale>/kd/recipes/<id>/overview. Die Portionen stehen in
+// ?servings=N (Koch-Ansicht), sonst null. Ergebnis { id, portionen } oder null (Rezeptauswahl, andere Seite,
+// unbrauchbare id). Die Regeln für id und Portionen decken sich mit der Bridge (server.py).
+function kdRezeptInfo(pfad, suche) {
+  const m = /^\/[a-z]{2}(?:-[A-Za-z]+)?\/kd\/recipes\/([^/]+?)(?:\/overview)?\/?$/.exec(pfad);
+  if (!m || !/^[A-Za-z0-9_-]{1,64}$/.test(m[1])) return null;
+  const wert = new URLSearchParams(suche || '').get('servings');
+  const n = wert !== null && /^[0-9]{1,3}$/.test(wert) ? Number(wert) : 0;
+  return { id: m[1], portionen: n >= 1 ? n : null };
+}
+
+if (typeof module !== 'undefined') module.exports = { kdRezeptInfo, kdReiterNummer, kdSchonDa, kdStandLesen, kdStandSchluessel, kdStandSatz, kdSprung, kdTasteOhneWirkung };
