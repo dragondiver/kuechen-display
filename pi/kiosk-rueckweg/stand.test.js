@@ -63,8 +63,8 @@ test('Taste ohne Wirkung am Ende', () => {
   assert.strictEqual(kdTasteOhneWirkung(schritt(6, 6, { seite: 1, seiten: 2 }), 'vor'), false);
   assert.strictEqual(kdTasteOhneWirkung(schritt(5, 6), 'vor'), false);
   assert.strictEqual(kdTasteOhneWirkung(schritt(6, 6), 'zurueck'), false);
-  // Reiter ohne Liste: Frist bleibt
-  assert.strictEqual(kdTasteOhneWirkung(schritt(6, 6, { reiter: 'Dressing' }), 'vor'), false);
+  // Reiter ohne Liste: gleiche Regel
+  assert.strictEqual(kdTasteOhneWirkung(schritt(6, 6, { reiter: 'Dressing' }), 'vor'), true);
   assert.strictEqual(kdTasteOhneWirkung(uebersicht, 'vor'), false);
   assert.strictEqual(kdTasteOhneWirkung(null, 'vor'), false);
 });
@@ -178,20 +178,14 @@ test('Nur der Reiter: auf Seite 2 nicht schon da, die Seite springt auf 1 zurüc
 });
 
 test('Taste ohne Wirkung mit Reitern (kuechen-display#154)', () => {
-  // letzter Reiter, letzter Schritt
+  // letzter Schritt jedes Reiters, auch des nicht letzten
+  assert.strictEqual(kdTasteOhneWirkung(mitReitern(3, 'Ganzes Hähnchen'), 'vor'), true);
   assert.strictEqual(kdTasteOhneWirkung(mitReitern(4, 'Pommes Spezial'), 'vor'), true);
-  assert.strictEqual(kdTasteOhneWirkung(mitReitern(4, 'Pommes Spezial', { seite: 2, seiten: 2 }), 'vor'), true);
-  assert.strictEqual(kdTasteOhneWirkung(schritt(4, 4, { reiter: 'pommes  spezial', reiterliste: LISTE }), 'vor'), true);
-  // letzter Reiter, aber nicht letzter Schritt oder nicht letzte Seite
-  assert.strictEqual(kdTasteOhneWirkung(mitReitern(3, 'Pommes Spezial'), 'vor'), false);
-  assert.strictEqual(kdTasteOhneWirkung(mitReitern(4, 'Pommes Spezial', { seite: 1, seiten: 2 }), 'vor'), false);
-  // nicht letzter Reiter: Frist bleibt
-  assert.strictEqual(kdTasteOhneWirkung(mitReitern(3, 'Ganzes Hähnchen'), 'vor'), false);
-  // ohne oder mit leerer Liste, oder Reiter nicht in der Liste: Frist bleibt
-  assert.strictEqual(kdTasteOhneWirkung(schritt(4, 4, { reiter: 'Pommes Spezial', reiterliste: [] }), 'vor'), false);
-  assert.strictEqual(kdTasteOhneWirkung(schritt(4, 4, { reiter: 'Pommes Spezial', reiterliste: undefined }), 'vor'), false);
-  assert.strictEqual(kdTasteOhneWirkung(schritt(4, 4, { reiter: 'Soße', reiterliste: LISTE }), 'vor'), false);
+  assert.strictEqual(kdTasteOhneWirkung(mitReitern(3, 'Ganzes Hähnchen', { seite: 2, seiten: 2 }), 'vor'), true);
+  // nicht letzter Schritt oder nicht letzte Seite
+  assert.strictEqual(kdTasteOhneWirkung(mitReitern(2, 'Ganzes Hähnchen'), 'vor'), false);
+  assert.strictEqual(kdTasteOhneWirkung(mitReitern(3, 'Ganzes Hähnchen', { seite: 1, seiten: 2 }), 'vor'), false);
   // zurück und Übersicht nie
-  assert.strictEqual(kdTasteOhneWirkung(mitReitern(4, 'Pommes Spezial'), 'zurueck'), false);
+  assert.strictEqual(kdTasteOhneWirkung(mitReitern(3, 'Ganzes Hähnchen'), 'zurueck'), false);
   assert.strictEqual(kdTasteOhneWirkung(reiterUebersicht, 'vor'), false);
 });

@@ -167,17 +167,12 @@ function kdSchonDa(s, sprung) {
   return s.schritt === sprung.ziel && s.seite === 1;
 }
 
-// Kann die Pfeiltaste den Stand sicher nicht mehr ändern? „vor“ auf der letzten Seite des letzten Schritts.
-// Mit Reitern nur, wenn der offene Reiter laut Reiterliste der letzte ist: mise-en-place springt am Ende
-// eines Reiters nicht weiter (auch nicht in den nächsten), die Taste bleibt dort ohne Wirkung. Fehlt die Liste
-// oder kennt sie den Reiter nicht, bleibt es beim Warten mit Frist.
+// Kann die Pfeiltaste den Stand sicher nicht mehr ändern? „vor“ auf der letzten Seite des letzten Schritts
+// des offenen Reiters (`schritte` zählt nur den offenen Reiter). Das gilt mit und ohne Reiter: mise-en-place
+// springt am Reiterende nie weiter, auch nicht in den nächsten Reiter.
 // „zurück“ führt immer irgendwohin (bis zur Übersicht), also wird dort nie verkürzt.
 function kdTasteOhneWirkung(s, richtung) {
   if (!s || richtung !== 'vor' || s.ansicht !== 'schritt') return false;
-  if (s.reiter) {
-    const liste = s.reiterliste;
-    if (!liste || !liste.length || kdName(liste[liste.length - 1].name) !== kdName(s.reiter)) return false;
-  }
   if (s.schritt === null || s.schritte === null || s.schritt !== s.schritte) return false;
   return s.seiten === null || s.seiten <= 1 || s.seite === s.seiten;
 }
