@@ -1,3 +1,4 @@
+import io
 import json
 import re
 import struct
@@ -164,7 +165,7 @@ def test_kurzer_text_braucht_kein_modell():
 
 def test_kurzer_text_geht_ohne_anfrage_durch():
     # Ohne Netz und mit falschem Schlüssel: kommt keine Anfrage, kommt auch kein Fehler.
-    assert suchbegriff("Die Ärzte", "kein-schluessel") == "Die Ärzte"
+    assert suchbegriff("Die Ärzte", "kein-schluessel") == ("Die Ärzte", "kurz")
 
 
 def test_begriff_aus_dem_satz_gilt():
@@ -227,6 +228,9 @@ def test_antwort_ohne_nachricht_ist_leer():
         ("such bitte etwas mit Kürbis und Ingwer", "Kürbis und Ingwer"),
         ("finde mal Rezepte für Spaghetti-Soße!", "Spaghetti-Soße"),
         ("suche eine Suppe, was mit Linsen", "Suppe Linsen"),
+        ("zeig mir alle Rezepte mit Lachs", "Lachs"),
+        ("gibt es ein Rezept für Gulasch", "Gulasch"),
+        ("zeig mir Gerichte mit Reis", "Reis"),
         ("zeig mir bitte", "zeig mir bitte"),
         ("", ""),
         ("   ", "   "),
@@ -252,7 +256,10 @@ def test_zeitablauf_greift_auf_rueckfall_zurueck_und_loggt_dauer(monkeypatch, ca
         diktat.urllib.request, "urlopen", _urlopen_wirft(TimeoutError("timed out"))
     )
     with caplog.at_level("INFO", logger="dienst"):
-        assert suchbegriff("zeig mir Rezepte mit Hähnchen", "k") == "Hähnchen"
+        assert suchbegriff("zeig mir Rezepte mit Hähnchen", "k") == (
+            "Hähnchen",
+            "rueckfall",
+        )
     zeilen = [r.getMessage() for r in caplog.records]
     assert any(
         re.fullmatch(r"Suchbegriff-Modell \d+,\d s Zeitablauf", z) for z in zeilen
@@ -263,7 +270,10 @@ def test_zeitablauf_als_urlerror_zaehlt_auch(monkeypatch, caplog):
     fehler = urllib.error.URLError(TimeoutError("timed out"))
     monkeypatch.setattr(diktat.urllib.request, "urlopen", _urlopen_wirft(fehler))
     with caplog.at_level("INFO", logger="dienst"):
-        assert suchbegriff("such mir Rezepte mit Kürbis", "k") == "Kürbis"
+        assert suchbegriff("such mir Rezepte mit Kürbis", "k") == (
+            "Kürbis",
+            "rueckfall",
+        )
     assert any("s Zeitablauf" in r.getMessage() for r in caplog.records)
 
 
@@ -271,7 +281,10 @@ def test_netzfehler_greift_auf_rueckfall_zurueck(monkeypatch, caplog):
     fehler = urllib.error.URLError("Name or service not known")
     monkeypatch.setattr(diktat.urllib.request, "urlopen", _urlopen_wirft(fehler))
     with caplog.at_level("INFO", logger="dienst"):
-        assert suchbegriff("zeig mir Rezepte mit Hähnchen", "k") == "Hähnchen"
+        assert suchbegriff("zeig mir Rezepte mit Hähnchen", "k") == (
+            "Hähnchen",
+            "rueckfall",
+        )
     assert any(
         re.fullmatch(r"Suchbegriff-Modell \d+,\d s Fehler: .*", r.getMessage())
         for r in caplog.records
@@ -300,8 +313,36 @@ def test_erfolg_loggt_dauer_und_nimmt_das_modell(monkeypatch, caplog):
 
     monkeypatch.setattr(diktat.urllib.request, "urlopen", lambda *a, **k: Antwort())
     with caplog.at_level("INFO", logger="dienst"):
-        assert suchbegriff("zeig mir Rezepte mit Hähnchen", "k") == "Hähnchen"
+        assert suchbegriff("zeig mir Rezepte mit Hähnchen", "k") == (
+            "Hähnchen",
+            "modell",
+        )
     assert any(
         re.fullmatch(r"Suchbegriff-Modell \d+,\d s ok", r.getMessage())
         for r in caplog.records
     )
+
+
+def test_http_fehler_greift_auf_rueckfall_zurueck_und_maskiert_den_schluessel(
+    monkeypatch, caplog
+):
+    fehler = urllib.error.HTTPError(
+        "https://api.openai.com/v1/responses",
+        401,
+        "Unauthorized",
+        {},
+        io.BytesIO(
+            ("Incorrect API key provided: " + "sk-" + "proj-abc123XYZ.").encode()
+        ),
+    )
+    monkeypatch.setattr(diktat.urllib.request, "urlopen", _urlopen_wirft(fehler))
+    with caplog.at_level("INFO", logger="dienst"):
+        ergebnis = suchbegriff("zeig mir Rezepte mit Hähnchen", "k")
+    assert ergebnis == ("Hähnchen", "rueckfall")
+    zeilen = [r.getMessage() for r in caplog.records]
+    assert any(
+        re.fullmatch(r"Suchbegriff-Modell \d+,\d s Fehler: OpenAI-Text 401: .*", z)
+        for z in zeilen
+    ), zeilen
+    assert not any("abc123XYZ" in z for z in zeilen)
+    assert any("sk-…" in z for z in zeilen)

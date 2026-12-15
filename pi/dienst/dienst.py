@@ -478,19 +478,14 @@ class Handler(StatischOhneCache):
             return self.antworte(502, {"fehler": "Die Spracherkennung ging nicht."})
         erkannt = time.monotonic() - beginn
         # Ein ganzer Satz („spiel mir was von Queen“) gehört nicht ins Suchfeld. Das Modell
-        # zieht den Suchbegriff heraus; geht das schief, bleibt der erkannte Text.
+        # zieht den Suchbegriff heraus; geht das schief, streicht der Rückfall Füllwörter.
         begriff, wie = text, "kurz"
         if braucht_modell(text):
-            try:
-                begriff, wie = (
-                    suchbegriff(text, schluessel, DIKTAT_TEXT_MODELL),
-                    "Modell",
-                )
-            except DiktatFehler as fehler:
-                wie = "Modell ging nicht"
-                log.warning("Diktat: Suchbegriff: %s", fehler)
-            if wie == "Modell" and begriff == text:
-                wie = "Modell, unverändert"
+            begriff, quelle = suchbegriff(text, schluessel, DIKTAT_TEXT_MODELL)
+            if quelle == "rueckfall":
+                wie = "Rückfall"
+            else:
+                wie = "Modell, unverändert" if begriff == text else "Modell"
         log.info(
             "Diktat: %s, %.1f s Erkennung, %.1f s gesamt, %d → %d Zeichen (%s)",
             werte,

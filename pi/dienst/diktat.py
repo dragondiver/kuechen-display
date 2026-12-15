@@ -235,6 +235,17 @@ FUELLWOERTER = frozenset(
         "kannst",
         "kann",
         "du",
+        "alle",
+        "alles",
+        "gibt",
+        "hätte",
+        "hätten",
+        "gericht",
+        "gerichte",
+        "doch",
+        "jetzt",
+        "uns",
+        "es",
     }
 )
 
@@ -279,11 +290,12 @@ def _modell_dauer(beginn: float, ausgang: str) -> None:
 
 def suchbegriff(
     text: str, schluessel: str, modell: str = TEXT_MODELL, timeout: float = 2.5
-) -> str:
+) -> tuple[str, str]:
     """Suchbegriff aus dem Gesagten; bei kurzem Text oder Unsinn das Gesagte selbst,
-    bei Zeitablauf oder Fehler des Modells der Rückfall ohne Modell (rueckfall)."""
+    bei Zeitablauf oder Fehler des Modells der Rückfall ohne Modell (rueckfall).
+    Gibt (Begriff, Quelle) zurück; Quelle ist „kurz“, „modell“ oder „rueckfall“."""
     if not braucht_modell(text):
-        return text
+        return text, "kurz"
     rumpf = json.dumps(
         {
             "model": modell,
@@ -311,16 +323,16 @@ def suchbegriff(
         text_fehler = fehler.read().decode(errors="replace")[:300]
         text_fehler = re.sub(r"sk-[A-Za-z0-9_*\-…]+", "sk-…", text_fehler)
         _modell_dauer(beginn, f"Fehler: OpenAI-Text {fehler.code}: {text_fehler}")
-        return rueckfall(text)
+        return rueckfall(text), "rueckfall"
     except (ValueError, urllib.error.URLError, TimeoutError, OSError) as fehler:
         grund = fehler.reason if isinstance(fehler, urllib.error.URLError) else fehler
         if isinstance(grund, TimeoutError):
             _modell_dauer(beginn, "Zeitablauf")
         else:
             _modell_dauer(beginn, f"Fehler: OpenAI-Text: {fehler}")
-        return rueckfall(text)
+        return rueckfall(text), "rueckfall"
     _modell_dauer(beginn, "ok")
-    return suchbegriff_pruefen(text, begriff)
+    return suchbegriff_pruefen(text, begriff), "modell"
 
 
 def transkribieren(
