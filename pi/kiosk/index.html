@@ -108,6 +108,32 @@
            border: 1px solid rgba(255,255,255,.18); opacity: 0; transition: opacity .25s; pointer-events: none; }
   .stopp.an { opacity: 1; }
   .stopp svg { width: 88px; height: 88px; }
+  /* === Diktat der Einkaufsliste (#160) ===============================================================
+     Eine Glaskarte über allen Seiten, oberhalb von Elektras Zeile und Figur. Die Liste wächst mit jedem Stück,
+     das neueste Stück steht unten. Sie erscheint mit "Diktat läuft" und geht nach "zu" nach kurzem Ergebnis. */
+  .diktat { position: absolute; left: 240px; top: 48px; width: 800px; max-height: 430px; padding: 34px 48px 30px;
+            display: flex; flex-direction: column; opacity: 0; transform: translateY(-14px); pointer-events: none;
+            transition: opacity .35s, transform .35s cubic-bezier(.22,.8,.24,1); }
+  .diktat.an { opacity: 1; transform: none; }
+  .diktat .d-kopf { display: flex; align-items: center; gap: 16px; font-size: 20px; letter-spacing: 3px; text-transform: uppercase; opacity: .85; }
+  .diktat .d-punkt { width: 14px; height: 14px; border-radius: 50%; background: #f39a2b; flex: none; box-shadow: 0 0 10px rgba(243,154,43,.9); }
+  .diktat[data-zustand="laeuft"] .d-punkt { animation: d-atmen 1.6s ease-in-out infinite; }
+  .diktat[data-zustand="zu"] .d-kopf { font-size: 30px; letter-spacing: 0; text-transform: none; opacity: 1; padding: 6px 0; }
+  .diktat[data-zustand="zu"] .d-punkt { box-shadow: none; opacity: .6; }
+  @keyframes d-atmen { 50% { opacity: .35; } }
+  .diktat .d-liste { flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: none; margin-top: 18px; }
+  .diktat .d-liste:empty { display: none; }
+  .diktat .d-hinweis { font-size: 28px; opacity: .55; margin-top: 18px; }
+  .diktat .d-hinweis:empty { display: none; }
+  .diktat .d-posten { display: flex; align-items: baseline; gap: 24px; padding: 9px 0; border-top: 1px solid rgba(255,255,255,.14);
+                      animation: d-neu .45s ease-out; }
+  .diktat .d-posten .d-name { font-size: 32px; font-weight: 400; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .diktat .d-posten .d-menge { font-size: 26px; font-weight: 300; opacity: .8; font-variant-numeric: tabular-nums; flex: none; }
+  .diktat .d-posten.unklar .d-menge { color: #f39a2b; opacity: 1; font-weight: 400; }
+  .diktat .d-weg { font-size: 20px; opacity: .55; margin-top: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .diktat .d-weg:empty { display: none; }
+  @keyframes d-neu { from { opacity: 0; transform: translateY(8px); } }
+  /* === Ende Diktat === */
   /* ===== Elektra: Figur F2 unten rechts (Entwurf ruhebildschirm.html) ===== */
   .figur { position: absolute; right: 70px; bottom: 40px; width: 250px; height: 260px; overflow: visible; }
   .figur .fb, .figur .kopf-f { opacity: 0; transition: opacity .3s; }
@@ -206,6 +232,12 @@
   </div>
   <div class="punkte" id="punkte"><i></i><i></i><i class="an"></i><i></i></div>
   <div class="stopp" id="stopp" aria-hidden="true"><svg viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 34V16a3 3 0 0 1 6 0v14M28 30V12a3 3 0 0 1 6 0v18M34 30V14a3 3 0 0 1 6 0v18M40 32v-10a3 3 0 0 1 6 0v18c0 9-6 16-15 16-6 0-10-3-13-8l-6-10a3 3 0 0 1 5-3l3 4"/></svg></div>
+  <div class="glas diktat" id="diktat" data-zustand="zu" aria-live="polite">
+    <div class="d-kopf"><span class="d-punkt"></span><span id="d-kopf"></span></div>
+    <div class="d-liste" id="d-liste"></div>
+    <div class="d-hinweis" id="d-hinweis"></div>
+    <div class="d-weg" id="d-weg"></div>
+  </div>
   <div class="kein-netz" id="kein-netz" hidden>Kein Netz</div>
   <div class="glas zeile" id="zeile"></div>
   <svg class="figur" id="figur" viewBox="0 0 240 250" aria-label="Elektra">
@@ -375,12 +407,45 @@
     const wert = JSON.parse(e.data).wert;
     scr.dataset.zustand = wert;
     zeigeDebug('Elektra: ' + wert);
-    if (wert === 'aus') zeigeZeile('', '');
+    if (wert === 'aus') { zeigeZeile('', ''); diktatWeg(); }
   });
   quelle.addEventListener('text', function (e) {
     const t = JSON.parse(e.data);
     zeigeZeile(t.rolle, t.text);
   });
+  // Diktat der Einkaufsliste (#160): Regeln in regeln.js (diktatAnsicht), hier nur das Zeichnen.
+  const diktatKarte = document.getElementById('diktat');
+  const diktatListe = document.getElementById('d-liste');
+  let diktatAus = null, diktatAlt = null, diktatAnzahl = 0;
+  function diktatWeg() {
+    clearTimeout(diktatAus); clearTimeout(diktatAlt);
+    diktatKarte.classList.remove('an');
+    diktatAnzahl = 0;
+  }
+  function diktatZeigen(msg) {
+    const a = Regeln.diktatAnsicht(msg, diktatAnzahl);
+    clearTimeout(diktatAus); clearTimeout(diktatAlt);
+    if (!a) { diktatWeg(); return; }
+    // Schon gezeichnete Zeilen bleiben stehen (keine neue Einblendung), nur neue kommen dazu.
+    const bisher = diktatListe.children.length;
+    diktatListe.textContent = '';
+    a.posten.forEach(function (p, i) {
+      const z = el('div', 'd-posten' + (p.unklar ? ' unklar' : ''));
+      if (i < bisher && a.zustand === 'laeuft') z.style.animation = 'none';
+      z.append(el('div', 'd-name', p.name), el('div', 'd-menge', p.menge));
+      diktatListe.append(z);
+    });
+    document.getElementById('d-kopf').textContent = a.kopf;
+    document.getElementById('d-hinweis').textContent = a.hinweis;
+    document.getElementById('d-weg').textContent = a.weggelassen.length ? 'Nicht aufgenommen: ' + a.weggelassen.join(', ') : '';
+    diktatKarte.dataset.zustand = a.zustand;
+    diktatKarte.classList.add('an');
+    diktatListe.scrollTop = diktatListe.scrollHeight;
+    if (a.art === 'liste') diktatAnzahl = a.posten.length;
+    if (a.dauerMs) diktatAus = setTimeout(diktatWeg, a.dauerMs);
+    else diktatAlt = setTimeout(diktatWeg, Regeln.DIKTAT_ALT_MS);
+  }
+  quelle.addEventListener('diktat', function (e) { diktatZeigen(JSON.parse(e.data)); });
   // Wetter vom Küchen-Dienst (pi/dienst/daten.py). Ohne Daten bleibt „Keine Wetterdaten“ stehen.
   // Sind die Daten älter als eine Stunde, tritt die Karte zurück (ALT_MS), statt Falsches zu behaupten.
   // Dieselbe Regel gilt für die Termine (#50, regeln.js) und, sofort, wenn das Netz fehlt.
