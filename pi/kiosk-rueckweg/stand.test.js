@@ -1,7 +1,7 @@
 // Test für stand.js: node --test pi/kiosk-rueckweg/stand.test.js
 const test = require('node:test');
 const assert = require('node:assert');
-const { kdStandLesen, kdStandSatz, kdSprung, kdTasteOhneWirkung, kdReiterNummer, kdSchonDa } = require('./stand.js');
+const { kdRezeptInfo, kdStandLesen, kdStandSatz, kdSprung, kdTasteOhneWirkung, kdReiterNummer, kdSchonDa } = require('./stand.js');
 
 const schritt = (n, m, extra) => Object.assign({ ansicht: 'schritt', schritt: n, schritte: m, seite: 1, seiten: 1, reiter: '', reiterliste: [] }, extra);
 const uebersicht = { ansicht: 'uebersicht', schritt: null, schritte: 6, seite: null, seiten: null, reiter: '', reiterliste: [] };
@@ -188,4 +188,27 @@ test('Taste ohne Wirkung mit Reitern (kuechen-display#154)', () => {
   // zurück und Übersicht nie
   assert.strictEqual(kdTasteOhneWirkung(mitReitern(3, 'Ganzes Hähnchen'), 'zurueck'), false);
   assert.strictEqual(kdTasteOhneWirkung(reiterUebersicht, 'vor'), false);
+});
+
+test('Rezept aus der Adresse (rundfunk#246)', () => {
+  assert.deepStrictEqual(kdRezeptInfo('/de/kd/recipes/42', '?servings=6'), { id: '42', portionen: 6 });
+  assert.deepStrictEqual(kdRezeptInfo('/de/kd/recipes/42/', ''), { id: '42', portionen: null });
+  assert.deepStrictEqual(kdRezeptInfo('/de/kd/recipes/abc-9_X/overview', ''), { id: 'abc-9_X', portionen: null });
+  assert.deepStrictEqual(kdRezeptInfo('/en-US/kd/recipes/7/overview/', '?x=1&servings=2'), { id: '7', portionen: 2 });
+  assert.deepStrictEqual(kdRezeptInfo('/de/kd/recipes/42', undefined), { id: '42', portionen: null });
+});
+
+test('Rezept aus der Adresse: Portionen nur als ganze Zahl ab 1', () => {
+  for (const suche of ['?servings=0', '?servings=-2', '?servings=2.5', '?servings=abc', '?servings=', '?servings=1000']) {
+    assert.strictEqual(kdRezeptInfo('/de/kd/recipes/42', suche).portionen, null, suche);
+  }
+});
+
+test('Rezept aus der Adresse: Auswahl und fremde Seiten sind kein offenes Rezept', () => {
+  assert.strictEqual(kdRezeptInfo('/de/kd/recipes', ''), null);
+  assert.strictEqual(kdRezeptInfo('/de/kd/recipes/', ''), null);
+  assert.strictEqual(kdRezeptInfo('/de/kd/plan', ''), null);
+  assert.strictEqual(kdRezeptInfo('/de/kd/recipes/42/extra', ''), null);
+  assert.strictEqual(kdRezeptInfo('/de/kd/recipes/4%202', ''), null);
+  assert.strictEqual(kdRezeptInfo('/de/kd/recipes/' + 'x'.repeat(65), ''), null);
 });

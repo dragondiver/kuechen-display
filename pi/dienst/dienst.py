@@ -65,6 +65,7 @@ from vertrag import (
     abgelaufene_melden,
     kanal,
     quittung_leiten,
+    rezept_nachricht,
 )
 from vorpuffer import Vorpuffer
 from wach import Wach
@@ -220,6 +221,21 @@ def an_bruecke(nachricht: dict | bytes) -> bool:
     )
     asyncio.run_coroutine_threadsafe(_senden(daten), schleife)
     return True
+
+
+# Das offene Rezept zur Bridge (rundfunk#246): die zuletzt gemeldete Nachricht. Die Bridge bekommt nur
+# Änderungen und nach jedem hallo den aktuellen Stand; eine Bridge ohne diese Nachricht ignoriert sie.
+rezept_sperre = threading.Lock()
+rezept_letzte: dict | None = None
+
+
+def rezept_weiterleiten(nachricht: dict) -> None:
+    global rezept_letzte
+    with rezept_sperre:
+        if nachricht == rezept_letzte:
+            return
+        rezept_letzte = nachricht
+        an_bruecke(nachricht)
 
 
 async def _senden(daten) -> None:
@@ -576,6 +592,7 @@ class Handler(StatischOhneCache):
                 weckwort.rezept.melden(offen, time.monotonic())
             if offen != vorher:
                 log.info("Rezept: %s", "offen" if offen else "zu")
+            rezept_weiterleiten(rezept_nachricht(daten))
             self.send_response(204)
             self.end_headers()
             return
@@ -1161,6 +1178,10 @@ async def bruecke_beginnen(verbindung) -> None:
         ws = verbindung
         if lautstaerke_stand.stellung != hallo["lautstaerke"]:
             an_bruecke({"type": "lautstaerke", "wert": lautstaerke_stand.stellung})
+    # Nach dem hallo der Stand des offenen Rezepts (rundfunk#246), auch bei Wiederverbindung.
+    with rezept_sperre:
+        if rezept_letzte is not None and rezept_letzte["id"] is not None:
+            an_bruecke(rezept_letzte)
 
 
 def nachricht_verarbeiten(nachricht: str) -> None:

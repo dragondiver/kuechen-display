@@ -3,7 +3,7 @@ import logging
 from array import array
 
 import pytest
-from vertrag import RAHMEN_BYTES, ROH_BYTES, Ablage, Leitung, kanal
+from vertrag import RAHMEN_BYTES, ROH_BYTES, Ablage, Leitung, kanal, rezept_nachricht
 
 
 def arten(aktionen):
@@ -362,3 +362,63 @@ def test_tipp_mit_bridge_bleibt_wie_vorher():
 def test_lautstaerke_nicht_endlich_ist_ohne_wirkung(roh):
     # json.loads nimmt diese Werte an; int() darauf wirft (#102)
     assert Leitung().nachricht('{"type":"lautstaerke","wert":' + roh + "}") == []
+
+
+def test_rezeptmeldung_mit_allem_wird_zur_nachricht():
+    daten = {"offen": True, "id": "42", "portionen": 6, "stand": "Schritt 3 von 6"}
+    assert rezept_nachricht(daten) == {
+        "type": "rezept",
+        "id": "42",
+        "portionen": 6,
+        "stand": "Schritt 3 von 6",
+    }
+
+
+def test_rezeptmeldung_nur_mit_id_laesst_portionen_und_stand_leer():
+    assert rezept_nachricht({"offen": True, "id": "abc-9"}) == {
+        "type": "rezept",
+        "id": "abc-9",
+        "portionen": None,
+        "stand": None,
+    }
+
+
+LEER = {"type": "rezept", "id": None, "portionen": None, "stand": None}
+
+
+@pytest.mark.parametrize(
+    "daten",
+    [
+        {"offen": False},
+        {"offen": False, "id": "42", "portionen": 2},
+        {"offen": True},  # Rezeptauswahl: Tasten gelten, aber kein Rezept
+        {"offen": True, "id": ""},
+        {"offen": True, "id": "../x"},
+        {"offen": True, "id": "x" * 65},
+        {"offen": True, "id": 42},
+        {"offen": "ja", "id": "42"},
+    ],
+)
+def test_rezeptmeldung_ohne_offenes_rezept_ist_leer(daten):
+    assert rezept_nachricht(daten) == LEER
+
+
+@pytest.mark.parametrize("portionen", [0, -1, 2.5, "4", True, None])
+def test_rezeptmeldung_verwirft_unbrauchbare_portionen_einzeln(portionen):
+    n = rezept_nachricht(
+        {"offen": True, "id": "42", "portionen": portionen, "stand": "Übersicht"}
+    )
+    assert n["id"] == "42" and n["portionen"] is None and n["stand"] == "Übersicht"
+
+
+def test_rezeptmeldung_kuerzt_den_stand_und_verwirft_keinen_text():
+    n = rezept_nachricht(
+        {"offen": True, "id": "42", "stand": "  Schritt   3 \n von 6 "}
+    )
+    assert n["stand"] == "Schritt 3 von 6"
+    assert (
+        len(rezept_nachricht({"offen": True, "id": "42", "stand": "x" * 200})["stand"])
+        == 80
+    )
+    assert rezept_nachricht({"offen": True, "id": "42", "stand": 5})["stand"] is None
+    assert rezept_nachricht({"offen": True, "id": "42", "stand": "  "})["stand"] is None
