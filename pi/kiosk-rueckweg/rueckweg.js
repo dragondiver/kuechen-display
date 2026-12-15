@@ -286,6 +286,9 @@
           window.dispatchEvent(new KeyboardEvent('keydown', { key: taste, bubbles: true }));
         }
       }
+    } else if (b.name === 'blaettern') {
+      // Seiten blättern gilt nur auf der Kiosk-Seite; im Rezept ist rezeptschritt zuständig (rundfunk#238).
+      quittiere(b.id, schrittTasten() ? 'Rezept offen' : 'App offen');
     } else {
       quittiere(b.id, b.name === 'rezeptschritt' ? 'Es ist kein Rezept offen.' : 'Das geht in dieser App nicht: ' + b.name);
     }

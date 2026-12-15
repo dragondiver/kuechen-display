@@ -96,3 +96,39 @@ def uebernehmen(eigen_aktiv, jetzt_ms, schutz_bis_ms):
 )
 def test_schieber_folgt_dem_stand_nur_in_ruhe(eigen, jetzt, bis, erwartet):
     assert uebernehmen(eigen, jetzt, bis) is erwartet
+
+
+def naechste_seite(index, richtung):
+    skript = (
+        f"const r = require({json.dumps(str(REGELN))});"
+        f"console.log(JSON.stringify(r.naechsteSeite({index}, {json.dumps(richtung)})));"
+    )
+    aus = subprocess.run(
+        ["node", "-e", skript], capture_output=True, text=True, check=True
+    )
+    return json.loads(aus.stdout)
+
+
+def test_blaettern_heute_vor_ist_morgen():
+    assert naechste_seite(2, "vor") == {"ziel": "morgen"}
+
+
+def test_blaettern_morgen_vor_ist_apps():
+    assert naechste_seite(3, "vor") == {"ziel": "apps"}
+
+
+def test_blaettern_apps_vor_ist_letzte_seite():
+    assert naechste_seite(1, "vor") == {"fehler": "letzte Seite"}
+    assert naechste_seite(0, "vor") == {"fehler": "letzte Seite"}
+
+
+def test_blaettern_heute_zurueck_ist_erste_seite():
+    assert naechste_seite(2, "zurueck") == {"fehler": "erste Seite"}
+
+
+def test_blaettern_apps_zurueck_ist_morgen():
+    assert naechste_seite(1, "zurueck") == {"ziel": "morgen"}
+
+
+def test_blaettern_unbekannte_richtung():
+    assert "fehler" in naechste_seite(2, "seitwaerts")
