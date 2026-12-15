@@ -422,3 +422,97 @@ def test_rezeptmeldung_kuerzt_den_stand_und_verwirft_keinen_text():
     )
     assert rezept_nachricht({"offen": True, "id": "42", "stand": 5})["stand"] is None
     assert rezept_nachricht({"offen": True, "id": "42", "stand": "  "})["stand"] is None
+
+
+def diktat_msg(**felder):
+    return json.dumps({"type": "diktat", **felder})
+
+
+def test_diktat_geht_an_die_anzeige():
+    a = Leitung().nachricht(
+        diktat_msg(
+            zustand="laeuft",
+            posten=[{"name": "Milch", "menge": 1, "einheit": "l", "unklar": False}],
+            weggelassen=["Tüten"],
+        )
+    )
+    assert arten(a) == ["anzeige"]
+    assert a[0].daten == {
+        "ereignis": "diktat",
+        "zustand": "laeuft",
+        "posten": [{"name": "Milch", "menge": 1, "einheit": "l", "unklar": False}],
+        "weggelassen": ["Tüten"],
+        "grund": None,
+    }
+
+
+def test_diktat_zu_traegt_den_grund():
+    a = Leitung().nachricht(
+        diktat_msg(zustand="zu", posten=[], weggelassen=[], grund="eingetragen")
+    )
+    assert a[0].daten["grund"] == "eingetragen"
+
+
+def test_diktat_aendert_den_zustand_der_leitung_nicht():
+    l = Leitung()
+    l.nachricht(diktat_msg(zustand="laeuft", posten=[]))
+    assert l.zustand == "aus"
+    assert not l.mikro_offen
+
+
+@pytest.mark.parametrize(
+    "roh",
+    [
+        diktat_msg(zustand="tanzen", posten=[]),
+        diktat_msg(posten=[]),
+        diktat_msg(zustand=["laeuft"]),
+    ],
+)
+def test_diktat_mit_unbekanntem_zustand_wird_ignoriert(roh):
+    assert Leitung().nachricht(roh) == []
+
+
+def test_diktat_saeubert_die_felder():
+    a = Leitung().nachricht(
+        diktat_msg(
+            zustand="wartet",
+            posten=[
+                {"name": "  Brot ", "menge": True, "einheit": 5, "unklar": "ja"},
+                {"name": "x" * 500, "menge": 1e400, "einheit": "g" * 99},
+                {"name": 7},
+                "Quatsch",
+                {"name": "  "},
+            ],
+            weggelassen=["ok", 3, "", None],
+            grund="nie gehört",
+        )
+    )
+    d = a[0].daten
+    assert d["posten"][0] == {
+        "name": "Brot",
+        "menge": None,
+        "einheit": "",
+        "unklar": False,
+    }
+    assert len(d["posten"][1]["name"]) == 80
+    assert d["posten"][1]["menge"] is None
+    assert len(d["posten"][1]["einheit"]) == 20
+    assert len(d["posten"]) == 2
+    assert d["weggelassen"] == ["ok"]
+    assert d["grund"] is None
+
+
+def test_diktat_kuerzt_lange_listen_und_nimmt_keine_falschen_typen():
+    a = Leitung().nachricht(
+        diktat_msg(
+            zustand="laeuft",
+            posten=[{"name": f"p{i}", "menge": 1, "einheit": "g"} for i in range(100)],
+            weggelassen="kein Array",
+        )
+    )
+    assert len(a[0].daten["posten"]) == 40
+    assert a[0].daten["weggelassen"] == []
+    assert (
+        Leitung().nachricht(diktat_msg(zustand="laeuft", posten="x"))[0].daten["posten"]
+        == []
+    )

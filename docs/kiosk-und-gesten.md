@@ -107,6 +107,16 @@ Berührungen des Schiebers sehen die Wisch- und Langdruck-Regeln der Seite nicht
 Figur, löst also kein Gespräch aus. Ob ein neuer Stand übernommen wird, entscheidet `Regeln.standUebernehmen`
 (`regeln.js`, mit Test).
 
+### Diktat der Einkaufsliste (#160)
+
+Die Bridge schickt während des Diktats die Nachricht `diktat` (`zustand` `laeuft`, `wartet` oder `zu`, dazu
+`posten`, `weggelassen`, `grund`; Vertrag in `rundfunk/src/rundfunk/netzgeraet.py`). `pi/dienst/vertrag.py`
+(`diktat_anzeige`) prüft und kürzt sie und gibt sie als Ereignis `diktat` an `/ereignisse`. Die Seite zeigt
+eine Karte über allen Seiten: „Diktat läuft“ mit der wachsenden Liste, bei `wartet` „Stimmt die Liste?“, bei
+`zu` kurz (3 s) das Ergebnis („3 Posten auf der Liste“, „Verworfen“ …). Bei `abgebrochen` und bei Zustand
+`aus` verschwindet sie sofort. Kommt 3 Minuten nichts mehr, räumt die Seite selbst auf. Die Regeln stehen in
+`regeln.js` (`diktatAnsicht`, mit Test). Das Display antwortet nichts.
+
 ### Rezeptschritt: Sprung und Stand (#142)
 
 Elektras Werkzeug `rezeptschritt` kennt zusätzlich `nummer` (Sprung zu Schritt n) und `anzahl` mit `richtung`

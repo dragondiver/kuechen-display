@@ -131,6 +131,11 @@ class Leitung:
                     },
                 )
             ]
+        if typ == "diktat":
+            ansicht = diktat_anzeige(msg)
+            if ansicht is None:
+                return []
+            return [Aktion("anzeige", {"ereignis": "diktat", **ansicht})]
         if typ == "symbole":
             return [
                 Aktion(
@@ -164,6 +169,56 @@ class Leitung:
                 )
             ]
         return []
+
+
+DIKTAT_ZUSTAENDE = ("laeuft", "wartet", "zu")
+DIKTAT_GRUENDE = ("eingetragen", "verworfen", "leer", "fehler", "abgebrochen")
+DIKTAT_POSTEN_MAX = 40
+DIKTAT_WEGGELASSEN_MAX = 10
+
+
+def diktat_anzeige(msg: dict) -> dict | None:
+    """Nachricht "diktat" der Bridge (rundfunk#298) für die Kiosk-Seite (#160): nur bekannte Felder,
+    gekürzt und geprüft, damit die Seite nichts Unerwartetes bekommt. Unbekannter Zustand: nichts."""
+    zustand = msg.get("zustand")
+    if zustand not in DIKTAT_ZUSTAENDE:
+        return None
+    posten = []
+    roh = msg.get("posten")
+    for p in roh[:DIKTAT_POSTEN_MAX] if isinstance(roh, list) else []:
+        if not isinstance(p, dict) or not isinstance(p.get("name"), str):
+            continue
+        name = p["name"].strip()[:80]
+        if not name:
+            continue
+        menge = p.get("menge")
+        if (
+            isinstance(menge, bool)
+            or not isinstance(menge, (int, float))
+            or not math.isfinite(menge)
+        ):
+            menge = None
+        einheit = p.get("einheit")
+        posten.append(
+            {
+                "name": name,
+                "menge": menge,
+                "einheit": einheit.strip()[:20] if isinstance(einheit, str) else "",
+                "unklar": p.get("unklar") is True,
+            }
+        )
+    weggelassen = []
+    roh = msg.get("weggelassen")
+    for t in roh[:DIKTAT_WEGGELASSEN_MAX] if isinstance(roh, list) else []:
+        if isinstance(t, str) and t.strip():
+            weggelassen.append(t.strip()[:80])
+    grund = msg.get("grund")
+    return {
+        "zustand": zustand,
+        "posten": posten,
+        "weggelassen": weggelassen,
+        "grund": grund if grund in DIKTAT_GRUENDE else None,
+    }
 
 
 LOKAL = "lokal-"
