@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Misst die Vosk-Grammatik des Küchen-Dienstes (kuechen-display#115): Wie oft würde eine
 Aufnahme umblättern, die kein „Weiter“ und kein „Zurück“ enthält, und werden echte Rufe weiter
-erkannt? Anleitung: docs/weckwort-probe.md, Abschnitt „Ablenkwörter“.
+erkannt? Anleitung: docs/weckwort-probe.md (Tabelle „Welches Werkzeug läuft wo“).
 
   python ablenk.py ORDNER [ORDNER ...] [--grammatik JSON ...] [--conf 0.0,0.5,0.8]
-        [--synthetisch] [--eigene ORDNER] [--aufnahmen PFAD] [--modell PFAD] [--tabelle|--liste]
+        [--synthetisch] [--eigene ORDNER] [--aufnahmen PFAD] [--modell PFAD] [--liste]
 
 ORDNER liegt im Aufnahmen-Ordner (Standard ~/weckwort-probe) und enthält .wav-Dateien (16 kHz, mono,
 16 Bit), auch in Unterordnern (kanal-0 …). Jede Datei zählt als ein Ruf, der NICHT blättern darf.
@@ -84,6 +84,21 @@ def blaettert(erkannt: list[tuple[str, float]], schwelle: float) -> set[str]:
     return wörter
 
 
+def eigene_rufe(ordner: Path) -> tuple[dict[str, list[Path]], list[str]]:
+    """Echte Rufe: weiter*.wav und zurueck*.wav. Alles andere kommt als Name zurück, nicht in die Zählung."""
+    rufe: dict[str, list[Path]] = {weckwort.VOR: [], weckwort.ZURUECK: []}
+    uebersprungen = []
+    for d in sorted(ordner.iterdir()):
+        name = d.name.lower()
+        if name.endswith(".wav") and name.startswith("weiter"):
+            rufe[weckwort.VOR].append(d)
+        elif name.endswith(".wav") and name.startswith("zurueck"):
+            rufe[weckwort.ZURUECK].append(d)
+        else:
+            uebersprungen.append(d.name)
+    return rufe, uebersprungen
+
+
 def synthetisch(ziel: Path) -> dict[str, list[Path]]:
     """„Weiter“ und „Zurück“ mit `say`, je Tempo eine Datei, als 16-kHz-mono-WAV."""
     ergebnis: dict[str, list[Path]] = {weckwort.VOR: [], weckwort.ZURUECK: []}
@@ -146,9 +161,11 @@ def main() -> None:
             for w, d in synthetisch(Path(tmp)).items():
                 positiv[w] += d
         if arg.eigene:
-            for d in sorted(Path(arg.eigene).expanduser().glob("*.wav")):
-                w = weckwort.VOR if d.name.startswith("weiter") else weckwort.ZURUECK
-                positiv[w].append(d)
+            rufe, uebersprungen = eigene_rufe(Path(arg.eigene).expanduser())
+            for w, d in rufe.items():
+                positiv[w] += d
+            for name in uebersprungen:
+                print(f"übersprungen (Name beginnt nicht mit weiter/zurueck): {name}")
         gelesen = {
             d: lies(d) for ds in [*negativ.values(), *positiv.values()] for d in ds
         }
