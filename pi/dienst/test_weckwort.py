@@ -1,14 +1,18 @@
+import json
 import logging
 
 import pytest
 from weckwort import (
+    ABLENKWOERTER,
     ANZEIGE_FRIST_S,
     ENTPRELL_S,
+    GRAMMATIK,
     NACHLAUF_S,
     NICHTS,
     REZEPT_FRIST_S,
     VOR,
     WECKEN,
+    WOERTER,
     ZURUECK,
     AnzeigeStand,
     Lauscher,
@@ -44,6 +48,39 @@ def test_wort_im_satz_wird_verworfen_mit_grund():
 def test_beide_woerter_in_einer_aeusserung_werden_verworfen_mit_grund():
     wort, grund = wort_lesen("weiter zurück")
     assert wort is None and "beide" in grund
+
+
+# --- Ablenkwörter (#115) ---------------------------------------------------------------
+@pytest.mark.parametrize("wort", ABLENKWOERTER)
+def test_ablenkwort_allein_blaettert_nie(wort):
+    assert wort_lesen(wort) == (None, None)
+    assert wort_lesen(f"{wort} {wort}") == (None, None)
+
+
+def test_ablenkwort_neben_weiter_wird_verworfen():
+    for text in ("hey electra weiter", "weiter electra", "zurück hei"):
+        wort, grund = wort_lesen(text)
+        assert wort is None and "nicht allein" in grund
+
+
+def test_weiter_und_zurueck_allein_blaettern_weiter():
+    assert wort_lesen("weiter") == (VOR, None)
+    assert wort_lesen("zurück") == (ZURUECK, None)
+
+
+def test_ablenkwort_loest_im_dienst_nichts_aus():
+    w = Weckwort(start=1)
+    w.rezept.melden(True, 0.0)
+    w.anzeige.melden(False, 0.0)
+    assert w.wort("electra", False, 1.0) is None
+    assert w.wort("hey electra", False, 2.0) is None
+    assert w.wort("weiter", False, 3.0).aktion == VOR
+
+
+def test_grammatik_hat_beide_woerter_die_ablenkwoerter_und_unk():
+    gram = json.loads(GRAMMATIK)
+    assert {"weiter", "zurück", "[unk]", *ABLENKWOERTER} == set(gram)
+    assert not set(ABLENKWOERTER) & set(WOERTER)
 
 
 # --- Entscheidung ----------------------------------------------------------------------
@@ -351,4 +388,4 @@ def test_laden_mit_attrappe_gibt_erkenner_mit_der_grammatik(tmp_path):
 
     erkenner, fehler = erkenner_laden(tmp_path, 16000, lambda n: Vosk)
     assert fehler is None and erkenner is not None
-    assert aufrufe == [("modell", 16000, '["weiter", "zurück", "[unk]"]')]
+    assert aufrufe == [("modell", 16000, GRAMMATIK)]

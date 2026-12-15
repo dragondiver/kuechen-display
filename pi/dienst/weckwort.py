@@ -29,9 +29,17 @@ WECKEN = "wecken"
 VOR = "vor"
 ZURUECK = "zurueck"
 
-# Was erkannt werden soll. Die Grammatik lässt nur diese Wörter und [unk] („irgendwas anderes“) zu.
+# Was erkannt werden soll. Die Grammatik lässt nur diese Wörter, die Ablenkwörter und [unk]
+# („irgendwas anderes“) zu.
 WOERTER = {"weiter": VOR, "zurück": ZURUECK, "zurueck": ZURUECK}
-GRAMMATIK = '["weiter", "zurück", "[unk]"]'
+# Ablenkwörter (kuechen-display#115): Rufe wie „Hey Elektra“ klingen für die Zwei-Wort-Grammatik
+# nach „weiter“, wenn es sonst nichts zum Zuordnen gibt. Mit eigenen Einträgen dafür gewinnt das
+# richtige Wort. Ein Treffer darauf blättert nie (er ist kein Eintrag in WOERTER). „elektra“ fehlt
+# im Wortschatz des kleinen Modells (Vosk ignoriert es), „electra“ und „elektro“ klingen gleich.
+ABLENKWOERTER = ("electra", "elektro", "hey", "hei", "alexa", "jarvis")
+GRAMMATIK = json.dumps(
+    ["weiter", "zurück", *ABLENKWOERTER, "[unk]"], ensure_ascii=False
+)
 
 # Dasselbe Wort nicht zweimal in dieser Zeit (Nachhall, doppelt erkannt, Zuruf und Echo).
 ENTPRELL_S = 1.5

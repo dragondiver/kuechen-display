@@ -21,6 +21,7 @@ Der Schalter im Dienst heißt `AKTIVIERUNG=an|aus`. Er steht in `pi/dienst/kuech
 | `pi/werkzeuge/weckwort_probe.py rufe ORDNER` | nimmt einzelne Rufe auf, jeden nach einem Ton | Pi |
 | `pi/werkzeuge/weckwort_probe.py abend ORDNER` | nimmt den Raum ohne Ruf auf, in Stücken von 10 Minuten | Pi |
 | `werkzeuge/weckwort/zaehle.py ORDNER` | zählt Aufnahmen mit Hark, auf Wunsch auch mit Vosk und openWakeWord | Mac |
+| `werkzeuge/weckwort/ablenk.py ORDNER` | zählt, wie oft die Vosk-Grammatik für „Weiter“/„Zurück“ bei fremden Rufen blättern würde, mit `--synthetisch` (Mac-Stimme Anna) oder `--eigene ORDNER` (echte Rufe `weiter-*.wav`, `zurueck-*.wav`) als Gegenprobe | Mac |
 | `pi/werkzeuge/hark_pi.py` | zählt Aufnahmen mit Hark, misst Rechenzeit und Speicher | Pi |
 | `pi/werkzeuge/hark_live.sh` | lässt Hark live am Mikrofon hören | Pi |
 
