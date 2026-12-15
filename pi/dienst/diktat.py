@@ -14,14 +14,18 @@ Ohne Fremdpakete (urllib), wie hass.py.
 from __future__ import annotations
 
 import json
+import logging
 import math
 import re
 import secrets
 import struct
 import threading
+import time
 import urllib.error
 import urllib.request
 from array import array
+
+log = logging.getLogger("dienst")
 
 ADRESSE = "https://api.openai.com/v1/audio/transcriptions"
 MODELL = "gpt-transcribe"
@@ -193,6 +197,57 @@ def braucht_modell(text: str) -> bool:
     return len(woerter(text)) > KURZ_WOERTER
 
 
+# Füllwörter und Befehlsfloskeln für den Rückfall ohne Modell. Bewusst klein: keine Artikel
+# „der/die/das“ (Bandnamen wie „Die Ärzte“), kein „von“.
+FUELLWOERTER = frozenset(
+    {
+        "zeig",
+        "zeige",
+        "zeigen",
+        "such",
+        "suche",
+        "suchen",
+        "finde",
+        "finden",
+        "spiel",
+        "spiele",
+        "spielen",
+        "rezept",
+        "rezepte",
+        "bitte",
+        "mit",
+        "für",
+        "ein",
+        "eine",
+        "einen",
+        "einem",
+        "etwas",
+        "was",
+        "ich",
+        "möchte",
+        "will",
+        "gerne",
+        "gern",
+        "mal",
+        "mir",
+        "mich",
+        "nach",
+        "kannst",
+        "kann",
+        "du",
+    }
+)
+
+
+def rueckfall(text: str) -> str:
+    """Ohne Modell: Füllwörter und Befehlsfloskeln streichen. Bleibt nichts übrig, bleibt der
+    ursprüngliche Satz. Gilt nur, wenn das Modell ausfällt; sonst urteilt das Modell."""
+    uebrig = [
+        w for w in re.findall(r"\w[\w\-']*", text) if w.lower() not in FUELLWOERTER
+    ]
+    return " ".join(uebrig) if uebrig else text
+
+
 def suchbegriff_pruefen(gesagt: str, begriff: str) -> str:
     """Code rechnet: Das Ergebnis des Modells gilt nur, wenn es kurz, nicht leer und mit dem
     Gesagten verwandt ist (mindestens ein gemeinsames Wort). Sonst bleibt das Gesagte stehen."""
@@ -216,10 +271,17 @@ def antwort_text(antwort: dict) -> str:
     return "".join(teile)
 
 
+def _modell_dauer(beginn: float, ausgang: str) -> None:
+    """Eine Zeile je Modellaufruf, zum Auswerten per grep: „Suchbegriff-Modell 1,8 s ok“."""
+    dauer = f"{time.monotonic() - beginn:.1f}".replace(".", ",")
+    log.info("Suchbegriff-Modell %s s %s", dauer, ausgang)
+
+
 def suchbegriff(
     text: str, schluessel: str, modell: str = TEXT_MODELL, timeout: float = 2.5
 ) -> str:
-    """Suchbegriff aus dem Gesagten; bei kurzem Text, Fehler oder Unsinn das Gesagte selbst."""
+    """Suchbegriff aus dem Gesagten; bei kurzem Text oder Unsinn das Gesagte selbst,
+    bei Zeitablauf oder Fehler des Modells der Rückfall ohne Modell (rueckfall)."""
     if not braucht_modell(text):
         return text
     rumpf = json.dumps(
@@ -241,15 +303,23 @@ def suchbegriff(
             "Content-Type": "application/json",
         },
     )
+    beginn = time.monotonic()
     try:
         with urllib.request.urlopen(anfrage, timeout=timeout) as antwort:
             begriff = antwort_text(json.load(antwort))
     except urllib.error.HTTPError as fehler:
         text_fehler = fehler.read().decode(errors="replace")[:300]
         text_fehler = re.sub(r"sk-[A-Za-z0-9_*\-…]+", "sk-…", text_fehler)
-        raise DiktatFehler(f"OpenAI-Text {fehler.code}: {text_fehler}") from None
+        _modell_dauer(beginn, f"Fehler: OpenAI-Text {fehler.code}: {text_fehler}")
+        return rueckfall(text)
     except (ValueError, urllib.error.URLError, TimeoutError, OSError) as fehler:
-        raise DiktatFehler(f"OpenAI-Text: {fehler}") from None
+        grund = fehler.reason if isinstance(fehler, urllib.error.URLError) else fehler
+        if isinstance(grund, TimeoutError):
+            _modell_dauer(beginn, "Zeitablauf")
+        else:
+            _modell_dauer(beginn, f"Fehler: OpenAI-Text: {fehler}")
+        return rueckfall(text)
+    _modell_dauer(beginn, "ok")
     return suchbegriff_pruefen(text, begriff)
 
 

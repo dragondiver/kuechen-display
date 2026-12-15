@@ -1,6 +1,11 @@
+import json
+import re
 import struct
+import urllib.error
 from array import array
 
+import diktat
+import pytest
 from diktat import (
     MAX_S,
     OHNE_SPRACHE_S,
@@ -10,6 +15,7 @@ from diktat import (
     braucht_modell,
     formular,
     pegel_db,
+    rueckfall,
     suchbegriff,
     suchbegriff_pruefen,
     wav,
@@ -207,3 +213,95 @@ def test_antwort_text_liest_die_nachricht():
 def test_antwort_ohne_nachricht_ist_leer():
     assert antwort_text({"output": []}) == ""
     assert antwort_text({}) == ""
+
+
+# Rückfall ohne Modell: Füllwörter streichen, Zeitablauf und Fehler im Journal
+
+
+@pytest.mark.parametrize(
+    "gesagt, erwartet",
+    [
+        ("zeig mir Rezepte mit Hähnchen", "Hähnchen"),
+        ("Zeig mir Rezepte mit Hähnchen.", "Hähnchen"),
+        ("ICH MÖCHTE GERNE EIN REZEPT FÜR LASAGNE", "LASAGNE"),
+        ("such bitte etwas mit Kürbis und Ingwer", "Kürbis und Ingwer"),
+        ("finde mal Rezepte für Spaghetti-Soße!", "Spaghetti-Soße"),
+        ("suche eine Suppe, was mit Linsen", "Suppe Linsen"),
+        ("zeig mir bitte", "zeig mir bitte"),
+        ("", ""),
+        ("   ", "   "),
+    ],
+)
+def test_rueckfall_streicht_fuellwoerter(gesagt, erwartet):
+    assert rueckfall(gesagt) == erwartet
+
+
+def test_rueckfall_laesst_bandnamen_mit_artikel_stehen():
+    assert rueckfall("spiel mir was von Die Ärzte") == "von Die Ärzte"
+
+
+def _urlopen_wirft(fehler):
+    def f(*a, **k):
+        raise fehler
+
+    return f
+
+
+def test_zeitablauf_greift_auf_rueckfall_zurueck_und_loggt_dauer(monkeypatch, caplog):
+    monkeypatch.setattr(
+        diktat.urllib.request, "urlopen", _urlopen_wirft(TimeoutError("timed out"))
+    )
+    with caplog.at_level("INFO", logger="dienst"):
+        assert suchbegriff("zeig mir Rezepte mit Hähnchen", "k") == "Hähnchen"
+    zeilen = [r.getMessage() for r in caplog.records]
+    assert any(
+        re.fullmatch(r"Suchbegriff-Modell \d+,\d s Zeitablauf", z) for z in zeilen
+    ), zeilen
+
+
+def test_zeitablauf_als_urlerror_zaehlt_auch(monkeypatch, caplog):
+    fehler = urllib.error.URLError(TimeoutError("timed out"))
+    monkeypatch.setattr(diktat.urllib.request, "urlopen", _urlopen_wirft(fehler))
+    with caplog.at_level("INFO", logger="dienst"):
+        assert suchbegriff("such mir Rezepte mit Kürbis", "k") == "Kürbis"
+    assert any("s Zeitablauf" in r.getMessage() for r in caplog.records)
+
+
+def test_netzfehler_greift_auf_rueckfall_zurueck(monkeypatch, caplog):
+    fehler = urllib.error.URLError("Name or service not known")
+    monkeypatch.setattr(diktat.urllib.request, "urlopen", _urlopen_wirft(fehler))
+    with caplog.at_level("INFO", logger="dienst"):
+        assert suchbegriff("zeig mir Rezepte mit Hähnchen", "k") == "Hähnchen"
+    assert any(
+        re.fullmatch(r"Suchbegriff-Modell \d+,\d s Fehler: .*", r.getMessage())
+        for r in caplog.records
+    )
+
+
+def test_erfolg_loggt_dauer_und_nimmt_das_modell(monkeypatch, caplog):
+    class Antwort:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def read(self, *a):
+            return json.dumps(
+                {
+                    "output": [
+                        {
+                            "type": "message",
+                            "content": [{"type": "output_text", "text": "Hähnchen"}],
+                        }
+                    ]
+                }
+            ).encode()
+
+    monkeypatch.setattr(diktat.urllib.request, "urlopen", lambda *a, **k: Antwort())
+    with caplog.at_level("INFO", logger="dienst"):
+        assert suchbegriff("zeig mir Rezepte mit Hähnchen", "k") == "Hähnchen"
+    assert any(
+        re.fullmatch(r"Suchbegriff-Modell \d+,\d s ok", r.getMessage())
+        for r in caplog.records
+    )
