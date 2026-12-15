@@ -83,12 +83,27 @@ def test_vorhersage_ohne_eintrag_ist_leer():
     assert ha.vorhersage("weather.kueche") == []
 
 
-def test_wetter_karte_schickt_die_warnung_mit():
-    from datetime import datetime, timedelta
+@pytest.mark.parametrize(
+    ("jetzt", "ende", "erwartet"),
+    [
+        # tagsüber: Ende am selben Tag
+        ((2026, 12, 15, 14, 10), (2026, 12, 15, 16, 0), "Sturmböen bis 16 Uhr"),
+        # kurz vor Mitternacht: Ende nach Mitternacht, also am nächsten Tag
+        ((2026, 12, 15, 22, 30), (2026, 12, 16, 0, 0), "Sturmböen bis morgen 0 Uhr"),
+    ],
+)
+def test_wetter_karte_schickt_die_warnung_mit(monkeypatch, jetzt, ende, erwartet):
+    from types import SimpleNamespace
     from zoneinfo import ZoneInfo
 
-    ende = (datetime.now(ZoneInfo("Europe/Berlin")) + timedelta(hours=2)).replace(
-        minute=0, second=0, microsecond=0
+    import hass
+
+    berlin = ZoneInfo("Europe/Berlin")
+    # Feste Uhr, sonst hängt das Ergebnis von der Uhrzeit des Testlaufs ab (#162).
+    monkeypatch.setattr(
+        hass,
+        "time",
+        SimpleNamespace(time=lambda: datetime(*jetzt, tzinfo=berlin).timestamp()),
     )
     antworten = {
         **ANTWORTEN,
@@ -98,18 +113,14 @@ def test_wetter_karte_schickt_die_warnung_mit():
                 "warning_count": 1,
                 "warning_1_name": "Sturmböen",
                 "warning_1_level": 2,
-                "warning_1_end": ende.isoformat(),
+                "warning_1_end": datetime(*ende, tzinfo=berlin).isoformat(),
                 "warning_1_color": "#ff9900",
             },
         },
     }
     ha = FakeHA(antworten)
     karte = wetter_karte(ha, "weather.kueche", "sensor.aussen", "K", "sensor.warnung")
-    assert karte["warnung"] == {
-        "text": f"Sturmböen bis {ende.hour} Uhr",
-        "farbe": "#ff9900",
-        "mehr": 0,
-    }
+    assert karte["warnung"] == {"text": erwartet, "farbe": "#ff9900", "mehr": 0}
 
 
 def test_wetter_karte_ohne_warnsensor_oder_unbekanntem_sensor_keine_warnung():
