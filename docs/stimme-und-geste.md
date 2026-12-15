@@ -55,8 +55,12 @@ Tipp aufs Mikrofon und leuchtet orange, solange Elektra dran ist.
 Auf der Kiosk-Seite (Heute, Morgen, Apps) führt `pi/kiosk/index.html` die zwei Befehle selbst aus,
 in einer Rezeptseite die Rückweg-Leiste. Beide prüfen ID (`[A-Za-z0-9_-]`, höchstens 64 Zeichen) und
 Begriff (getrimmt, höchstens 80 Zeichen) noch einmal und quittieren Fehler mit einem Satz. Findet die
-Leiste nach der Navigation kein Suchfeld (10 s), steht nur eine Warnung in der Konsole; Elektra hat
-da schon „Erledigt“ gehört.
+Leiste nach der Navigation 6 Sekunden lang kein Suchfeld, hängt die Meldung davon ab, woher der
+Befehl kam. Kommt er aus der Leiste, steht die Befehls-ID im Hash. Die Leiste quittiert
+dann den Fehler „Das Suchfeld ist auf der Seite nicht da.“, und Elektra hört ihn. Kommt er von der
+Kiosk-Seite (`pi/kiosk/index.html`), hat die Seite schon vor der Navigation „Erledigt“ quittiert, und
+Elektra hat es gehört. Der Hash hat dann keine ID. Die Leiste schreibt nur eine Warnung in die
+Konsole.
 
 Eine neue App braucht drei Stellen: den Namen in `APPS` (`pi/dienst/dienst.py`), `data-app` an ihrer
 Kachel (`pi/kiosk/index.html`) und den Eintrag in `APPS` von `pi/kiosk-rueckweg/rueckweg.js`.
