@@ -12,6 +12,7 @@ ZIEL=${ZIEL:-kuechen-display.local}
 PFAD=${PFAD:-kuechen-display}
 NUR_ZEIGEN=${NUR_ZEIGEN:-}
 KIOSK_ZUSATZ=${KIOSK_ZUSATZ:-}
+TEST_PYTHON=${TEST_PYTHON:-3.13}  # wie python-version in .github/workflows/test.yml
 
 cd "$(dirname "$0")/.."
 
@@ -23,8 +24,19 @@ if git rev-parse -q --verify origin/main >/dev/null && [ "$(git rev-parse HEAD)"
   echo "  Achtung: der Checkout ist nicht origin/main (zuletzt geholter Stand)."
 fi
 
-echo "→ Tests"
-python3 -m pytest -q pi | tail -1
+echo "→ Tests (wie die CI: Python $TEST_PYTHON, Pakete aus pi/requirements-test.txt)"
+# Nicht das python3 vom PATH: das ist auf dem Mac oft ein Homebrew-Python mit kaputten Plugins
+# (pytest bricht mit lauter errors ab, #158). uv baut die Umgebung aus denselben Paketen wie die CI.
+UV=$(command -v uv || true)
+[ -z "$UV" ] && [ -x "$HOME/.local/bin/uv" ] && UV=$HOME/.local/bin/uv
+if [ -z "$UV" ]; then
+  echo "Fehler: uv fehlt, ohne uv gibt es keine Tests vor dem Deploy." >&2
+  echo "  Installieren: brew install uv  (oder https://docs.astral.sh/uv/)" >&2
+  exit 1
+fi
+"$UV" run --quiet --no-project --python "$TEST_PYTHON" --with-requirements pi/requirements-test.txt \
+  python -m pytest -q pi werkzeuge/weckwort | tail -1
+# pipefail: ein roter Test beendet das Skript hier, bevor etwas auf den Pi geht.
 
 # Nach Inhalt vergleichen (--checksum), nicht nach Zeitstempel: ein frischer Checkout hat
 # lauter neue Zeitstempel, und die Liste soll nur echte Änderungen zeigen.

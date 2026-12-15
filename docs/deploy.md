@@ -8,7 +8,8 @@ lädt den Kiosk. Es ersetzt die einzelnen rsync-Zeilen, die vorher in den Anleit
 - Der Pi ist einmal eingerichtet: Geheimnisse aus 1Password (`docs/datenweg.md`, „Einrichten“)
   und Gerätewerte der Bridge (`docs/stimme-und-geste.md`, Schritt 2).
 - ssh auf `kuechen-display.local` geht mit Schlüssel, `sudo` dort ohne Passwort.
-- Auf dem Mac ist `pytest` installiert (`pip install -r pi/requirements-test.txt`).
+- Auf dem Mac ist `uv` installiert (`brew install uv`). `push.sh` testet damit wie die CI (Python 3.13, Pakete aus
+  `pi/requirements-test.txt`, `pytest pi werkzeuge/weckwort`) in einer temporären Umgebung, unabhängig vom `python3` im PATH.
 
 ## Erst ansehen, was sich ändern würde
 
