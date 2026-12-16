@@ -1,9 +1,11 @@
 # Kiosk und Gesten auf dem Pi
 
-Stand 8.11.2026, zu #15 (Ruhebildschirm) und #2 (Gesten). Auf dem Display läuft der
-Ruhebildschirm aus Entwurf C4 im Chromium-Kiosk. Unten rechts sitzt die Figur (F2), ein Tipp darauf
-startet ein Gespräch mit Elektra (`docs/stimme-und-geste.md`). Eine Handgeste vor der Kamera
-blättert die Seiten um. Uhr, Datum und Wetter sind echt (`docs/datenweg.md`), die Termine sind noch Platzhalter.
+Stand 17.12.2026, zu #15 (Ruhebildschirm), #2 (Gesten), #49 (Timer) und #10 (Apps). Auf dem Display läuft der
+Ruhebildschirm aus Entwurf C4 im Chromium-Kiosk. Es gibt drei Seiten: Apps, Heute und Morgen/Woche. Uhr, Datum,
+Wetter und Termine sind echt und kommen aus Home Assistant (`docs/datenweg.md`). Unten rechts sitzt die Figur (F2).
+Ein Tipp darauf startet ein Gespräch mit Elektra (`docs/stimme-und-geste.md`). Läuft ein Timer, steht auf „Heute“
+unter dem Wetter eine Karte dafür (Abschnitt „Timer“). Die Kamera läuft dauerhaft und startet mit dem Pi. Eine
+Handgeste blättert die Seiten um, und die flache Hand beendet Elektras Antwort oder einen läutenden Timer.
 
 ## Was läuft
 
@@ -13,6 +15,8 @@ blättert die Seiten um. Uhr, Datum und Wetter sind echt (`docs/datenweg.md`), d
 | Wetterbild (W5, flach) | `docs/entwuerfe/wetter/flach/*.png` | `~/kuechen-display/kiosk/wetter/` |
 | Figur (F2) | `docs/entwuerfe/figur/*-klein.png` | `~/kuechen-display/kiosk/figur/` |
 | Küchen-Dienst: Seite und Ereignisse | `pi/dienst/dienst.py` | Dienst `kuechen-dienst` |
+| Wetter und Termine aus Home Assistant (#58) | `pi/dienst/hass.py`, `pi/dienst/daten.py` | im Dienst `kuechen-dienst` |
+| Timer: Stand und Alarm (#49) | `pi/dienst/timer.py`, Karte in `pi/kiosk/index.html` | im Dienst `kuechen-dienst` |
 | Kameradienst | `pi/gesten/gesten.py`, `geste.py` | Dienst `kuechen-gesten`, läuft dauerhaft (seit 16.12.2026) |
 | Rückweg-Leiste auf App-Seiten mit Mikro-Knopf (#10, #70) | `pi/kiosk-rueckweg/` | `~/kuechen-display/kiosk-rueckweg/`, siehe `docs/spotify.md` |
 | Lautstärke: Schieber in der Rückweg-Leiste, Umrechnung im Dienst (#99) | `pi/kiosk-rueckweg/rueckweg.js`, `pi/dienst/lautstaerke.py` | siehe „Lautstärke“ unten |
