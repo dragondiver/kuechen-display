@@ -356,13 +356,24 @@ def timer_ruhe_senden(ids: list[int]) -> None:
         timer_anzeigen()
 
 
+def timer_takt(jetzt: float) -> None:
+    """Ein Takt: läutet, was abgelaufen ist. Beginnt ein Alarm, wird ein dunkles Display geweckt (#172):
+    derselbe Weckzähler wie beim Weckwort, den der Schlafwächter über GET /wach liest. Wach gehalten wird
+    es dann über den Grund `timer` (wach.gruende), solange der Ton läutet."""
+    begonnen = timer_stand.takt(jetzt)
+    for tid in begonnen:
+        log.info("Timer %d läutet", tid)
+    if begonnen:
+        with weckwort_sperre:
+            weckwort.wecken()
+    timer_anzeigen()
+
+
 def timer_schleife() -> None:
     """Läutet, was abgelaufen ist, und beendet den Ton nach zwei Minuten. Läuft ohne Bridge weiter."""
     while True:
         try:
-            for tid in timer_stand.takt(time.monotonic()):
-                log.info("Timer %d läutet", tid)
-            timer_anzeigen()
+            timer_takt(time.monotonic())
         except Exception:
             log.exception("Timer-Takt")
         time.sleep(TIMER_TAKT_S)
@@ -511,7 +522,7 @@ class Handler(StatischOhneCache):
                 log.warning("/wach: dunkel=%r ist weder 0 noch 1", dunkel[:20])
             start, zaehler = weckwort.start, weckwort.wecken_zaehler
         with wach_sperre:
-            gruende = wach.gruende(leitung.zustand, jetzt)
+            gruende = wach.gruende(leitung.zustand, jetzt, timer_stand.ton_an())
         roh = json.dumps(
             {
                 "haelt": bool(gruende),

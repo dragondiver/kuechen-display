@@ -125,3 +125,18 @@ def test_weckwort_haelt_laenger_als_der_fragetakt_des_waechters():
 
 def test_ohne_weckwort_kein_grund():
     assert Wach().gruende("aus", 10.0) == []
+
+
+# --- läutender Timer (#172) -------------------------------------------------------------
+def test_laeutender_timer_haelt_wach():
+    w = Wach()
+    assert w.gruende("aus", 1.0, timer_laeutet=True) == ["timer"]
+    assert w.gruende("sprechen", 1.0, timer_laeutet=True) == [
+        "elektra (sprechen)",
+        "timer",
+    ]
+
+
+def test_ohne_laeutenden_timer_kein_grund():
+    assert Wach().gruende("aus", 1.0) == []
+    assert Wach().gruende("aus", 1.0, timer_laeutet=False) == []

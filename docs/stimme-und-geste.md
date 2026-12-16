@@ -108,6 +108,7 @@ Was der Dienst daraus macht (`pi/dienst/timer.py`, `dienst.py`):
 - Er rechnet `rest_s` auf die eigene monotone Uhr um und läutet zum Ende selbst, auch ohne Verbindung zur Bridge.
 - Zur Seite geht das Ereignis `timer` nur, wenn sich anzeigt, was zu sehen ist: ganze Minuten („noch 12 min“), in der letzten Minute Sekunden („noch 45 s“), im Ablauf „fertig“. Dazu kommen `timer` in `/lage` (für die Koch-Ansicht) und der Stand beim Verbinden von `/ereignisse`.
 - Der Ton `pi/ton/wecker.wav` (Erzeugung: `pi/ton/wecker_erzeugen.py`) läuft im Kreis in demselben `pw-cat`-Strom wie Elektras Stimme, leiser (Faktor 0,35), wenn sie spricht. Nach 120 s endet der Ton, die Karte bleibt auf „fertig“, bis jemand tippt.
+- Display: Fängt ein Alarm an zu läuten, zählt der Dienst den Weckzähler hoch (derselbe wie beim Weckwort); der Schlafwächter schaltet ein dunkles Display daraufhin ein. Solange der Ton läutet, steht in `GET /wach` der Grund `timer` und das Display geht nicht aus. Endet der Alarm (Tipp, Hand, „Timer aus“ oder nach zwei Minuten), gilt wieder die normale Ruhezeit. Die Karte nach den zwei Minuten hält nicht wach. Seit #172, am Gerät noch nicht geprüft.
 - Beenden: Tipp auf die Karte (`POST /timer/ruhe`), flache Hand (die Geste beendet zuerst einen laufenden Alarm und geht dann wie bisher an Elektra), „Timer aus“.
 - „Timer aus“ ohne Weckwort: Solange der Alarmton läutet, bekommt ein zweiter Vosk-Erkenner (`TimerAus` in `weckwort.py`, gleiches Modell, eigene Grammatik `TIMER_AUS_GRAMMATIK`) den Ton von Kanal 0. Es zählt nur „timer aus“ oder „aus“ für sich allein (auch doppelt); „aus“ mit anderen Wörtern, „timer“ allein und die Blätterwörter lösen nichts aus und blättern hier nie. Er hört nicht, wenn kein Ton läutet (auch nicht nach den zwei Minuten, die Karte bleibt dann bis zum Tipp), und nicht, wenn Elektra, ein Diktat oder die Wiedergabe dran sind plus 1,5 s Nachlauf; im Gespräch gilt Elektras `timer_loeschen`. Derselbe Weg wie der Tipp (`quittieren`, dann `timer_ruhe` an die Bridge). Er hängt am Schalter `WECKWORT` und am Modell: ohne Vosk gibt es kein gesprochenes „Timer aus“, Tipp und Hand gehen weiter. Dasselbe Wort nicht zweimal in 1,5 s. Hat die Hand den Alarm beendet, während der Ton nicht mehr läuft, gehört sie wieder Elektra, die Karte bleibt.
 - Beendet jemand den Alarm ohne Verbindung, merkt sich der Dienst das und schickt `timer_ruhe` nach dem nächsten `hallo`. Bis dahin bleibt der Timer verborgen.
@@ -545,10 +546,11 @@ Die Erweiterung holt ihn über `/lage` und schickt `ArrowRight` oder `ArrowLeft`
 Weg wie beim Weckwort. Bei dunklem Display geschieht nichts. Die Stopp-Geste geht dagegen immer weiter.
 Am Display noch nicht geprüft.
 
-Die Kamera ist nicht pausiert, während das Display schläft. Der Dienst kennt den Zustand (`/wach?dunkel=`),
-aber `pi/dienst/wach.py` kennt den Alarm eines Timers nicht als Grund, das Display wachzuhalten oder zu
-wecken. Pausierte die Kamera im Schlaf, ginge „flache Hand beendet den Alarm“ bei dunklem Display nicht mehr.
-Pausieren lohnt erst, wenn ein läutender Timer das Display weckt (offen).
+Die Kamera ist nicht pausiert, während das Display schläft. Der Dienst kennt den Zustand (`/wach?dunkel=`).
+Seit #172 weckt ein läutender Timer das Display und hält es wach (siehe „Timer“), die flache Hand
+erreicht also auch nach dem Wecken die Kamera. Pausieren ließe sich die Kamera im Schlaf damit erst,
+wenn der Alarm sie wieder anschaltet, bevor jemand die Hand hebt. Das ist nicht gebaut und hier nur
+als Möglichkeit festgehalten.
 
 ### Einstellen
 
