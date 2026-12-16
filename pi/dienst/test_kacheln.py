@@ -89,3 +89,37 @@ def test_rueckweg_kennt_dieselben_adressen():
 def test_rueckweg_leiste_auch_auf_dem_haus_dashboard():
     treffer = MANIFEST["content_scripts"][0]["matches"]
     assert treffer == ["https://*/*", "http://raspi-agent.local:8123/*"]
+
+
+# --- Timer von Hand stellen (#174) ---------------------------------------------------------------------------
+
+
+def timer_knoepfe():
+    return re.findall(
+        r'<div class="t-knopf" role="button" data-minuten="(\d+)"><b>(\d+)</b><span>min</span></div>',
+        HTML,
+    )
+
+
+def test_timer_ansicht_hat_sechs_feste_knoepfe():
+    assert timer_knoepfe() == [(m, m) for m in ("1", "3", "5", "10", "15", "30")]
+
+
+def test_knopf_ist_mindestens_64_px_hoch():
+    hoehe = re.search(r"\.t-knopf \{ height: (\d+)px", HTML)
+    assert hoehe and int(hoehe.group(1)) >= 64
+
+
+def test_tipp_schickt_post_timer_mit_minuten_mal_60_ohne_namen():
+    # Der Tipp liest data-minuten und schickt nur "sekunden": kein Name, also wie der Sprachbefehl ohne Namen.
+    assert "const sekunden = Number(k.dataset.minuten) * 60;" in HTML
+    assert "melde('/timer', { sekunden: sekunden })" in HTML
+    assert "melde('/timer', { sekunden: sekunden, name" not in HTML
+    assert [int(m) * 60 for m, _ in timer_knoepfe()] == [60, 180, 300, 600, 900, 1800]
+
+
+def test_fehlersatz_des_dienstes_steht_unter_den_knoepfen():
+    assert 'id="t-fehler"' in HTML
+    assert "timerFehler(j.fehler" in HTML
+    # die Liste mit Löschen bleibt
+    assert "melde('/timer/loeschen', { id: t.id })" in HTML
