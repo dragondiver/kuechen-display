@@ -119,8 +119,8 @@ geht der Text ohne Modell durch, das ist dann schon ein Name. Die Anfrage läuft
 bei Messungen vom Pi bis 4,3 s brauchte, Priority höchstens 1,1 s. Sie kostet ungefähr 0,005 Cent.
 
 Trägt der Knopf der Seite zusätzlich `data-kd-diktat-satz="ganz"` (Rezeptauswahl, mise-en-place#337), schickt
-die Erweiterung `satz: "ganz"` mit `/diktat/ergebnis` und der Dienst ruft das Modell nicht auf: Der erkannte Satz
-kommt so ins Feld, wie er gesprochen wurde (#164). Ohne das Attribut bleibt es bei der Kürzung.
+die Erweiterung `satz: "ganz"` mit `/diktat/ergebnis`. Der Dienst ruft dann das Modell nicht auf. Die Erweiterung
+setzt den Satz so ins Feld, wie ihn jemand gesprochen hat (#164). Ohne das Attribut bleibt es bei der Kürzung.
 
 Die Pause misst der Pegel: Der Boden ist das 10. Perzentil der Rahmen vor dem Sprechen. Sprache
 heißt drei Rahmen (180 ms) mindestens 15 dB über dem Boden, Ruhe heißt unter Boden + 8 dB. Die
