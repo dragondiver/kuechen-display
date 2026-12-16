@@ -223,11 +223,13 @@ def test_flache_hand_ohne_alarm_bleibt_beim_alten(server, frisch):
     assert frisch == []  # kein Gespräch, kein Timer: nichts zu tun
 
 
-def test_flache_hand_nach_dem_ton_laesst_die_karte_stehen(server, frisch):
-    t0 = time.monotonic()
+@pytest.mark.parametrize("t0", [0.0, 200.3, 250.9, 1000.7, 123456.789])
+def test_flache_hand_nach_dem_ton_laesst_die_karte_stehen(server, frisch, t0):
     dienst.timer_stand.von_bridge([eintrag(rest=1)], t0)
     dienst.timer_stand.takt(t0 + 1)
-    dienst.timer_stand.takt(t0 + 1 + ALARM_S)
+    # Eine Sekunde Luft: Bei t0 kurz vor einer Zweierpotenz (frisch gestartete Maschine) ist
+    # (t0+121)-(t0+1) wegen der Rundung knapp unter 120, der Ton wäre noch nicht vorbei.
+    dienst.timer_stand.takt(t0 + 1 + ALARM_S + 1)
     anfrage(server, "POST", "/geste", {"art": "stopp"})
     assert frisch == []
     assert dienst.timer_stand.anzeige(t0)[0]["klingelt"] is True
@@ -331,11 +333,13 @@ def test_ohne_laeutenden_ton_tut_timer_aus_nichts(aus, frisch):
     assert len(dienst.timer_stand.anzeige(time.monotonic())) == 1
 
 
-def test_nach_dem_ton_bleibt_die_karte_und_timer_aus_wirkt_nicht(aus, frisch):
-    t0 = time.monotonic()
+@pytest.mark.parametrize("t0", [0.0, 200.3, 250.9, 1000.7, 123456.789])
+def test_nach_dem_ton_bleibt_die_karte_und_timer_aus_wirkt_nicht(aus, frisch, t0):
     dienst.timer_stand.von_bridge([eintrag(rest=1)], t0)
     dienst.timer_stand.takt(t0 + 1)
-    dienst.timer_stand.takt(t0 + 1 + ALARM_S)
+    # Eine Sekunde Luft: Bei t0 kurz vor einer Zweierpotenz (frisch gestartete Maschine) ist
+    # (t0+121)-(t0+1) wegen der Rundung knapp unter 120, der Ton wäre noch nicht vorbei.
+    dienst.timer_stand.takt(t0 + 1 + ALARM_S + 1)
     dienst.timer_aus_text("timer aus")
     assert frisch == []
 
