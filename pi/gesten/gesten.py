@@ -6,7 +6,7 @@ per POST an den Küchen-Dienst (pi/dienst, http://127.0.0.1:8080/geste). Der rei
 die Seite und, bei Stopp, an die Bridge weiter.
 
 Bilder verlassen das Gerät nicht und werden nicht gespeichert (Festlegung 19.10.2026).
-Die Kamera läuft nur, wenn dieser Dienst läuft; beim Tischtest nur zum Testen (8.11.2026).
+Die Kamera läuft, solange dieser Dienst läuft, und der startet mit dem Pi (Entscheidung 16.12.2026).
 Anleitung: docs/stimme-und-geste.md
 """
 
@@ -20,10 +20,20 @@ import threading
 import time
 import urllib.request
 
-from geste import Beobachtung, Gestenerkenner, flache_hand, gestenhand, handmitte
+from geste import (
+    Beobachtung,
+    Gestenerkenner,
+    flache_hand,
+    gestenhand,
+    handgroesse,
+    handgroesse_min,
+    handmitte,
+)
 
 DIENST = os.environ.get("DIENST_URL", "http://127.0.0.1:8080")
 PUNKTE_MITSENDEN = os.environ.get("GESTEN_PUNKTE") == "1"
+# Nur eine nahe Hand zählt (Handgröße in Bildhöhen, siehe geste.HANDGROESSE_MIN). 0 schaltet die Grenze aus.
+HAND_MIN = handgroesse_min(os.environ.get("GESTEN_HAND_MIN"))
 KOPFUEBER = int(os.environ.get("KAMERA_KOPFUEBER", "0"))
 MODELL = os.environ.get(
     "GESTEN_MODELL", os.path.expanduser("~/kuechen-display/gesture_recognizer.task")
@@ -114,7 +124,12 @@ def kamera_schleife() -> None:
                 verteile({}, "hand")
             continue
         statistik["mit_hand"] += 1
-        nr = gestenhand(erg.hand_landmarks)
+        nr = gestenhand(erg.hand_landmarks, HAND_MIN)
+        if nr is None:  # Hände da, aber alle zu weit weg (Maus, Tastatur, Gespräch)
+            gesten.keine_hand(t)
+            if n % 5 == 0:
+                verteile({}, "hand")
+            continue
         punkte = erg.hand_landmarks[nr]
         x, y = handmitte(punkte)
         kategorie = (
@@ -138,6 +153,7 @@ def kamera_schleife() -> None:
                     "y": round(y, 2),
                     "form": kategorie.category_name if kategorie else "",
                     "sicher": round(kategorie.score, 2) if kategorie else 0,
+                    "groesse": round(handgroesse(punkte), 2),
                     # Nur zum Messen (GESTEN_PUNKTE=1): alle 21 Handpunkte.
                     **(
                         {"punkte": [[round(p.x, 3), round(p.y, 3)] for p in punkte]}

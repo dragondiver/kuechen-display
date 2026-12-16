@@ -13,7 +13,7 @@ blättert die Seiten um. Uhr, Datum und Wetter sind echt (`docs/datenweg.md`), d
 | Wetterbild (W5, flach) | `docs/entwuerfe/wetter/flach/*.png` | `~/kuechen-display/kiosk/wetter/` |
 | Figur (F2) | `docs/entwuerfe/figur/*-klein.png` | `~/kuechen-display/kiosk/figur/` |
 | Küchen-Dienst: Seite und Ereignisse | `pi/dienst/dienst.py` | Dienst `kuechen-dienst` |
-| Kameradienst | `pi/gesten/gesten.py`, `geste.py` | Dienst `kuechen-gesten`, nur beim Testen an |
+| Kameradienst | `pi/gesten/gesten.py`, `geste.py` | Dienst `kuechen-gesten`, läuft dauerhaft (seit 16.12.2026) |
 | Rückweg-Leiste auf App-Seiten mit Mikro-Knopf (#10, #70) | `pi/kiosk-rueckweg/` | `~/kuechen-display/kiosk-rueckweg/`, siehe `docs/spotify.md` |
 | Lautstärke: Schieber in der Rückweg-Leiste, Umrechnung im Dienst (#99) | `pi/kiosk-rueckweg/rueckweg.js`, `pi/dienst/lautstaerke.py` | siehe „Lautstärke“ unten |
 | Lautstärke: Schieber auf den Hauptseiten neben dem Mikrofon (#103) | `pi/kiosk/index.html`, `pi/kiosk/regeln.js` | siehe „Lautstärke“ unten |
@@ -38,15 +38,23 @@ Festlegung in #2:
 | nach rechts | Seite links (Heute → Apps) |
 | flache Hand, Finger nach oben, ca. 0,6 s ruhig | Stopp: Elektra hört auf zu sprechen; läutet ein Timer, beendet sie zuerst den Alarm (#49) |
 
+Bei offenem Rezept blättert das Wischen die Schritte statt der Seiten (`docs/stimme-und-geste.md`,
+„Gesten blättern das Rezept“).
+
 So entscheidet der Code (Schwellen oben in `pi/gesten/geste.py`, Tests in `test_geste.py`):
 
 - **Welche Hand:** Die Kamera sucht bis zu zwei Hände und nimmt die höher gehaltene. Mit nur einer
   gesuchten Hand blieb sie an der Hand hängen, die auf dem Tisch lag.
+- **Nur nahe Hände:** Eine Hand mit Handgröße unter 0,15 (mittlerer Abstand Handgelenk zu Fingeransätzen,
+  in Bildhöhen) zählt nicht, auch wenn sie höher hängt als die nahe. Einstellbar mit `GESTEN_HAND_MIN`.
 - **Wischen:** 0,28 Bildbreiten quer in höchstens 0,25 s, also gut 1,1 Bildbreiten/s. Das Ausholen
   vor dem Wischen ist langsamer und zählt nicht. Nach jeder Geste 1,2 s Pause.
 - **Flache Hand:** eigene Regel aus den 21 Handpunkten, nicht MediaPipes „Open_Palm“. Jede der vier
   Fingerspitzen ist mindestens 1,45-mal so weit vom Handgelenk entfernt wie ihr Fingeransatz, und
   der Mittelfinger zeigt nach oben (Richtungswert ab 0,7).
+- **Stopp nach dem Wischen:** Bis 2,0 s nach einem Wischen gibt es keinen Stopp, und das 0,6-s-Halten
+  beginnt erst danach. Eine Hand, die zwischen zwei Wischern kurz flach innehält, stoppt also nichts. Ein
+  gewollter Stopp direkt nach dem Wischen braucht dafür gut 2,6 s.
 - Die Kamera nimmt den Sensormodus 2304 × 1296 und damit den vollen Weitwinkel. Ohne Vorgabe wählt
   libcamera 1536 × 864, beim IMX708 ein Ausschnitt aus der Mitte.
 - Kabel nach unten ist der Normalfall. Mit `KAMERA_KOPFUEBER=1` dreht der Dienst das Bild um 180°.
@@ -273,9 +281,12 @@ Die Kamera lag unter dem Display und schaute leicht nach oben, später sitzt sie
 
 - Seit der Suche nach zwei Händen schafft die Kamera nur 15 bis 18 Bilder/s. Nahe, schnelle Wischer
   gehen dabei verloren (12 s nah wischen: 7 Bilder mit Hand, kein Wischer erkannt).
-- Hände an Maus oder Tastatur haben Wischer ausgelöst. Eine Grenze für die Handgröße (nur nahe
-  Hände zählen, etwa ab 0,16) ist gemessen, aber nicht eingebaut.
-- Hält die Hand zwischen zwei Wischern kurz flach und aufrecht inne, zählt das als Stopp.
+- Hände an Maus oder Tastatur haben Wischer ausgelöst. Seit 16.12.2026 zählt nur eine Hand mit
+  Handgröße ab 0,15. Die Grenze ist am Schreibtisch gemessen, in der Küche noch nicht geprüft.
+- Seit 16.12.2026 ist der Stopp nach einem Wischen für 2,0 s gesperrt (Hand hält zwischen zwei Wischern
+  flach inne). Mit Testfolgen belegt (`test_geste.py`), am Gerät noch nicht.
+- Die Kamera läuft dauerhaft und braucht etwa einen Kern (29.10.: 30 Bilder/s, im Mittel 31 ms). Last und
+  Fehlauslöser im Alltag sind noch nicht gemessen.
 - Alle Werte stammen vom Schreibtisch. In der Küche hängt die Kamera über dem Display und die
   Abstände sind andere.
 - Schrift: Die Seite bringt Hanken Grotesk mit (`pi/kiosk/schrift/`, eine Datei für alle Stärken,

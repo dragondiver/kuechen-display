@@ -19,6 +19,7 @@ Anleitung: docs/stimme-und-geste.md
 from __future__ import annotations
 
 import asyncio
+import itertools
 import json
 import logging
 import os
@@ -732,7 +733,10 @@ class Handler(StatischOhneCache):
         elif self.path == "/geste":
             # Vom Kameradienst: an die Seite (Blättern, Rückmeldung) und Stopp an die Bridge.
             log.info("Geste: %s", daten)
-            an_seite("geste", daten)
+            if daten.get("art") == "wischen" and geste_blaettert_rezept(daten):
+                pass  # Rezept offen: die Kiosk-Seite ist nicht vorn und bekommt das Wischen nicht
+            else:
+                an_seite("geste", daten)
             if daten.get("art") == "stopp":
                 # Läutet ein Timer, beendet die flache Hand zuerst den Alarm (#49); Elektra bekommt sie auch.
                 timer_ruhe_senden(timer_stand.quittieren(True))
@@ -820,6 +824,37 @@ def weckwort_text(text: str) -> None:
             "argumente": {"richtung": richtung},
         }
     )
+
+
+GESTE_RICHTUNG = {
+    "links": "vor",
+    "rechts": "zurueck",
+}  # wie auf dem Touchscreen: nach links wischen = weiter
+geste_zaehler = itertools.count(1)
+
+
+def geste_blaettert_rezept(daten: dict) -> bool:
+    """Wischen bei offenem Rezept (kuechen-display#2): ein Schritt vor oder zurück, auf demselben Weg wie das
+    Weckwort (Befehl rezeptschritt für die Rückweg-Erweiterung). True, wenn das Wischen damit erledigt ist;
+    False, wenn kein Rezept offen ist und die Kiosk-Seite blättert. Bei dunklem Display geschieht nichts."""
+    richtung = GESTE_RICHTUNG.get(daten.get("richtung"))
+    jetzt = time.monotonic()
+    with weckwort_sperre:
+        offen = weckwort.rezept.gilt(jetzt, weckwort.anzeige.seit(jetzt))
+        dunkel = weckwort.anzeige.stand(jetzt)
+    if not offen or richtung is None:
+        return False
+    if dunkel:
+        log.info("Wischen bei dunklem Display, nicht geblättert")
+        return True
+    befehl_ablegen(
+        {
+            "id": f"lokal-geste-{next(geste_zaehler)}",
+            "name": "rezeptschritt",
+            "argumente": {"richtung": richtung},
+        }
+    )
+    return True
 
 
 def timer_aus_hoert() -> bool:

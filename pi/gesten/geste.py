@@ -23,14 +23,47 @@ WISCH_STEIGUNG = 0.6  # |dy| / |dx| höchstens
 STOPP_HALTEN_S = 0.6
 STOPP_RUHE = 0.06  # höchstens so viel Bewegung während des Haltens
 STOPP_SICHER = 0.5  # Tischtest 8.11.2026: echte flache Hand 0,50–0,64
+# Nach einem Wischen zählt die Hand erst nach dieser Zeit wieder für einen Stopp, und das Halten
+# beginnt dann von vorn. Wer zwischen zwei Wischern die Hand kurz flach und ruhig hält, will
+# nicht stoppen (offener Punkt aus kuechen-display#2). Ein gewollter Stopp wartet so 2,0 + 0,6 s.
+STOPP_NACH_WISCHEN_S = 2.0
 # Bei schnellen Bewegungen verliert die Erkennung die Hand für einzelne Bilder; so lange überbrücken.
 LUECKE_S = 0.3
 # Nach jeder Geste eine Pause, damit das Zurückführen der Hand nicht gleich wieder blättert.
 PAUSE_S = 1.2
 
 
+SEITENVERHAELTNIS = 16 / 9  # Bild 640x360, x und y sind getrennt normiert
+
 # Handmitte: Handgelenk und die Grundgelenke der Finger (MediaPipe-Nummern).
 MITTE = (0, 5, 9, 13, 17)
+
+
+# Nur eine nahe Hand zählt (Wunsch Florian, 8.11.2026; kuechen-display#2). Handgröße: mittlerer Abstand
+# Handgelenk – Fingeransatz (Punkte 5, 9, 13, 17), in Bildhöhen. Tischtest 8.11.2026: nah an der Kamera
+# 0,17–0,28, aus normaler Sitzposition 0,10–0,15, Hand an Maus oder Tastatur 0,07–0,13. Die Grenze
+# liegt zwischen 0,13 und 0,17; einstellbar mit GESTEN_HAND_MIN (gesten.py), weil die Küche andere
+# Abstände hat als der Schreibtisch.
+HANDGROESSE_MIN = 0.15
+ANSAETZE = (5, 9, 13, 17)
+
+
+def handgroesse(punkte) -> float:
+    w = punkte[0]
+    return sum(
+        (((punkte[i].x - w.x) * SEITENVERHAELTNIS) ** 2 + (punkte[i].y - w.y) ** 2)
+        ** 0.5
+        for i in ANSAETZE
+    ) / len(ANSAETZE)
+
+
+def handgroesse_min(wert: str | None) -> float:
+    """Grenze aus der Umgebung (GESTEN_HAND_MIN); leer oder unlesbar: der Standard."""
+    try:
+        grenze = float(wert) if wert else HANDGROESSE_MIN
+    except ValueError:
+        return HANDGROESSE_MIN
+    return grenze if grenze >= 0 else HANDGROESSE_MIN
 
 
 def handmitte(punkte) -> tuple[float, float]:
@@ -43,7 +76,6 @@ def handmitte(punkte) -> tuple[float, float]:
 # 1,57–1,86, Faust 0,57, halb offene Hand 0,17, Hände in normaler Bewegung im Median 1,36.
 # MediaPipes eigenes "Open_Palm" erkannte die seitlich gehaltene flache Hand nur in 7 von 47 Bildern.
 FLACH_AB = 1.45
-SEITENVERHAELTNIS = 16 / 9  # Bild 640x360, x und y sind getrennt normiert
 FINGER = ((5, 8), (9, 12), (13, 16), (17, 20))  # Ansatz, Spitze
 # Und die Finger müssen nach oben zeigen: Anteil der Richtung Handgelenk → Mittelfingerspitze, der im
 # Bild nach oben weist. Tischtest 8.11.2026: erhobene flache Hand 0,95–1,0 (seitlich vereinzelt 0,74),
@@ -67,13 +99,16 @@ def flache_hand(punkte) -> bool:
     )
 
 
-def gestenhand(haende) -> int:
-    """Welche der erkannten Hände zählt: die am höchsten gehaltene.
+def gestenhand(haende, groesse_min: float = 0.0) -> int | None:
+    """Welche der erkannten Hände zählt: von den nahen die am höchsten gehaltene, sonst keine (None).
 
     Tischtest 8.11.2026: Mit nur einer gesuchten Hand blieb die Erkennung an der Hand hängen,
     die unten am Bildrand auf dem Tisch lag, und übersah die erhobene.
     """
-    return min(range(len(haende)), key=lambda i: handmitte(haende[i])[1])
+    nah = [i for i, h in enumerate(haende) if handgroesse(h) >= groesse_min]
+    if not nah:
+        return None
+    return min(nah, key=lambda i: handmitte(haende[i])[1])
 
 
 @dataclass(frozen=True)
@@ -89,6 +124,7 @@ class Gestenerkenner:
     def __init__(self):
         self.verlauf: deque[Beobachtung] = deque()
         self.gesperrt_bis = 0.0
+        self.stopp_frei_ab = 0.0
 
     def keine_hand(self, t: float) -> None:
         """Keine Hand in diesem Bild. Erst nach einer längeren Lücke zählt die Bewegung davor nicht mehr."""
@@ -110,6 +146,9 @@ class Gestenerkenner:
         ereignis = self._wischen(b) or self._stopp(b)
         if ereignis:
             self.gesperrt_bis = b.t + PAUSE_S
+            self.stopp_frei_ab = b.t + (
+                STOPP_NACH_WISCHEN_S if ereignis["art"] == "wischen" else PAUSE_S
+            )
             self.verlauf.clear()
         return ereignis
 
@@ -124,7 +163,11 @@ class Gestenerkenner:
         return None
 
     def _stopp(self, b: Beobachtung) -> dict | None:
-        fenster = [a for a in self.verlauf if b.t - a.t <= STOPP_HALTEN_S]
+        fenster = [
+            a
+            for a in self.verlauf
+            if b.t - a.t <= STOPP_HALTEN_S and a.t >= self.stopp_frei_ab
+        ]
         if not fenster or b.t - fenster[0].t < STOPP_HALTEN_S * 0.9:
             return None
         if not all(
