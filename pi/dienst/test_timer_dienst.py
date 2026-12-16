@@ -417,3 +417,11 @@ def test_wach_antwort_nennt_den_timer(server, monkeypatch):
     antwort = json.loads(c.getresponse().read())
     c.close()
     assert antwort["haelt"] is True and "timer" in antwort["gruende"]
+
+
+@pytest.mark.parametrize("minuten", [1, 3, 5, 10, 15, 30])
+def test_knopf_der_timer_kachel_stellt_ohne_namen(server, frisch, minuten):
+    # Genau der Body, den die Seite beim Tipp auf den Knopf schickt (#174).
+    status, _ = anfrage(server, "POST", "/timer", {"sekunden": minuten * 60})
+    assert status == 200
+    assert frisch == [{"type": "timer_stellen", "sekunden": minuten * 60}]

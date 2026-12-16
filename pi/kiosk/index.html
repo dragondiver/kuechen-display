@@ -149,7 +149,8 @@
   .t-zeile .t-rest { font-size: 28px; font-weight: 300; font-variant-numeric: tabular-nums; opacity: .9; flex: none; }
   .t-zeile.fertig .t-rest { font-weight: 600; opacity: 1; }
   .t-mehr { font-size: 20px; opacity: .55; padding-top: 6px; }
-  /* Timer-Kachel der Apps-Seite: die Liste der laufenden Timer mit Löschen (Stellen von Hand kommt später). */
+  /* Timer-Kachel der Apps-Seite: feste Knöpfe zum Stellen (1, 3, 5, 10, 15, 30 min, ohne Namen) und die Liste der
+     laufenden Timer mit Löschen. Die Knöpfe sind 76 px hoch, damit sie auch mit nassen Fingern sitzen. */
   .timerliste { position: absolute; left: 340px; top: 120px; width: 600px; max-height: 560px; padding: 36px 44px 30px; display: flex; flex-direction: column;
                 opacity: 0; pointer-events: none; transition: opacity .25s; z-index: 5; }
   .timerliste.an { opacity: 1; pointer-events: auto; }
@@ -158,6 +159,15 @@
   .timerliste .t-zeile { padding: 10px 0; }
   .timerliste .t-weg { flex: none; font-size: 22px; padding: 14px 22px; margin: -8px 0; border-radius: 28px; border: 1px solid rgba(255,255,255,.22); cursor: pointer; }
   .timerliste .t-weg:active { background: rgba(255,255,255,.18); }
+  .t-knoepfe { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 6px 0 14px; }
+  .t-knopf { height: 76px; display: flex; align-items: baseline; justify-content: center; gap: 6px; padding-top: 16px; border-radius: 22px; cursor: pointer;
+             background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.22); transition: background .12s, transform .12s; user-select: none; }
+  .t-knopf b { font-size: 38px; font-weight: 300; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+  .t-knopf span { font-size: 20px; opacity: .65; }
+  .t-knopf:active { background: rgba(255,255,255,.26); transform: scale(.97); }
+  .t-fehler { font-size: 22px; line-height: 1.3; padding: 0 0 12px; color: #ffd9b0; }
+  .t-fehler[hidden] { display: none; }
+  #t-liste { overflow-y: auto; border-top: 1px solid rgba(255,255,255,.14); padding-top: 6px; }
   .timerliste .leer { font-size: 26px; opacity: .55; padding: 12px 0; }
   /* === Ende Timer === */
   /* Anzeige (#10): eine Ansicht auf der Apps-Seite mit drei Reitern. Ergebnis zeigt das letzte Ergebnis (noch gibt es
@@ -272,6 +282,15 @@
   <div class="stopp" id="stopp" aria-hidden="true"><svg viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 34V16a3 3 0 0 1 6 0v14M28 30V12a3 3 0 0 1 6 0v18M34 30V14a3 3 0 0 1 6 0v18M40 32v-10a3 3 0 0 1 6 0v18c0 9-6 16-15 16-6 0-10-3-13-8l-6-10a3 3 0 0 1 5-3l3 4"/></svg></div>
   <div class="glas timerliste" id="timerliste" aria-live="polite">
     <div class="ort"><span>Timer</span><span class="zu" id="timer-zu">Schließen</span></div>
+    <div class="t-knoepfe" id="t-knoepfe">
+      <div class="t-knopf" role="button" data-minuten="1"><b>1</b><span>min</span></div>
+      <div class="t-knopf" role="button" data-minuten="3"><b>3</b><span>min</span></div>
+      <div class="t-knopf" role="button" data-minuten="5"><b>5</b><span>min</span></div>
+      <div class="t-knopf" role="button" data-minuten="10"><b>10</b><span>min</span></div>
+      <div class="t-knopf" role="button" data-minuten="15"><b>15</b><span>min</span></div>
+      <div class="t-knopf" role="button" data-minuten="30"><b>30</b><span>min</span></div>
+    </div>
+    <div class="t-fehler" id="t-fehler" role="alert" hidden></div>
     <div id="t-liste"></div>
   </div>
   <div class="glas anzeige" id="anzeige" aria-live="polite">
@@ -655,8 +674,25 @@
   timerKarte.addEventListener('click', function () {
     if (timerKarte.dataset.klingelt === 'ja') melde('/timer/ruhe');
   });
-  document.querySelector('.app[data-timer]').addEventListener('click', function () { timerListe.classList.add('an'); });
+  document.querySelector('.app[data-timer]').addEventListener('click', function () { timerFehler(''); timerListe.classList.add('an'); });
   document.getElementById('timer-zu').addEventListener('click', function () { timerListe.classList.remove('an'); });
+  // Stellen von Hand: ein Tipp auf 1, 3, 5, 10, 15 oder 30 min schickt POST /timer ohne Namen. Die Grenzen (8 Timer,
+  // 24 Stunden) prüft die Bridge (ihre Ablehnung steht nur in ihrem Log); fehlt die Leitung, steht der Satz des Dienstes unter den Knöpfen.
+  function timerFehler(text) {
+    const f = document.getElementById('t-fehler');
+    f.textContent = text;
+    f.hidden = !text;
+  }
+  document.querySelectorAll('.t-knopf').forEach(function (k) {
+    k.addEventListener('click', function () {
+      const sekunden = Number(k.dataset.minuten) * 60;
+      timerFehler('');
+      melde('/timer', { sekunden: sekunden }).then(function (r) {
+        if (r.ok) return;
+        return r.json().then(function (j) { timerFehler(j.fehler || 'Der Timer ging nicht'); }, function () { timerFehler('Der Timer ging nicht'); });
+      }).catch(function () { timerFehler('Der Timer ging nicht'); });
+    });
+  });
   // Anzeige (#10): Ein Tipp wählt den Reiter. Einkauf und News haben eine Adresse und öffnen sie wie eine Kachel
   // (das Klick-Ziel unten); Ergebnis bleibt in der Ansicht.
   const anzeige = document.getElementById('anzeige');
