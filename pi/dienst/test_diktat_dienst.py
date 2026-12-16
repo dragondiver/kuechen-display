@@ -31,7 +31,7 @@ class _Handler:
         self.antwort = (code, daten)
 
 
-def _lauf(monkeypatch, caplog, urlopen):
+def _lauf(monkeypatch, caplog, urlopen, daten=None):
     monkeypatch.setattr(dienst, "geheimnis", lambda *a: "k")
     monkeypatch.setattr(dienst, "aufnahme", _Aufnahme())
     monkeypatch.setattr(
@@ -40,7 +40,7 @@ def _lauf(monkeypatch, caplog, urlopen):
     monkeypatch.setattr(diktat.urllib.request, "urlopen", urlopen)
     h = _Handler()
     with caplog.at_level("INFO", logger="dienst"):
-        dienst.Handler.diktat(h, "ergebnis", {"id": 7})
+        dienst.Handler.diktat(h, "ergebnis", {"id": 7, **(daten or {})})
     gesamt = [r.getMessage() for r in caplog.records if "gesamt" in r.getMessage()]
     return h.antwort, gesamt
 
@@ -62,3 +62,20 @@ def test_gesamtzeile_sagt_rueckfall_nach_netzfehler(monkeypatch, caplog):
 
     _, gesamt = _lauf(monkeypatch, caplog, urlopen)
     assert "(Rückfall)" in gesamt[0]
+
+
+def test_ganzer_satz_geht_ungekuerzt_ohne_modell(monkeypatch, caplog):
+    def urlopen(*a, **k):
+        raise AssertionError("Das Suchbegriff-Modell darf nicht laufen")
+
+    antwort, gesamt = _lauf(monkeypatch, caplog, urlopen, {"satz": "ganz"})
+    assert antwort == (200, {"text": "zeig mir Rezepte mit Hähnchen"})
+    assert "(ganzer Satz)" in gesamt[0]
+
+
+def test_ohne_satz_ganz_wird_gekuerzt(monkeypatch, caplog):
+    def urlopen(*a, **k):
+        raise TimeoutError("timed out")
+
+    antwort, _ = _lauf(monkeypatch, caplog, urlopen, {"satz": "anders"})
+    assert antwort == (200, {"text": "Hähnchen"})
