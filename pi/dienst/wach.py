@@ -7,6 +7,10 @@ ausschalten darf. Zwei Dinge halten es wach:
 - Ein Video: Die Rückweg-Erweiterung (pi/kiosk-rueckweg) meldet alle 5 s, was die `<video>`-Elemente
   der offenen Seite tun. Hier wird entschieden, ob das „ein laufendes Video“ ist.
 
+- Ein läutender Timer (#172): solange der Alarmton läutet. Er endet mit Tipp, flacher Hand, „Timer aus“
+  oder nach zwei Minuten; dann gilt wieder die normale Ruhezeit. Geweckt wird ein dunkles Display
+  nicht hier, sondern über den Weckzähler (dienst.timer_takt).
+
 - Ein Weckwort („Weiter“, „Zurück“, #89): Wer per Zuruf blättert, fasst das Display nicht an. Das
   Wort hält so lange wach, dass es der Schlafwächter bei seiner nächsten Frage sieht.
 
@@ -76,7 +80,9 @@ class Wach:
     def video_laeuft(self, jetzt: float) -> bool:
         return self.video_bis is not None and jetzt < self.video_bis
 
-    def gruende(self, elektra_zustand: str, jetzt: float) -> list[str]:
+    def gruende(
+        self, elektra_zustand: str, jetzt: float, timer_laeutet: bool = False
+    ) -> list[str]:
         gruende = []
         if elektra_zustand != "aus":
             gruende.append(f"elektra ({elektra_zustand})")
@@ -84,4 +90,6 @@ class Wach:
             gruende.append("video")
         if self.wort_bis is not None and jetzt < self.wort_bis:
             gruende.append("weckwort")
+        if timer_laeutet:
+            gruende.append("timer")
         return gruende

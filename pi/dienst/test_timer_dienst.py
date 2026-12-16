@@ -368,3 +368,52 @@ def test_blaetterwort_waehrend_des_alarms_blaettert_nicht_und_beendet_nichts(
     dienst.timer_stand.von_bridge([eintrag(rest=0, klingelt=True)], time.monotonic())
     dienst.timer_aus_text("weiter")
     assert frisch == [] and dienst.timer_stand.ton_an()
+
+
+# --- läutender Alarm weckt und hält das Display wach (#172) -------------------------------
+def wach_gruende():
+    return dienst.wach.gruende(
+        dienst.leitung.zustand, time.monotonic(), dienst.timer_stand.ton_an()
+    )
+
+
+def test_alarm_weckt_das_dunkle_display_und_haelt_es_wach(monkeypatch):
+    monkeypatch.setattr(dienst.weckwort, "wecken_zaehler", 0)
+    t0 = time.monotonic()
+    dienst.timer_stand.von_bridge([eintrag(rest=5)], t0)
+    dienst.timer_takt(t0 + 1)  # läuft noch
+    assert dienst.weckwort.wecken_zaehler == 0
+    assert "timer" not in wach_gruende()
+    dienst.timer_takt(t0 + 6)  # Ende: Alarm beginnt
+    assert dienst.weckwort.wecken_zaehler == 1
+    assert "timer" in wach_gruende()
+    dienst.timer_takt(t0 + 7)  # weiterer Takt weckt nicht noch einmal
+    assert dienst.weckwort.wecken_zaehler == 1
+
+
+def test_alarm_ende_nimmt_den_grund_weg(monkeypatch):
+    t0 = time.monotonic()
+    dienst.timer_stand.von_bridge([eintrag(rest=5)], t0)
+    dienst.timer_takt(t0 + 6)
+    assert "timer" in wach_gruende()
+    dienst.timer_stand.quittieren(False)  # Tipp, Hand oder „Timer aus“
+    assert "timer" not in wach_gruende()
+
+
+def test_alarm_ende_durch_frist_nimmt_den_grund_weg():
+    t0 = time.monotonic()
+    dienst.timer_stand.von_bridge([eintrag(rest=5)], t0)
+    dienst.timer_takt(t0 + 6)
+    dienst.timer_takt(t0 + 6 + ALARM_S + 1)
+    assert "timer" not in wach_gruende()
+
+
+def test_wach_antwort_nennt_den_timer(server, monkeypatch):
+    t0 = time.monotonic()
+    dienst.timer_stand.von_bridge([eintrag(rest=0)], t0 - 1)
+    dienst.timer_stand.takt(t0)
+    c = http.client.HTTPConnection("127.0.0.1", server, timeout=5)
+    c.request("GET", "/wach")
+    antwort = json.loads(c.getresponse().read())
+    c.close()
+    assert antwort["haelt"] is True and "timer" in antwort["gruende"]
