@@ -53,7 +53,9 @@ from lautstaerke import Lautstaerke, pipewire_anteil, pruefen
 from netz import Netz, hat_route
 from sperre import HINWEIS_FEHLER, Sperre
 from statisch import StatischOhneCache
+from timer import Timerstand, Weckerton, mischen, stellen_pruefen
 from vertrag import (
+    NICHT_ERREICHBAR,
     RAHMEN_BYTES,
     RAHMEN_PROBEN,
     RATE,
@@ -69,7 +71,17 @@ from vertrag import (
 )
 from vorpuffer import Vorpuffer
 from wach import Wach
-from weckwort import NICHTS, VOR, WECKEN, ZURUECK, Lauscher, Weckwort, erkenner_laden
+from weckwort import (
+    NICHTS,
+    TIMER_AUS_GRAMMATIK,
+    VOR,
+    WECKEN,
+    ZURUECK,
+    Lauscher,
+    TimerAus,
+    Weckwort,
+    erkenner_laden,
+)
 
 PORT = 8080
 SEITE = os.environ.get(
@@ -154,6 +166,9 @@ GESCHUETZT = {
     "/sperren",
     "/lautstaerke",
     "/geste",
+    "/timer",
+    "/timer/loeschen",
+    "/timer/ruhe",
     "/hinweis",
     "/hand",
     "/messung",
@@ -182,6 +197,8 @@ WECKWORT_MODELL = Path(
 weckwort = Weckwort()
 weckwort_sperre = threading.Lock()
 lauscher: Lauscher | None = None
+timer_aus = TimerAus()  # „Timer aus“ ohne Weckwort, nur bei läutendem Alarm (#49)
+timer_aus_lauscher: Lauscher | None = None
 # Aktivierungswort „Hey Elektra“ (#111, docs/stimme-und-geste.md). Schalter: AKTIVIERUNG=an|aus in der Unit.
 aktivierung = Aktivierung()
 aktivierung_sperre = threading.Lock()
@@ -200,6 +217,13 @@ LAUTSTAERKE_DATEI = Path(
     )
 )
 lautstaerke_stand = Lautstaerke(LAUTSTAERKE_DATEI)
+# Timer (#49, timer.py): die Bridge führt sie, das Display läutet selbst, auch ohne Leitung. Der Weckerton
+# (ton/wecker.wav, Herkunft pi/ton/README.md) läuft über dieselbe Ausgabe wie Elektras Stimme.
+WECKER_DATEI = GRUSS_ORDNER / "wecker.wav"
+timer_stand = Timerstand()
+weckerton = Weckerton()
+timer_anzeige_letzte: list | None = None
+TIMER_TAKT_S = 0.5
 
 
 # --- Seite --------------------------------------------------------------------
@@ -256,6 +280,8 @@ def ausfuehren(aktionen: list[Aktion]) -> None:
             verwerfen()
         elif a.art == "lautstaerke":
             lautstaerke(a.daten["wert"])
+        elif a.art == "timer":
+            timer_von_bridge(a.daten["liste"])
         elif a.art == "anzeige":
             daten = dict(a.daten)
             art = daten.pop("ereignis")
@@ -296,6 +322,59 @@ def ablage_aufraeumen() -> None:
         log.warning("%s", zeile)
     for nachricht in bridge:
         an_bruecke(nachricht)
+
+
+# --- Timer (kuechen-display#49) ------------------------------------------------
+def timer_anzeigen() -> None:
+    """Der Seite den Stand der Timer schicken, wenn sich an dem, was sie zeigt, etwas geändert hat: ganze
+    Minuten, in der letzten Minute Sekunden. So kommt die Seite ohne eigene Uhr aus, und es wird nur gezeichnet,
+    was sich ändert (keine dauernde Bewegung)."""
+    global timer_anzeige_letzte
+    anzeige = timer_stand.anzeige(time.monotonic())
+    schluessel = [(t["id"], t["name"], t["text"], t["klingelt"]) for t in anzeige]
+    if schluessel == timer_anzeige_letzte:
+        return
+    timer_anzeige_letzte = schluessel
+    an_seite("timer", {"timer": anzeige})
+
+
+def timer_von_bridge(liste: list) -> None:
+    """Nachricht "timer" der Bridge: der ganze Stand."""
+    timer_stand.von_bridge(liste, time.monotonic())
+    log.info("Timer: %d von der Bridge", len(timer_stand.eintraege))
+    timer_anzeigen()
+
+
+def timer_ruhe_senden(ids: list[int]) -> None:
+    """Die Bridge erfährt, dass ein Alarm beendet ist. Ohne Leitung bleibt es in `ruhe_offen` und geht
+    nach dem nächsten hallo raus (bruecke_beginnen)."""
+    for tid in ids:
+        an_bruecke({"type": "timer_ruhe", "id": tid})
+    if ids:
+        log.info("Timer: Alarm beendet (%s)", ", ".join(str(i) for i in ids))
+        timer_anzeigen()
+
+
+def timer_schleife() -> None:
+    """Läutet, was abgelaufen ist, und beendet den Ton nach zwei Minuten. Läuft ohne Bridge weiter."""
+    while True:
+        try:
+            for tid in timer_stand.takt(time.monotonic()):
+                log.info("Timer %d läutet", tid)
+            timer_anzeigen()
+        except Exception:
+            log.exception("Timer-Takt")
+        time.sleep(TIMER_TAKT_S)
+
+
+def weckerton_laden() -> None:
+    fehler = weckerton.laden(WECKER_DATEI)
+    if fehler:
+        log.warning("Kein Weckerton, Timer läuten nur auf der Karte: %s", fehler)
+    else:
+        log.info(
+            "Weckerton bereit: %s (%d Rahmen)", WECKER_DATEI.name, len(weckerton.rahmen)
+        )
 
 
 def host_erlaubt(host: str | None, port: int) -> bool:
@@ -364,6 +443,7 @@ class Handler(StatischOhneCache):
             q.put(("befehl", befehl))
         for art, e in list(letzte_daten.items()):
             q.put((art, e))
+        q.put(("timer", {"timer": timer_stand.anzeige(time.monotonic())}))
         try:
             while True:
                 try:
@@ -402,6 +482,7 @@ class Handler(StatischOhneCache):
                 "weckwort": weckwort_hoert(),
                 "wort": weckwort.gehoert,
                 "lautstaerke": lautstaerke_stand.stellung,
+                "timer": timer_stand.anzeige(jetzt),
             },
             ensure_ascii=False,
         ).encode()
@@ -452,6 +533,37 @@ class Handler(StatischOhneCache):
         self.send_header("Content-Length", str(len(roh)))
         self.end_headers()
         self.wfile.write(roh)
+
+    def timer(self, pfad: str, daten: dict) -> None:
+        """Timer stellen (Kachel, Koch-Ansicht über die Rückweg-Erweiterung, #49), löschen, Alarm quittieren.
+        Stellen und Löschen gehen über die Bridge, die den Stand führt: ohne Leitung 503 mit dem Satz, den die
+        Seite zeigt. Ein läutender Timer lässt sich auch ohne Leitung quittieren."""
+        tid = daten.get("id")
+        if pfad == "/timer":
+            nachricht, fehler = stellen_pruefen(daten)
+            if nachricht is None:
+                return self.antworte(400, {"fehler": fehler})
+            if not an_bruecke(nachricht):
+                return self.antworte(503, {"fehler": NICHT_ERREICHBAR})
+            log.info(
+                "Timer: %s, %d s angefordert",
+                nachricht.get("name", "ohne Namen"),
+                nachricht["sekunden"],
+            )
+            return self.antworte(200, {})
+        if pfad == "/timer/ruhe":
+            if tid is not None and type(tid) is not int:
+                return self.antworte(400, {"fehler": "id muss eine ganze Zahl sein"})
+            timer_ruhe_senden(timer_stand.quittieren(False, tid))
+            return self.antworte(200, {})
+        if type(tid) is not int:
+            return self.antworte(400, {"fehler": "id muss eine ganze Zahl sein"})
+        if timer_stand.quittieren(False, tid):
+            timer_ruhe_senden([tid])
+            return self.antworte(200, {})
+        if not an_bruecke({"type": "timer_loeschen", "id": tid}):
+            return self.antworte(503, {"fehler": NICHT_ERREICHBAR})
+        self.antworte(200, {})
 
     def diktat(self, schritt: str, daten: dict) -> None:
         """start: Aufnahme an, Antwort mit ihrer Nummer. stopp: Aufnahme aus (Tipp).
@@ -599,6 +711,8 @@ class Handler(StatischOhneCache):
             self.send_response(204)
             self.end_headers()
             return
+        if self.path in ("/timer", "/timer/loeschen", "/timer/ruhe"):
+            return self.timer(self.path, daten)
         if self.path in ("/diktat/start", "/diktat/stopp", "/diktat/ergebnis"):
             return self.diktat(self.path.rsplit("/", 1)[1], daten)
         if self.path == "/tipp":
@@ -620,6 +734,8 @@ class Handler(StatischOhneCache):
             log.info("Geste: %s", daten)
             an_seite("geste", daten)
             if daten.get("art") == "stopp":
+                # Läutet ein Timer, beendet die flache Hand zuerst den Alarm (#49); Elektra bekommt sie auch.
+                timer_ruhe_senden(timer_stand.quittieren(True))
                 with leitung_sperre:
                     gruss_beenden("Geste Stopp")
                     ausfuehren(leitung.stopp())
@@ -706,10 +822,33 @@ def weckwort_text(text: str) -> None:
     )
 
 
+def timer_aus_hoert() -> bool:
+    """Bekommt die „Timer aus“-Erkennung gerade Ton? Nur solange ein Alarmton läutet."""
+    if timer_aus_lauscher is None or not timer_aus_lauscher.bereit:
+        return False
+    with weckwort_sperre:
+        return timer_aus.hoert(
+            timer_stand.ton_an(), weckwort_belegt(), time.monotonic()
+        )
+
+
+def timer_aus_text(text: str) -> None:
+    """Läuft im Faden der Erkennung: „Timer aus“ beendet den Alarm, auf demselben Weg wie der Tipp
+    auf die Karte und die flache Hand (quittieren und timer_ruhe an die Bridge)."""
+    with weckwort_sperre:
+        treffer = timer_aus.wort(
+            text, timer_stand.ton_an(), weckwort_belegt(), time.monotonic()
+        )
+    if not treffer:
+        return
+    log.info("Timer aus (gesprochen): %r", text)
+    timer_ruhe_senden(timer_stand.quittieren(True))
+
+
 def weckwort_starten() -> None:
     """Schalter WECKWORT=an|aus; Vosk und Modell werden erst hier geladen. Jeder Ausgang ins
     Journal, auch der stille Fall „aus“."""
-    global lauscher
+    global lauscher, timer_aus_lauscher
     schalter = os.environ.get("WECKWORT", "an").strip().lower()
     if schalter == "aus":
         log.info("Weckwort aus (WECKWORT=aus in der Unit)")
@@ -725,6 +864,10 @@ def weckwort_starten() -> None:
         return
     lauscher = Lauscher(erkenner, weckwort_text)
     thread_starten(lauscher.lauf, name="weckwort")
+    timer_aus_lauscher = Lauscher(
+        erkenner.weiterer(TIMER_AUS_GRAMMATIK), timer_aus_text, name="Timer aus"
+    )
+    thread_starten(timer_aus_lauscher.lauf, name="timer-aus")
     log.info(
         "Weckwort bereit (Modell %s), hört bei offenem Rezept zu", WECKWORT_MODELL.name
     )
@@ -957,7 +1100,11 @@ def wiedergabe_schleife(weiter=lambda: True, warten=time.sleep) -> None:
                             "Wiedergabe: Unterlauf beim Sprechen, %d ms Stille (#138)",
                             round(luecke * RAHMEN_S * 1000),
                         )
-                    if rahmen is None:
+                    # Der Weckerton eines Timers (#49) läuft unter Elektras Stimme weiter, leiser.
+                    wecker = weckerton.naechster(timer_stand.ton_an())
+                    if wecker is not None:
+                        rahmen = mischen(wecker, rahmen)
+                    elif rahmen is None:
                         rahmen = stille
                 prozess.stdin.write(rahmen)
                 prozess.stdin.flush()
@@ -1019,6 +1166,8 @@ def mikro_schleife(weiter=lambda: True, warten=time.sleep) -> None:
                     aufnahme.rahmen(ton)
             if lauscher is not None:
                 lauscher.rahmen(ton, weckwort_hoert())
+            if timer_aus_lauscher is not None:
+                timer_aus_lauscher.rahmen(ton, timer_aus_hoert())
             if aktivierung_lauscher is not None and aktivierung_lauscher.bereit:
                 # Hark hört auf Kanal 1; das Gespräch mit der Bridge bleibt auf Kanal 0.
                 hoeren = aktivierung_hoert()
@@ -1188,6 +1337,9 @@ async def bruecke_beginnen(verbindung) -> None:
     with weckwort_sperre:
         jetzt = time.monotonic()
         meldet_noch = weckwort.rezept.gilt(jetzt, weckwort.anzeige.seit(jetzt))
+    # Alarme, die ohne Leitung quittiert wurden (#49): die Bridge löscht den Timer erst jetzt.
+    for tid in timer_stand.nachzuschicken():
+        an_bruecke({"type": "timer_ruhe", "id": tid})
     with rezept_sperre:
         if (
             meldet_noch
@@ -1287,6 +1439,7 @@ def main() -> None:
     weckwort_starten()
     aktivierung_starten()
     gruss_laden()
+    weckerton_laden()
     lautstaerke_stand.laden()
     for ziel in (
         lautstaerke_wiederherstellen,
@@ -1295,6 +1448,7 @@ def main() -> None:
         mikro_schleife,
         daten_schleife,
         netz_schleife,
+        timer_schleife,
     ):
         thread_starten(ziel)
     server = ThreadingHTTPServer(("127.0.0.1", PORT), partial(Handler, directory=SEITE))

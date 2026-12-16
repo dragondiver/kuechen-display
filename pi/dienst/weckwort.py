@@ -41,6 +41,14 @@ GRAMMATIK = json.dumps(
     ["weiter", "zurück", *ABLENKWOERTER, "[unk]"], ensure_ascii=False
 )
 
+# „Timer aus“ (kuechen-display#49): Solange ein Alarmton läutet, hört ein zweiter Erkenner (gleiches Modell,
+# eigene Grammatik) darauf, ohne Weckwort. Die Ablenkwörter und „weiter“/„zurück“ stehen mit drin, damit
+# Rufe wie „Hey Elektra“ und die Blätterwörter nicht nach „aus“ einrasten; sie lösen hier nie etwas aus.
+TIMER_AUS_GRAMMATIK = json.dumps(
+    ["timer aus", "aus", "timer", "weiter", "zurück", *ABLENKWOERTER, "[unk]"],
+    ensure_ascii=False,
+)
+
 # Dasselbe Wort nicht zweimal in dieser Zeit (Nachhall, doppelt erkannt, Zuruf und Echo).
 ENTPRELL_S = 1.5
 # So lange nach Elektra, Diktat oder Wiedergabe wird noch nichts ausgewertet: Das Ende ihrer
@@ -73,6 +81,43 @@ def wort_lesen(text: str) -> tuple[str | None, str | None]:
     if any(t not in WOERTER for t in teile):
         return None, f"nicht allein gesagt: {text!r}"
     return bekannt.pop(), None
+
+
+def timer_aus_lesen(text: str) -> bool:
+    """Ist das „Timer aus“? Nur „timer aus“ oder „aus“ für sich allein zählt, auch doppelt („aus aus“).
+    „Timer“ allein, „aus“ mit anderen Wörtern davor oder dahinter („mach das Licht aus“ erkennt die
+    Grammatik als „[unk] [unk] [unk] aus“) und jedes Blätterwort bleiben ohne Wirkung."""
+    teile = text.lower().split()
+    return "aus" in teile and all(t in ("timer", "aus") for t in teile)
+
+
+class TimerAus:
+    """Auswertung von „Timer aus“. Wie `Weckwort` ohne Vosk, Uhr und Netz; läuft nur, solange ein Alarmton läutet."""
+
+    def __init__(self) -> None:
+        self.nachlauf_bis = 0.0
+        self.letztes = float("-inf")
+
+    def gesperrt(self, belegt: bool, jetzt: float) -> bool:
+        """`belegt`: Elektra, Diktat oder Wiedergabe sind dran (dort gilt Elektras Werkzeug `timer_loeschen`)."""
+        if belegt:
+            self.nachlauf_bis = jetzt + NACHLAUF_S
+        return belegt or jetzt < self.nachlauf_bis
+
+    def hoert(self, laeutet: bool, belegt: bool, jetzt: float) -> bool:
+        """Soll die Erkennung jetzt Ton bekommen? Nur bei läutendem Ton und wenn niemand sonst dran ist."""
+        return laeutet and not self.gesperrt(belegt, jetzt)
+
+    def wort(self, text: str, laeutet: bool, belegt: bool, jetzt: float) -> bool:
+        """True, wenn der Alarm beendet werden soll."""
+        if not timer_aus_lesen(text):
+            return False
+        if not laeutet or self.gesperrt(belegt, jetzt):
+            return False
+        if jetzt - self.letztes < ENTPRELL_S:
+            return False
+        self.letztes = jetzt
+        return True
 
 
 def entscheide(
@@ -219,8 +264,13 @@ class Weckwort:
 class VoskErkenner:
     """Dünne Hülle um vosk.KaldiRecognizer; nicht Teil der Tests (braucht Paket und Modell)."""
 
-    def __init__(self, vosk, modell, rate: int) -> None:
-        self.erkenner = vosk.KaldiRecognizer(modell, rate, GRAMMATIK)
+    def __init__(self, vosk, modell, rate: int, grammatik: str = GRAMMATIK) -> None:
+        self.vosk, self.modell, self.rate = vosk, modell, rate
+        self.erkenner = vosk.KaldiRecognizer(modell, rate, grammatik)
+
+    def weiterer(self, grammatik: str) -> VoskErkenner:
+        """Ein zweiter Erkenner mit anderer Grammatik auf demselben Modell (kein zweites Laden)."""
+        return VoskErkenner(self.vosk, self.modell, self.rate, grammatik)
 
     def ton(self, daten: bytes) -> str | None:
         """Das Ergebnis, wenn eine Äußerung zu Ende ist, sonst None."""

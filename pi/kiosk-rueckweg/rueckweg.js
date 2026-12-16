@@ -311,6 +311,7 @@
           letztesWort = lage.wort;
         }
         regler.zeige(lage.lautstaerke);
+        timerWeitergeben(lage.timer);
         if (lage.befehl) ausfuehren(lage.befehl);
         diktatLage(!!lage.diktat);
       });
@@ -320,6 +321,44 @@
   regler.start(schatten, melde);
   frage();
   setInterval(frage, 1000);
+
+
+  // --- Timer in der Koch-Ansicht (kuechen-display#49) --------------------------------------------------------
+  // Nur auf Seiten von mise-en-place. Die Seite stellt einen Timer, indem sie per window.postMessage
+  // { quelle: 'kd-seite', art: 'timer_stellen', id, name?, sekunden } an sich selbst schickt; die Leiste prüft den
+  // Auftrag (stand.js, kdTimerAuftrag) und reicht ihn über den Hintergrund an POST /timer des Küchen-Dienstes weiter.
+  // Zurück an die Seite gehen Nachrichten mit quelle 'kd-rueckweg':
+  //   { art: 'bereit', timer: true }                    die Erweiterung ist da (beim Laden und auf { art: 'hallo' } der Seite)
+  //   { art: 'timer', timer: [{id, name, rest_s, dauer_s, klingelt, text}] }   der Stand aus /lage, bei jeder Änderung
+  //   { art: 'timer_antwort', id, ok, fehler? }         Ergebnis eines Auftrags
+  // Die Seite zeigt ihren Knopf „18 min starten“ erst nach 'bereit'; auf dem Mac im Browser kommt es nie.
+  let timerGemeldet = null;
+  function anSeite(nachricht) {
+    window.postMessage(Object.assign({ quelle: 'kd-rueckweg' }, nachricht), location.origin);
+  }
+  function timerWeitergeben(liste) {
+    if (location.host !== KOCH_ANSICHT.host || !Array.isArray(liste)) return;
+    // Der Stand ändert sich einmal pro Minute (Text), in der letzten Minute jede Sekunde: nur dann melden.
+    const schluessel = JSON.stringify(liste.map(function (t) { return [t.id, t.text, t.klingelt]; }));
+    if (schluessel === timerGemeldet) return;
+    timerGemeldet = schluessel;
+    anSeite({ art: 'timer', timer: liste });
+  }
+  if (location.host === KOCH_ANSICHT.host) {
+    addEventListener('message', function (e) {
+      // Nur die eigene Seite (kein Frame, keine fremde Herkunft) und nur echte Seitennachrichten.
+      if (e.source !== window || e.origin !== location.origin || !e.data) return;
+      if (e.data.quelle === 'kd-seite' && e.data.art === 'hallo') { anSeite({ art: 'bereit', timer: true }); timerGemeldet = null; return; }
+      const auftrag = kdTimerAuftrag(e.data);
+      if (!auftrag) return;
+      const id = e.data.id;
+      if (auftrag.fehler) return anSeite({ art: 'timer_antwort', id: id, ok: false, fehler: auftrag.fehler });
+      melde('/timer', auftrag.daten).then(function (a) {
+        anSeite({ art: 'timer_antwort', id: id, ok: !!a.ok, fehler: a.ok ? undefined : (a.daten && a.daten.fehler) || 'Der Timer ging nicht.' });
+      });
+    });
+    anSeite({ art: 'bereit', timer: true });
+  }
 
   // --- Ist ein Rezept offen? (#89) -------------------------------------------------------------
   // Der Küchen-Dienst hört nur dann auf „Weiter“ und „Zurück“, wenn hier ein Rezept offen ist, also

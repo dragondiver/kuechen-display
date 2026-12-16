@@ -36,7 +36,7 @@ Festlegung in #2:
 |---|---|
 | Hand zügig quer wischen, nach links | nächste Seite rechts (Heute → Morgen) |
 | nach rechts | Seite links (Heute → Apps) |
-| flache Hand, Finger nach oben, ca. 0,6 s ruhig | Stopp: Elektra hört auf zu sprechen |
+| flache Hand, Finger nach oben, ca. 0,6 s ruhig | Stopp: Elektra hört auf zu sprechen; läutet ein Timer, beendet sie zuerst den Alarm (#49) |
 
 So entscheidet der Code (Schwellen oben in `pi/gesten/geste.py`, Tests in `test_geste.py`):
 
@@ -116,6 +116,13 @@ eine Karte über allen Seiten: „Diktat läuft“ mit der wachsenden Liste, bei
 `zu` kurz (3 s) das Ergebnis („3 Posten auf der Liste“, „Verworfen“ …). Bei `abgebrochen` und bei Zustand
 `aus` verschwindet sie sofort. Kommt 3 Minuten nichts mehr, räumt die Seite selbst auf. Die Regeln stehen in
 `regeln.js` (`diktatAnsicht`, mit Test). Das Display antwortet nichts.
+
+### Timer (#49)
+
+Karte, Alarmton und Bedienung stehen in `stimme-und-geste.md`, Abschnitt „Timer“. Für den Kiosk gilt:
+
+- `pi/kiosk/index.html`: Unter dem Wetter auf „Heute“ steht eine Karte, solange ein Timer läuft (bis zu drei Zeilen, dann „+n weitere“). Im Ablauf bekommt sie den weißen Rand und „fertig“; ein Tipp beendet den Alarm. Es gibt keine Animation. Die Kachel „Timer“ auf der Apps-Seite öffnet eine einfache Liste mit „Löschen“ (bei einem läutenden „Aus“).
+- Rückweg-Leiste (Manifest 29): `/timer` steht in `ERLAUBT` in `hintergrund.js`. In der Koch-Ansicht von mise-en-place stellt die Seite einen Timer per `window.postMessage({quelle:'kd-seite', art:'timer_stellen', id, name?, sekunden})` an sich selbst; `rueckweg.js` prüft ihn (`kdTimerAuftrag` in `stand.js`, mit Test) und ruft `POST /timer` auf. Zurück kommen Nachrichten mit `quelle:'kd-rueckweg'`: `bereit` (die Erweiterung ist da; auf `{quelle:'kd-seite', art:'hallo'}` kommt sie nochmal), `timer` (Stand aus `/lage`, bei jeder Änderung) und `timer_antwort` (`ok`, `fehler`). Die Seite zeigt ihren Knopf erst nach `bereit`. Die Seite von mise-en-place ist noch nicht gebaut.
 
 ### Rezeptschritt: Sprung und Stand (#142)
 

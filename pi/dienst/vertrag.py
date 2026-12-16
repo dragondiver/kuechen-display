@@ -48,7 +48,7 @@ def kanal(roh: bytes, nummer: int = XVF_KANAL, kanaele: int = XVF_KANAELE) -> by
 class Aktion:
     """Was der Dienst nach einer Nachricht tun soll."""
 
-    art: str  # "anzeige", "senden", "verwerfen", "lautstaerke"
+    art: str  # "anzeige", "senden", "verwerfen", "lautstaerke", "timer"
     daten: dict = field(default_factory=dict)
 
 
@@ -136,6 +136,12 @@ class Leitung:
             if ansicht is None:
                 return []
             return [Aktion("anzeige", {"ereignis": "diktat", **ansicht})]
+        if typ == "timer":
+            # Die Timer dieses Displays (kuechen-display#49): der ganze Stand, geprüft wird in timer.py.
+            liste = msg.get("timer")
+            if not isinstance(liste, list):
+                return []
+            return [Aktion("timer", {"liste": liste})]
         if typ == "symbole":
             return [
                 Aktion(

@@ -1,7 +1,7 @@
 // Test für stand.js: node --test pi/kiosk-rueckweg/stand.test.js
 const test = require('node:test');
 const assert = require('node:assert');
-const { kdRezeptInfo, kdStandLesen, kdStandSatz, kdSprung, kdTasteOhneWirkung, kdReiterNummer, kdSchonDa } = require('./stand.js');
+const { kdRezeptInfo, kdStandLesen, kdStandSatz, kdSprung, kdTasteOhneWirkung, kdReiterNummer, kdSchonDa, kdTimerAuftrag } = require('./stand.js');
 
 const schritt = (n, m, extra) => Object.assign({ ansicht: 'schritt', schritt: n, schritte: m, seite: 1, seiten: 1, reiter: '', reiterliste: [] }, extra);
 const uebersicht = { ansicht: 'uebersicht', schritt: null, schritte: 6, seite: null, seiten: null, reiter: '', reiterliste: [] };
@@ -211,4 +211,22 @@ test('Rezept aus der Adresse: Auswahl und fremde Seiten sind kein offenes Rezept
   assert.strictEqual(kdRezeptInfo('/de/kd/recipes/42/extra', ''), null);
   assert.strictEqual(kdRezeptInfo('/de/kd/recipes/4%202', ''), null);
   assert.strictEqual(kdRezeptInfo('/de/kd/recipes/' + 'x'.repeat(65), ''), null);
+});
+
+test('Timer-Auftrag der Seite', () => {
+  const ok = (extra) => Object.assign({ quelle: 'kd-seite', art: 'timer_stellen', id: 1, sekunden: 1080 }, extra);
+  assert.deepStrictEqual(kdTimerAuftrag(ok({ name: 'Nudeln' })), { daten: { sekunden: 1080, name: 'Nudeln' } });
+  assert.deepStrictEqual(kdTimerAuftrag(ok()), { daten: { sekunden: 1080 } });
+  assert.deepStrictEqual(kdTimerAuftrag(ok({ name: '  ' })), { daten: { sekunden: 1080 } });
+  assert.deepStrictEqual(kdTimerAuftrag(ok({ name: ' Ein  sehr ' + 'x'.repeat(80) })).daten.name.length, 40);
+  assert.deepStrictEqual(kdTimerAuftrag(ok({ sekunden: 86400 })), { daten: { sekunden: 86400 } });
+  for (const s of [0, -1, 86401, 1.5, '60', null, undefined, NaN]) assert.ok(kdTimerAuftrag(ok({ sekunden: s })).fehler, String(s));
+  assert.ok(kdTimerAuftrag(ok({ name: 5 })).fehler);
+});
+
+test('Timer-Auftrag: fremde Nachrichten sind keine', () => {
+  assert.strictEqual(kdTimerAuftrag(null), null);
+  assert.strictEqual(kdTimerAuftrag('x'), null);
+  assert.strictEqual(kdTimerAuftrag({ quelle: 'andere', art: 'timer_stellen', sekunden: 60 }), null);
+  assert.strictEqual(kdTimerAuftrag({ quelle: 'kd-seite', art: 'anderes', sekunden: 60 }), null);
 });
