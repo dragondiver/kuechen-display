@@ -500,7 +500,7 @@
       if (stand !== 'bereit' && stand !== 'hoert') return;
       feld = ziel;
       aktualisieren();
-      if (stand === 'bereit') starten();
+      if (stand === 'bereit') starten(el.getAttribute('data-kd-diktat-satz') === 'ganz');
       else stoppen();
     } catch (err) { console.warn('Küchen-Display: Diktat-Knopf der Seite:', err); }
   }, true);
@@ -508,7 +508,8 @@
     setze('fehler', text);
     setTimeout(function () { setze('bereit', BEREIT); }, 8000);
   }
-  function starten() {
+  // ganzerSatz: Der Knopf trägt data-kd-diktat-satz="ganz"; der Dienst kürzt dann nicht auf einen Suchbegriff.
+  function starten(ganzerSatz) {
     setze('denkt', 'Moment …');
     melde('/diktat/start').then(function (a) {
       if (!a.ok) return fehler(a.daten.fehler || 'Diktat geht gerade nicht.');
@@ -516,7 +517,7 @@
       // Der Dienst beendet die Aufnahme selbst nach einer Pause (oder auf Tipp) und antwortet
       // dann erst mit dem Text.
       hoertSeit = Date.now();
-      melde('/diktat/ergebnis', { id: a.daten.id }).then(function (e) {
+      melde('/diktat/ergebnis', ganzerSatz ? { id: a.daten.id, satz: 'ganz' } : { id: a.daten.id }).then(function (e) {
         if (!e.ok) return fehler(e.daten.fehler || 'Die Spracherkennung ging nicht.');
         einsetzen(e.daten.text || '');
         setze('bereit', BEREIT);

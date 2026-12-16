@@ -455,8 +455,9 @@ class Handler(StatischOhneCache):
 
     def diktat(self, schritt: str, daten: dict) -> None:
         """start: Aufnahme an, Antwort mit ihrer Nummer. stopp: Aufnahme aus (Tipp).
-        ergebnis {id}: wartet, bis diese Aufnahme endet (Ruhe, Tipp, Frist), und gibt den
-        erkannten Text zurück; für eine veraltete Nummer sofort leeren Text."""
+        ergebnis {id, satz?}: wartet, bis diese Aufnahme endet (Ruhe, Tipp, Frist), und gibt den
+        erkannten Text zurück; für eine veraltete Nummer sofort leeren Text. Mit satz "ganz"
+        (Knopf mit data-kd-diktat-satz="ganz") kommt der Satz ungekürzt zurück."""
         if schritt == "stopp":
             with aufnahme_sperre:
                 aufnahme.beenden("Tipp")
@@ -496,7 +497,9 @@ class Handler(StatischOhneCache):
         # Ein ganzer Satz („spiel mir was von Queen“) gehört nicht ins Suchfeld. Das Modell
         # zieht den Suchbegriff heraus; geht das schief, streicht der Rückfall Füllwörter.
         begriff, wie = text, "kurz"
-        if braucht_modell(text):
+        if daten.get("satz") == "ganz":
+            wie = "ganzer Satz"
+        elif braucht_modell(text):
             begriff, quelle = suchbegriff(text, schluessel, DIKTAT_TEXT_MODELL)
             if quelle == "rueckfall":
                 wie = "Rückfall"
