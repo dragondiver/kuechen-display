@@ -52,6 +52,7 @@ Tipp aufs Mikrofon und leuchtet orange, solange Elektra dran ist.
 | `rezeptschritt` | „nächster Schritt“ | in der Koch-Ansicht von mise-en-place (`mise-en-place.fhuber.com/<locale>/kd/recipes/<id>`): `richtung` `vor` oder `zurueck` löst Pfeil rechts bzw. links aus, die Ansicht blättert. Auf der Rezeptauswahl (`/<locale>/kd/recipes`, ohne id) lösen `vor` und `zurueck` Pfeil runter bzw. hoch aus, die Liste blättert um eine Bildschirmhöhe. Auf der Übersicht eines Rezepts (`/<locale>/kd/recipes/<id>/overview`) löst `vor` Pfeil rechts aus (die Übersicht startet damit das Kochen), `zurueck` gibt dort eine kurze Fehlermeldung. Sonst hört Elektra „Es ist kein Rezept offen“ |
 | `rezept_oeffnen` | „öffne das Rezept Caesar Salad“ (nach `search_recipes`) | öffnet die Übersicht des Rezepts, `mise-en-place.fhuber.com/de/kd/recipes/<id>/overview`; die ID kommt aus `search_recipes`. Die Übersicht und nicht die Koch-Ansicht, weil man dort die Portionen einstellt; „weiter“ startet das Kochen (#141) |
 | `rezepte_suchen` | „zeig mir Hähnchenrezepte“, „zeig mir die Liste“ | öffnet die Rezeptauswahl und setzt den Begriff ins Suchfeld, auf demselben Weg wie das Diktat (`setzeWert` in `rueckweg.js`). Von einer anderen Seite aus hängt die Leiste `#kd-suche=<Begriff>` an die Adresse der Auswahl; nach der Navigation liest das Inhaltsskript den Hash, entfernt ihn und füllt das Feld. Beide Werkzeuge gibt es nur, wenn der Dienst `rezepte` in `APPS` meldet (#141) |
+| `offenes_rezept` | „welches Rezept habe ich offen?“ | kein Befehl ans Display: Elektra bekommt von der Bridge den zuletzt gemeldeten Stand (Rezept-ID, Portionen, Schritt) und liest das Rezept mit `read_recipe`. Das Display meldet ihn mit der Nachricht `rezept` (rundfunk#246); das Werkzeug gibt es nur mit der App `rezepte` |
 
 Auf der Kiosk-Seite (Heute, Morgen, Apps) führt `pi/kiosk/index.html` die Befehle selbst aus,
 in einer Rezeptseite die Rückweg-Leiste. Beide prüfen ID (`[A-Za-z0-9_-]`, höchstens 64 Zeichen) und
@@ -158,7 +159,7 @@ wie „Weiter“ (Ergänzung zur Festlegung vom 18.11.2026).
 ### Wie es funktioniert
 
 - Erkennung: Vosk (`pi/dienst/weckwort.py`) mit dem kleinen deutschen Modell `vosk-model-small-de-0.15` und
-  einer Grammatik, die nur „weiter“, „zurück“ und „[unk]“ (alles andere) kennt. Sie liest dieselben Rahmen
+  einer Grammatik aus „weiter“, „zurück“, „[unk]“ (alles andere) und ein paar Ablenkwörtern (`ABLENKWOERTER`: electra, elektro, hey, hei, alexa, jarvis, seit #165). Ein Treffer darauf blättert nie; ohne sie würde ein Ruf wie „Hey Elektra“ als „weiter“ erkannt (kuechen-display#115). Sie liest dieselben Rahmen
   von Kanal 0 wie der Rest des Dienstes (`mikro_schleife`), in einem eigenen Faden, damit die
   Mikrofon-Schleife nie wartet.
 - Es zählt nur ein Wort für sich allein, auch doppelt („weiter weiter“). „Wie geht es weiter“ erkennt die
@@ -167,11 +168,17 @@ wie „Weiter“ (Ergänzung zur Festlegung vom 18.11.2026).
   strengere Wahl; sie kostet vermutlich einige Treffer und lässt sich in `wort_lesen` lockern.
 - Dasselbe Wort nicht zweimal innerhalb von 1,5 Sekunden.
 - Rezept offen: Die Rückweg-Erweiterung meldet alle 2 Sekunden `POST /rezept {"offen": true}` (auch bei
-  verborgener Seite, anders als die Abfrage von `/lage`). Der Dienst lässt die Meldung nach 8 Sekunden ohne
+  verborgener Seite, anders als die Abfrage von `/lage`). Die Meldung trägt außer `offen` auch `id`, `portionen`
+  und `stand` des Rezepts. Der Dienst lässt die Meldung nach 8 Sekunden ohne
   Nachricht verfallen. Ist das Display seit der letzten Meldung dunkel geworden, verfällt sie nicht: Ein beim
   Einschlafen offenes Rezept bleibt offen, bis das Display wieder an ist oder die Kiosk-Seite sich meldet. Die
   Erweiterung meldet beim Verlassen der Seite „zu“, und der Dienst setzt „offen“ zurück, wenn die Kiosk-Seite
   sich verbindet.
+- Rezept an die Bridge (rundfunk#246): Der Dienst macht aus `/rezept` die Nachricht `rezept` (`rezept_nachricht` in
+  `pi/dienst/vertrag.py`) und schickt sie an die Bridge, aber nur, wenn sie sich von der letzten unterscheidet. Nach
+  jedem `hallo` schickt er den letzten Stand noch einmal, jedoch nur, solange die Seite ihn meldet (`rezept.gilt`,
+  Frist `REZEPT_FRIST_S` = 8 Sekunden, mit der Ausnahme für ein dunkles Display). Elektra liest ihn mit dem Werkzeug
+  `offenes_rezept`.
 - Display dunkel oder hell: Der Schlafwächter meldet es mit `GET /wach?dunkel=0|1` und dem Header `X-Kuechen: 1` (`docs/schlafen.md`; ohne Header antwortet der Dienst 403, das reine Lesen von `/wach` braucht ihn nicht). Schlägt die Meldung fehl, wiederholt der Wächter sie dreimal und schreibt jeden Fehlschlag ins Journal. Eine
   Meldung gilt 15 Sekunden. Davor und danach ist der Zustand unbekannt, und unbekannt heißt wecken, nicht
   blättern: Ein Wecken bei hellem Display schadet nicht, ein Blättern bei dunklem bliebe unbemerkt.
