@@ -53,6 +53,7 @@ Tipp aufs Mikrofon und leuchtet orange, solange Elektra dran ist.
 | `rezept_oeffnen` | „öffne das Rezept Caesar Salad“ (nach `search_recipes`) | öffnet die Übersicht des Rezepts, `mise-en-place.fhuber.com/de/kd/recipes/<id>/overview`; die ID kommt aus `search_recipes`. Die Übersicht und nicht die Koch-Ansicht, weil man dort die Portionen einstellt; „weiter“ startet das Kochen (#141) |
 | `rezepte_suchen` | „zeig mir Hähnchenrezepte“, „zeig mir die Liste“ | öffnet die Rezeptauswahl und setzt den Begriff ins Suchfeld, auf demselben Weg wie das Diktat (`setzeWert` in `rueckweg.js`). Von einer anderen Seite aus hängt die Leiste `#kd-suche=<Begriff>` an die Adresse der Auswahl; nach der Navigation liest das Inhaltsskript den Hash, entfernt ihn und füllt das Feld. Beide Werkzeuge gibt es nur, wenn der Dienst `rezepte` in `APPS` meldet (#141) |
 | `offenes_rezept` | „welches Rezept habe ich offen?“ | kein Befehl ans Display: Elektra bekommt von der Bridge den zuletzt gemeldeten Stand (Rezept-ID, Portionen, Schritt) und liest das Rezept mit `read_recipe`. Das Display meldet ihn mit der Nachricht `rezept` (rundfunk#246); das Werkzeug gibt es nur mit der App `rezepte` |
+| `timer_stellen`, `timer_abfragen`, `timer_loeschen` | „stell einen Timer auf 18 Minuten für die Nudeln“, „wie lange noch?“, „Timer aus“ | Timer der Bridge, siehe „Timer“ unten. Gibt es nur für Timer, die an diesem Gerät gestellt wurden (kuechen-display#49) |
 
 Auf der Kiosk-Seite (Heute, Morgen, Apps) führt `pi/kiosk/index.html` die Befehle selbst aus,
 in einer Rezeptseite die Rückweg-Leiste. Beide prüfen ID (`[A-Za-z0-9_-]`, höchstens 64 Zeichen) und
@@ -88,6 +89,38 @@ Reihenfolge der Änderungen, der zuletzt gemeldete Wert ist der Endstand. Die Br
 Leitung wird nichts gesendet und nichts aufgehoben; beim nächsten Verbinden steht der Stand im hallo. Eine
 Bridge ohne diese Nachricht warnt im Log und ignoriert das Feld im hallo. Von der Bridge zum Display gilt
 weiter `{"type":"lautstaerke","wert":0..100}`.
+
+## Timer
+
+Seit kuechen-display#49. Entschieden am 16.12.2026: Der Alarm läutet nur an dem Gerät, an dem der Timer gestellt wurde (Küche oder Studio). Der Ton läuft bis zu einem Tipp, bis zur flachen Hand oder bis „Timer aus“, höchstens zwei Minuten. Elektra sagt einmal an, dass der Timer abgelaufen ist.
+
+Die Bridge führt die Timer (rundfunk `timer.py`, SQLite, überlebt einen Neustart). Elektra stellt sie mit den Werkzeugen `timer_stellen` (Minuten oder Sekunden, Name), `timer_abfragen` und `timer_loeschen`; das Modell reicht Zahlen durch, das Ende rechnet der Code. Die Karte auf „Heute“ und die Koch-Ansicht von mise-en-place stellen sie über `POST /timer` des Küchen-Dienstes (der schickt `timer_stellen` an die Bridge).
+
+Vertrag, vollständig in `rundfunk/README.md` und `netzgeraet.py`:
+
+- Display zur Bridge: `{"type":"timer_stellen","name"?,"sekunden"}`, `{"type":"timer_loeschen","id"}`, `{"type":"timer_ruhe","id"}` (Alarm beendet, die Bridge löscht den Timer).
+- Bridge zum Display: `{"type":"timer","timer":[{"id","name","rest_s","dauer_s","klingelt"}]}`, immer der ganze Stand dieses Geräts, nach jedem `hallo` und bei jeder Änderung. Unbekannte Nachrichten ignoriert jede Seite, die Reihenfolge beim Ausrollen ist frei.
+
+Was der Dienst daraus macht (`pi/dienst/timer.py`, `dienst.py`):
+
+- Er rechnet `rest_s` auf die eigene monotone Uhr um und läutet zum Ende selbst, auch ohne Verbindung zur Bridge.
+- Zur Seite geht das Ereignis `timer` nur, wenn sich anzeigt, was zu sehen ist: ganze Minuten („noch 12 min“), in der letzten Minute Sekunden („noch 45 s“), im Ablauf „fertig“. Dazu kommen `timer` in `/lage` (für die Koch-Ansicht) und der Stand beim Verbinden von `/ereignisse`.
+- Der Ton `pi/ton/wecker.wav` (Erzeugung: `pi/ton/wecker_erzeugen.py`) läuft im Kreis in demselben `pw-cat`-Strom wie Elektras Stimme, leiser (Faktor 0,35), wenn sie spricht. Nach 120 s endet der Ton, die Karte bleibt auf „fertig“, bis jemand tippt.
+- Beenden: Tipp auf die Karte (`POST /timer/ruhe`), flache Hand (die Geste beendet zuerst einen laufenden Alarm und geht dann wie bisher an Elektra), „Timer aus“. Hat die Hand den Alarm beendet, während der Ton nicht mehr läuft, gehört sie wieder Elektra, die Karte bleibt.
+- Beendet jemand den Alarm ohne Verbindung, merkt sich der Dienst das und schickt `timer_ruhe` nach dem nächsten `hallo`. Bis dahin bleibt der Timer verborgen.
+- Die Ansage macht die Bridge über Live (`vorlesen`), nur am stellenden Gerät und nicht mitten im Gespräch. Ist Live nicht erreichbar, spielt sie den Piper-Satz „Timer abgelaufen.“. Das Studio (ESP32) bekommt von der Bridge einen kurzen Piepton und die Ansage, danach löscht sie den Timer, weil dort niemand quittieren kann.
+
+Grenzen: höchstens 8 Timer je Gerät, höchstens 24 Stunden, ganze Sekunden, Name höchstens 40 Zeichen. Ein gleicher Name am gleichen Gerät ersetzt den laufenden Timer. Eine abgelehnte Anfrage (zu viele, ungültig) wird nur im Log der Bridge vermerkt.
+
+Nicht gebaut: Zeiterkennung im Schritttext und Knopf „18 min starten“ (mise-en-place, eigenes Issue), Leuchtleiste (#17), die neue Apps-Seite (#10). Die Timer-Kachel auf der Apps-Seite zeigt nur die laufenden Timer mit „Löschen“; Stellen von Hand fehlt noch.
+
+### Abnahme am Gerät (noch nicht gemacht)
+
+1. „Hey Elektra, stell einen Timer auf eine Minute.“ Karte unter dem Wetter, „noch 1 min“, dann Sekunden.
+2. Zum Ende: Ton, weißer Rand, „fertig“, Elektra sagt den Timer an. Tippen beendet, die Karte verschwindet.
+3. Dasselbe mit der flachen Hand und mit „Timer aus“ (der Ton darf die Erkennung nicht stören; das ist die offene Frage).
+4. Netzwerk am Pi trennen, Timer stellen ist dann nicht möglich, ein laufender läutet trotzdem.
+5. `sudo systemctl restart kuechen-dienst` mit laufendem Timer: der Stand kommt nach dem `hallo` zurück.
 
 ## Diktat ins Suchfeld
 

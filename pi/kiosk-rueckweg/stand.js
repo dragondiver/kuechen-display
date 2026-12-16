@@ -189,4 +189,23 @@ function kdRezeptInfo(pfad, suche) {
   return { id: m[1], portionen: n >= 1 ? n : null };
 }
 
-if (typeof module !== 'undefined') module.exports = { kdRezeptInfo, kdReiterNummer, kdSchonDa, kdStandLesen, kdStandSchluessel, kdStandSatz, kdSprung, kdTasteOhneWirkung };
+// Timer aus der Koch-Ansicht (kuechen-display#49). Die Seite schickt per postMessage
+// { quelle: 'kd-seite', art: 'timer_stellen', id, name?, sekunden }; hier wird geprüft, was zum Dienst
+// weitergeht. Dieselben Grenzen wie POST /timer (pi/dienst/timer.py, stellen_pruefen): ganze Sekunden von
+// 1 bis 86400, Name höchstens 40 Zeichen. Ergebnis { daten } oder { fehler }.
+const KD_TIMER_MAX_S = 24 * 3600;
+const KD_TIMER_NAME_MAX = 40;
+function kdTimerAuftrag(nachricht) {
+  if (!nachricht || typeof nachricht !== 'object' || nachricht.quelle !== 'kd-seite' || nachricht.art !== 'timer_stellen') return null;
+  const s = nachricht.sekunden;
+  if (!Number.isInteger(s) || s < 1 || s > KD_TIMER_MAX_S) return { fehler: 'Die Dauer muss von 1 Sekunde bis 24 Stunden gehen.' };
+  const daten = { sekunden: s };
+  if (nachricht.name !== undefined && nachricht.name !== null) {
+    if (typeof nachricht.name !== 'string') return { fehler: 'Der Name muss Text sein.' };
+    const name = nachricht.name.split(/\s+/).filter(Boolean).join(' ').slice(0, KD_TIMER_NAME_MAX).trim();
+    if (name) daten.name = name;
+  }
+  return { daten: daten };
+}
+
+if (typeof module !== 'undefined') module.exports = { kdRezeptInfo, kdReiterNummer, kdSchonDa, kdStandLesen, kdStandSchluessel, kdStandSatz, kdSprung, kdTasteOhneWirkung, kdTimerAuftrag };
