@@ -54,7 +54,7 @@ from lautstaerke import Lautstaerke, pipewire_anteil, pruefen
 from netz import Netz, hat_route
 from sperre import HINWEIS_FEHLER, Sperre
 from statisch import StatischOhneCache
-from timer import Timerstand, Weckerton, mischen, stellen_pruefen
+from timer import Timerstand, Weckerton, mischen, standardname, stellen_pruefen
 from vertrag import (
     NICHT_ERREICHBAR,
     RAHMEN_BYTES,
@@ -222,6 +222,7 @@ lautstaerke_stand = Lautstaerke(LAUTSTAERKE_DATEI)
 # (ton/wecker.wav, Herkunft pi/ton/README.md) läuft über dieselbe Ausgabe wie Elektras Stimme.
 WECKER_DATEI = GRUSS_ORDNER / "wecker.wav"
 timer_stand = Timerstand()
+TIMER_VOLL = "Es laufen schon 8 Timer"  # Satz für die Seite, wenn die Bridge den neunten ablehnen würde
 weckerton = Weckerton()
 timer_anzeige_letzte: list | None = None
 TIMER_TAKT_S = 0.5
@@ -555,6 +556,9 @@ class Handler(StatischOhneCache):
             nachricht, fehler = stellen_pruefen(daten)
             if nachricht is None:
                 return self.antworte(400, {"fehler": fehler})
+            name = nachricht.get("name") or standardname(nachricht["sekunden"])
+            if timer_stand.voll_fuer(name):
+                return self.antworte(409, {"fehler": TIMER_VOLL})
             if not an_bruecke(nachricht):
                 return self.antworte(503, {"fehler": NICHT_ERREICHBAR})
             log.info(
