@@ -282,3 +282,63 @@ def test_mischen_legt_den_ton_leiser_unter_die_stimme_und_begrenzt():
         -5,
     ]
     assert mischen(ton, None) == ton
+
+
+# --- „Timer aus“ ohne Weckwort (nur bei läutendem Alarm) ----------------------------------------
+
+
+def test_timer_aus_nur_das_wort_allein_zaehlt():
+    from weckwort import timer_aus_lesen
+
+    for ja in ("timer aus", "aus", "aus aus", "Timer Aus"):
+        assert timer_aus_lesen(ja), ja
+    for nein in (
+        "",
+        "timer",
+        "[unk] aus",
+        "aus [unk]",
+        "mach das licht aus",
+        "weiter",
+        "zurück",
+        "electra",
+        "timer weiter",
+    ):
+        assert not timer_aus_lesen(nein), nein
+
+
+def test_timer_aus_hoert_nur_bei_laeutendem_ton_und_wenn_niemand_sonst_dran_ist():
+    from weckwort import NACHLAUF_S, TimerAus
+
+    t = TimerAus()
+    assert not t.hoert(False, False, 0.0)
+    assert t.hoert(True, False, 0.0)
+    assert not t.hoert(True, True, 1.0)  # Elektra spricht
+    assert not t.hoert(True, False, 1.0 + NACHLAUF_S - 0.1)  # Nachlauf
+    assert t.hoert(True, False, 1.0 + NACHLAUF_S + 0.1)
+
+
+def test_timer_aus_wirkt_nicht_ohne_alarm_und_nicht_doppelt():
+    from weckwort import ENTPRELL_S, TimerAus
+
+    t = TimerAus()
+    assert t.wort("timer aus", False, False, 0.0) is False  # nichts läutet
+    assert t.wort("timer aus", True, False, 1.0) is True
+    assert t.wort("timer aus", True, False, 1.0 + ENTPRELL_S / 2) is False  # Nachhall
+    assert t.wort("timer aus", True, False, 1.0 + ENTPRELL_S + 0.1) is True
+    assert t.wort("weiter", True, False, 20.0) is False  # blättert hier nie
+
+
+def test_zweiter_erkenner_nutzt_dasselbe_modell():
+    from weckwort import TIMER_AUS_GRAMMATIK, VoskErkenner
+
+    class Kaldi:
+        def __init__(self, modell, rate, grammatik):
+            self.args = (modell, rate, grammatik)
+
+    class Vosk:
+        KaldiRecognizer = Kaldi
+
+    e = VoskErkenner(Vosk, "modell", 16000)
+    z = e.weiterer(TIMER_AUS_GRAMMATIK)
+    assert z.erkenner.args == ("modell", 16000, TIMER_AUS_GRAMMATIK)
+    assert e.erkenner.args[2] != TIMER_AUS_GRAMMATIK

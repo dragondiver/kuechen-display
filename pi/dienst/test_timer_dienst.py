@@ -301,3 +301,66 @@ def test_weckerton_laeuft_in_der_wiedergabe_unter_elektras_stimme(
     assert rahmen is not None and len(rahmen) == RAHMEN_BYTES
     dienst.timer_stand.quittieren(False)
     assert wecker.naechster(dienst.timer_stand.ton_an()) is None
+
+
+# --- „Timer aus“ gesprochen -----------------------------------------------------------------------
+
+
+@pytest.fixture
+def aus(monkeypatch):
+    from weckwort import TimerAus
+
+    monkeypatch.setattr(dienst, "timer_aus", TimerAus())
+    monkeypatch.setattr(dienst, "weckwort_belegt", lambda: False)
+
+
+def test_gesprochenes_timer_aus_beendet_den_alarm_wie_der_tipp(aus, frisch, seite):
+    dienst.timer_stand.von_bridge([eintrag(rest=0, klingelt=True)], time.monotonic())
+    assert dienst.timer_stand.ton_an()
+    dienst.timer_aus_text("timer aus")
+    assert frisch == [{"type": "timer_ruhe", "id": 1}]
+    assert not dienst.timer_stand.ton_an()
+    assert ereignisse(seite)[-1][1]["timer"] == []
+
+
+def test_ohne_laeutenden_ton_tut_timer_aus_nichts(aus, frisch):
+    dienst.timer_stand.von_bridge([eintrag(rest=900)], time.monotonic())
+    dienst.timer_aus_text("timer aus")
+    dienst.timer_aus_text("aus")
+    assert frisch == []
+    assert len(dienst.timer_stand.anzeige(time.monotonic())) == 1
+
+
+def test_nach_dem_ton_bleibt_die_karte_und_timer_aus_wirkt_nicht(aus, frisch):
+    t0 = time.monotonic()
+    dienst.timer_stand.von_bridge([eintrag(rest=1)], t0)
+    dienst.timer_stand.takt(t0 + 1)
+    dienst.timer_stand.takt(t0 + 1 + ALARM_S)
+    dienst.timer_aus_text("timer aus")
+    assert frisch == []
+
+
+def test_timer_aus_wird_nicht_gehoert_wenn_nichts_laeutet(aus, monkeypatch):
+    from weckwort import Lauscher
+
+    class Nichts:
+        def ton(self, d):
+            return None
+
+        def zuruecksetzen(self):
+            pass
+
+    monkeypatch.setattr(
+        dienst, "timer_aus_lauscher", Lauscher(Nichts(), lambda t: None)
+    )
+    assert dienst.timer_aus_hoert() is False
+    dienst.timer_stand.von_bridge([eintrag(rest=0, klingelt=True)], time.monotonic())
+    assert dienst.timer_aus_hoert() is True
+
+
+def test_blaetterwort_waehrend_des_alarms_blaettert_nicht_und_beendet_nichts(
+    aus, frisch
+):
+    dienst.timer_stand.von_bridge([eintrag(rest=0, klingelt=True)], time.monotonic())
+    dienst.timer_aus_text("weiter")
+    assert frisch == [] and dienst.timer_stand.ton_an()

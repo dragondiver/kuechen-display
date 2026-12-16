@@ -106,7 +106,8 @@ Was der Dienst daraus macht (`pi/dienst/timer.py`, `dienst.py`):
 - Er rechnet `rest_s` auf die eigene monotone Uhr um und läutet zum Ende selbst, auch ohne Verbindung zur Bridge.
 - Zur Seite geht das Ereignis `timer` nur, wenn sich anzeigt, was zu sehen ist: ganze Minuten („noch 12 min“), in der letzten Minute Sekunden („noch 45 s“), im Ablauf „fertig“. Dazu kommen `timer` in `/lage` (für die Koch-Ansicht) und der Stand beim Verbinden von `/ereignisse`.
 - Der Ton `pi/ton/wecker.wav` (Erzeugung: `pi/ton/wecker_erzeugen.py`) läuft im Kreis in demselben `pw-cat`-Strom wie Elektras Stimme, leiser (Faktor 0,35), wenn sie spricht. Nach 120 s endet der Ton, die Karte bleibt auf „fertig“, bis jemand tippt.
-- Beenden: Tipp auf die Karte (`POST /timer/ruhe`), flache Hand (die Geste beendet zuerst einen laufenden Alarm und geht dann wie bisher an Elektra), „Timer aus“. Hat die Hand den Alarm beendet, während der Ton nicht mehr läuft, gehört sie wieder Elektra, die Karte bleibt.
+- Beenden: Tipp auf die Karte (`POST /timer/ruhe`), flache Hand (die Geste beendet zuerst einen laufenden Alarm und geht dann wie bisher an Elektra), „Timer aus“.
+- „Timer aus“ ohne Weckwort: Solange der Alarmton läutet, bekommt ein zweiter Vosk-Erkenner (`TimerAus` in `weckwort.py`, gleiches Modell, eigene Grammatik `TIMER_AUS_GRAMMATIK`) den Ton von Kanal 0. Es zählt nur „timer aus“ oder „aus“ für sich allein (auch doppelt); „aus“ mit anderen Wörtern, „timer“ allein und die Blätterwörter lösen nichts aus und blättern hier nie. Er hört nicht, wenn kein Ton läutet (auch nicht nach den zwei Minuten, die Karte bleibt dann bis zum Tipp), und nicht, wenn Elektra, ein Diktat oder die Wiedergabe dran sind plus 1,5 s Nachlauf; im Gespräch gilt Elektras `timer_loeschen`. Derselbe Weg wie der Tipp (`quittieren`, dann `timer_ruhe` an die Bridge). Er hängt am Schalter `WECKWORT` und am Modell: ohne Vosk gibt es kein gesprochenes „Timer aus“, Tipp und Hand gehen weiter. Dasselbe Wort nicht zweimal in 1,5 s. Hat die Hand den Alarm beendet, während der Ton nicht mehr läuft, gehört sie wieder Elektra, die Karte bleibt.
 - Beendet jemand den Alarm ohne Verbindung, merkt sich der Dienst das und schickt `timer_ruhe` nach dem nächsten `hallo`. Bis dahin bleibt der Timer verborgen.
 - Die Ansage macht die Bridge über Live (`vorlesen`), nur am stellenden Gerät und nicht mitten im Gespräch. Ist Live nicht erreichbar, spielt sie den Piper-Satz „Timer abgelaufen.“. Das Studio (ESP32) bekommt von der Bridge einen kurzen Piepton und die Ansage, danach löscht sie den Timer, weil dort niemand quittieren kann.
 
@@ -118,7 +119,7 @@ Nicht gebaut: Zeiterkennung im Schritttext und Knopf „18 min starten“ (mise-
 
 1. „Hey Elektra, stell einen Timer auf eine Minute.“ Karte unter dem Wetter, „noch 1 min“, dann Sekunden.
 2. Zum Ende: Ton, weißer Rand, „fertig“, Elektra sagt den Timer an. Tippen beendet, die Karte verschwindet.
-3. Dasselbe mit der flachen Hand und mit „Timer aus“ (der Ton darf die Erkennung nicht stören; das ist die offene Frage).
+3. Dasselbe mit der flachen Hand und mit „Timer aus“ ohne Weckwort, während der Ton läutet. Offen: ob der XVF3800 den eigenen Alarmton auf Kanal 0 genug herausrechnet, damit die Erkennung „timer aus“ versteht (`journalctl -u kuechen-dienst | grep "Timer aus"`).
 4. Netzwerk am Pi trennen, Timer stellen ist dann nicht möglich, ein laufender läutet trotzdem.
 5. `sudo systemctl restart kuechen-dienst` mit laufendem Timer: der Stand kommt nach dem `hallo` zurück.
 

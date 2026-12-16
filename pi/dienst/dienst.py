@@ -71,7 +71,17 @@ from vertrag import (
 )
 from vorpuffer import Vorpuffer
 from wach import Wach
-from weckwort import NICHTS, VOR, WECKEN, ZURUECK, Lauscher, Weckwort, erkenner_laden
+from weckwort import (
+    NICHTS,
+    TIMER_AUS_GRAMMATIK,
+    VOR,
+    WECKEN,
+    ZURUECK,
+    Lauscher,
+    TimerAus,
+    Weckwort,
+    erkenner_laden,
+)
 
 PORT = 8080
 SEITE = os.environ.get(
@@ -187,6 +197,8 @@ WECKWORT_MODELL = Path(
 weckwort = Weckwort()
 weckwort_sperre = threading.Lock()
 lauscher: Lauscher | None = None
+timer_aus = TimerAus()  # „Timer aus“ ohne Weckwort, nur bei läutendem Alarm (#49)
+timer_aus_lauscher: Lauscher | None = None
 # Aktivierungswort „Hey Elektra“ (#111, docs/stimme-und-geste.md). Schalter: AKTIVIERUNG=an|aus in der Unit.
 aktivierung = Aktivierung()
 aktivierung_sperre = threading.Lock()
@@ -810,10 +822,33 @@ def weckwort_text(text: str) -> None:
     )
 
 
+def timer_aus_hoert() -> bool:
+    """Bekommt die „Timer aus“-Erkennung gerade Ton? Nur solange ein Alarmton läutet."""
+    if timer_aus_lauscher is None or not timer_aus_lauscher.bereit:
+        return False
+    with weckwort_sperre:
+        return timer_aus.hoert(
+            timer_stand.ton_an(), weckwort_belegt(), time.monotonic()
+        )
+
+
+def timer_aus_text(text: str) -> None:
+    """Läuft im Faden der Erkennung: „Timer aus“ beendet den Alarm, auf demselben Weg wie der Tipp
+    auf die Karte und die flache Hand (quittieren und timer_ruhe an die Bridge)."""
+    with weckwort_sperre:
+        treffer = timer_aus.wort(
+            text, timer_stand.ton_an(), weckwort_belegt(), time.monotonic()
+        )
+    if not treffer:
+        return
+    log.info("Timer aus (gesprochen): %r", text)
+    timer_ruhe_senden(timer_stand.quittieren(True))
+
+
 def weckwort_starten() -> None:
     """Schalter WECKWORT=an|aus; Vosk und Modell werden erst hier geladen. Jeder Ausgang ins
     Journal, auch der stille Fall „aus“."""
-    global lauscher
+    global lauscher, timer_aus_lauscher
     schalter = os.environ.get("WECKWORT", "an").strip().lower()
     if schalter == "aus":
         log.info("Weckwort aus (WECKWORT=aus in der Unit)")
@@ -829,6 +864,10 @@ def weckwort_starten() -> None:
         return
     lauscher = Lauscher(erkenner, weckwort_text)
     thread_starten(lauscher.lauf, name="weckwort")
+    timer_aus_lauscher = Lauscher(
+        erkenner.weiterer(TIMER_AUS_GRAMMATIK), timer_aus_text, name="Timer aus"
+    )
+    thread_starten(timer_aus_lauscher.lauf, name="timer-aus")
     log.info(
         "Weckwort bereit (Modell %s), hört bei offenem Rezept zu", WECKWORT_MODELL.name
     )
@@ -1127,6 +1166,8 @@ def mikro_schleife(weiter=lambda: True, warten=time.sleep) -> None:
                     aufnahme.rahmen(ton)
             if lauscher is not None:
                 lauscher.rahmen(ton, weckwort_hoert())
+            if timer_aus_lauscher is not None:
+                timer_aus_lauscher.rahmen(ton, timer_aus_hoert())
             if aktivierung_lauscher is not None and aktivierung_lauscher.bereit:
                 # Hark hört auf Kanal 1; das Gespräch mit der Bridge bleibt auf Kanal 0.
                 hoeren = aktivierung_hoert()

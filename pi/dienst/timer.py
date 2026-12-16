@@ -6,7 +6,9 @@ Uhr des Displays um und läutet zum Ende selbst: Fällt WLAN oder die Bridge aus
 gestellter Timer trotzdem. Reine Logik ohne Netz und ohne Ton (test_timer.py).
 
 Ein Timer läutet, bis jemand ihn quittiert (Tipp auf die Karte, flache Hand, „Timer aus“ per Stimme),
-höchstens ALARM_S. Danach schweigt der Ton, die Karte bleibt auf „fertig“, bis jemand tippt.
+höchstens ALARM_S. Das gesprochene „Timer aus“ braucht kein Weckwort: Solange `ton_an()` gilt, hört ein
+zweiter Vosk-Erkenner darauf (weckwort.py, `TimerAus`; dienst.py, `timer_aus_text`) und quittiert über
+dasselbe `quittieren(nur_mit_ton=True)` wie die flache Hand. Ist der Ton nach ALARM_S vorbei, hört er nicht mehr. Danach schweigt der Ton, die Karte bleibt auf „fertig“, bis jemand tippt.
 Quittiert wird mit der Nachricht "timer_ruhe"; ging das ohne Leitung, geht sie nach dem nächsten
 „hallo“ nach, und der Timer bleibt bis dahin verborgen, auch wenn die Bridge ihn noch führt.
 """
