@@ -211,25 +211,24 @@ def naechste_seite(index, richtung):
 
 
 def test_blaettern_heute_vor_ist_morgen():
-    assert naechste_seite(2, "vor") == {"ziel": 3}
-
-
-def test_blaettern_morgen_vor_ist_letzte_seite():
-    assert naechste_seite(3, "vor") == {"fehler": "letzte Seite"}
-
-
-def test_blaettern_heute_zurueck_ist_apps_1():
-    assert naechste_seite(2, "zurueck") == {"ziel": 1}
-
-
-def test_blaettern_apps_stufen_einzeln():
-    assert naechste_seite(0, "vor") == {"ziel": 1}
     assert naechste_seite(1, "vor") == {"ziel": 2}
 
 
-def test_blaettern_apps_2_zurueck_ist_erste_seite():
+def test_blaettern_morgen_vor_ist_letzte_seite():
+    assert naechste_seite(2, "vor") == {"fehler": "letzte Seite"}
+
+
+def test_blaettern_heute_zurueck_sind_die_apps():
+    assert naechste_seite(1, "zurueck") == {"ziel": 0}
+
+
+def test_blaettern_apps_vor_ist_heute():
+    assert naechste_seite(0, "vor") == {"ziel": 1}
+
+
+def test_blaettern_apps_zurueck_ist_erste_seite():
     assert naechste_seite(0, "zurueck") == {"fehler": "erste Seite"}
 
 
 def test_blaettern_unbekannte_richtung():
-    assert "fehler" in naechste_seite(2, "seitwaerts")
+    assert "fehler" in naechste_seite(1, "seitwaerts")

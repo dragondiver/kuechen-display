@@ -1,5 +1,5 @@
 // Rückweg aus einer App (kuechen-display#10). Der Kiosk hat keine Tabs und keinen Zurück-Knopf.
-// Diese Leiste sitzt oben links über jeder https-Seite, die man von der Apps-Seite aus öffnet.
+// Diese Leiste sitzt oben links über jeder https-Seite (und dem Home-Assistant-Dashboard auf http), die man von der Apps-Seite aus öffnet.
 // Bei Spotify liegt sie über dem Logo; daneben ist die Kopfzeile bis zur Suche frei.
 // Die Musik läuft auf dem Evoke weiter, wenn man zurückgeht, weil Spotify Connect sie dort hält.
 // Der Mikro-Knopf rechts startet und beendet das Gespräch mit Elektra wie der Tipp aufs Mikrofon
@@ -144,7 +144,12 @@
   let diktatLage = function () {};  // wird unten vom Diktat gesetzt
   let letztesWort = null, gehoertZeitgeber = 0;  // Weckwort-Rückmeldung, siehe frage()
   const SEITEN = ['heute', 'morgen', 'apps'];
-  const APPS = { spotify: 'https://open.spotify.com/', rezepte: 'https://mise-en-place.fhuber.com/de/kd/recipes' };  // wie data-app in pi/kiosk/index.html
+  const APPS = {
+    spotify: 'https://open.spotify.com/',
+    rezepte: 'https://mise-en-place.fhuber.com/de/kd/recipes',
+    youtube: 'https://www.youtube.com/',
+    haus: 'http://raspi-agent.local:8123/haus-uebersicht/haus',
+  };  // wie data-app in pi/kiosk/index.html
   // Koch-Ansicht von mise-en-place (kuechen-display#75): /<locale>/kd/recipes/<id>, z. B. /de/kd/recipes/42.
   // Sie hört auf keydown an window (ArrowRight = nächster Schritt, ArrowLeft = vorheriger).
   const KOCH_ANSICHT = { host: 'mise-en-place.fhuber.com', pfad: /^\/[a-z]{2}(?:-[A-Za-z]+)?\/kd\/recipes\/[^/]+\/?$/ };

@@ -15,7 +15,7 @@ chrome.tabs.onUpdated.addListener(function (tabId, info, tab) {
   });
 });
 
-// Brücke zum Küchen-Dienst für rueckweg.js (#70). Die Leiste läuft in der https-Seite der App und
+// Brücke zum Küchen-Dienst für rueckweg.js (#70). Die Leiste läuft in der Seite der App (https oder das Home-Assistant-Dashboard) und
 // darf http://localhost nicht selbst abfragen; der Hintergrund darf es über host_permissions.
 const DIENST = 'http://localhost:8080';
 const ERLAUBT = ['/tipp', '/quittung', '/diktat/start', '/diktat/stopp', '/diktat/ergebnis', '/video', '/rezept', '/lautstaerke', '/timer'];

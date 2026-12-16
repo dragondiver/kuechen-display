@@ -99,7 +99,7 @@ MIKRO = os.environ.get("MIKRO_GERAET", "hw:CARD=L16K6Ch,DEV=0")
 # Apps, die die Kiosk-Seite per app_oeffnen öffnen kann; jede braucht eine Kachel mit
 # data-app=<name> in pi/kiosk/index.html (#70). Ohne Eintrag bietet die Bridge Elektra das
 # Werkzeug gar nicht erst an.
-APPS: list[str] = ["spotify", "rezepte"]
+APPS: list[str] = ["spotify", "rezepte", "youtube", "haus"]
 RAHMEN_S = RAHMEN_PROBEN / RATE
 # Home Assistant (docs/datenweg.md). Ohne HA_TOKEN läuft der Dienst weiter, nur ohne Wetter
 # und Termine.
@@ -436,7 +436,7 @@ class Handler(StatischOhneCache):
             return
         with ablage_sperre:
             offen = ablage.kiosk_vorn(time.monotonic())
-        # Die Kiosk-Seite ist vorn, also ist kein Rezept offen (die Erweiterung läuft nur in https-Seiten).
+        # Die Kiosk-Seite ist vorn, also ist kein Rezept offen (die Erweiterung läuft nur in https-Seiten und auf dem Home-Assistant-Dashboard).
         with weckwort_sperre:
             weckwort.rezept.zuruecksetzen()
         self.send_response(200)

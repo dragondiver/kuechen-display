@@ -130,7 +130,7 @@ eine Karte über allen Seiten: „Diktat läuft“ mit der wachsenden Liste, bei
 Karte, Alarmton und Bedienung stehen in `stimme-und-geste.md`, Abschnitt „Timer“. Für den Kiosk gilt:
 
 - `pi/kiosk/index.html`: Unter dem Wetter auf „Heute“ steht eine Karte, solange ein Timer läuft (bis zu drei Zeilen, dann „+n weitere“). Im Ablauf bekommt sie den weißen Rand und „fertig“; ein Tipp beendet den Alarm. Es gibt keine Animation. Die Kachel „Timer“ auf der Apps-Seite öffnet eine einfache Liste mit „Löschen“ (bei einem läutenden „Aus“).
-- Rückweg-Leiste (Manifest 29): `/timer` steht in `ERLAUBT` in `hintergrund.js`. In der Koch-Ansicht von mise-en-place stellt die Seite einen Timer per `window.postMessage({quelle:'kd-seite', art:'timer_stellen', id, name?, sekunden})` an sich selbst; `rueckweg.js` prüft ihn (`kdTimerAuftrag` in `stand.js`, mit Test) und ruft `POST /timer` auf. Zurück kommen Nachrichten mit `quelle:'kd-rueckweg'`: `bereit` (die Erweiterung ist da; auf `{quelle:'kd-seite', art:'hallo'}` kommt sie nochmal), `timer` (Stand aus `/lage`, bei jeder Änderung) und `timer_antwort` (`ok`, `fehler`). Die Seite zeigt ihren Knopf erst nach `bereit`. Die Seite von mise-en-place ist noch nicht gebaut.
+- Rückweg-Leiste (Manifest 30): `/timer` steht in `ERLAUBT` in `hintergrund.js`. In der Koch-Ansicht von mise-en-place stellt die Seite einen Timer per `window.postMessage({quelle:'kd-seite', art:'timer_stellen', id, name?, sekunden})` an sich selbst; `rueckweg.js` prüft ihn (`kdTimerAuftrag` in `stand.js`, mit Test) und ruft `POST /timer` auf. Zurück kommen Nachrichten mit `quelle:'kd-rueckweg'`: `bereit` (die Erweiterung ist da; auf `{quelle:'kd-seite', art:'hallo'}` kommt sie nochmal), `timer` (Stand aus `/lage`, bei jeder Änderung) und `timer_antwort` (`ok`, `fehler`). Die Seite zeigt ihren Knopf erst nach `bereit`. Die Seite von mise-en-place ist noch nicht gebaut.
 
 ### Rezeptschritt: Sprung und Stand (#142)
 
@@ -293,3 +293,22 @@ Die Kamera lag unter dem Display und schaute leicht nach oben, später sitzt sie
   Lizenz OFL, nur lateinische Zeichen). Auf dem Pi gibt es weder SF Pro noch Helvetica, und Nimbus
   Sans hat keinen dünnen Schnitt. Die Wahl ist ein Vorschlag (#15) und am Display noch nicht
   angesehen. Die Entwürfe in `docs/entwuerfe/ruhebildschirm.html` nutzen weiter die Apple-Systemschrift.
+
+## Apps-Seite (#10)
+
+Eine Seite links von Heute, Reihenfolge der Seiten: Apps ← Heute → Morgen/Woche (drei Punkte unten). Sechs Kacheln in zwei Reihen:
+
+| Kachel | Wirkung |
+|---|---|
+| Rezepte (orange) | öffnet die Rezepte von mise-en-place |
+| Anzeige | Ansicht mit den Reitern Ergebnis, Einkauf, News |
+| Timer | Liste der laufenden Timer (#49) |
+| Spotify | `https://open.spotify.com/` |
+| YouTube | `https://www.youtube.com/` |
+| Haus | Home-Assistant-Dashboard `http://raspi-agent.local:8123/haus-uebersicht/haus` |
+
+Elektra öffnet per Stimme („öffne YouTube“) die Kacheln mit Adresse. Der Dienst meldet dafür in `APPS` `spotify`, `rezepte`, `youtube`, `haus` an die Bridge. Timer und Anzeige sind Ansichten in der Seite selbst und stehen nicht darin.
+
+Anzeige: Ein Tipp wählt den Reiter. „Ergebnis“ zeigt das letzte Ergebnis von Elektra. Dafür gibt es noch keinen Speicher, bis dahin steht dort „Noch kein Ergebnis“. „Einkauf“ öffnet `https://mise-en-place.fhuber.com/de/shopping`, „News“ `https://www.tagesschau.de/`, beide im selben Fenster mit der Rückweg-Leiste. Die Anzeige per Stimme zu öffnen und zu füllen („zeig mir die Einkaufsliste“) braucht die Bridge und ist nicht gebaut.
+
+Haus: Die Seite läuft auf `http`. Die Rückweg-Leiste sitzt dort, weil das Manifest genau diesen Ursprung (`http://raspi-agent.local:8123/*`) zusätzlich nennt. Angemeldet ist der Home-Assistant-Benutzer `kueche` (kein Admin); er wird einmal am Display angemeldet und bleibt im Chromium-Profil.

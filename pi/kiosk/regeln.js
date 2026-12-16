@@ -22,9 +22,9 @@
     return !eigenAktiv && jetztMs >= schutzBisMs;
   }
   // Per Sprache blättern (rundfunk#238, Teil 2): Die Bridge kennt die offene Seite nicht, die Anzeige rechnet.
-  // Reihe wie auf dem Bildschirm und beim Wischen, links nach rechts: Apps 2, Apps 1, Heute, Morgen (Index 0 bis 3,
+  // Reihe wie auf dem Bildschirm und beim Wischen, links nach rechts: Apps, Heute, Morgen (Index 0 bis 2,
   // wie `seite` in index.html). `vor` geht nach rechts. Am Rand Fehler, kein Kreis.
-  const BLAETTER_SEITEN = 4;
+  const BLAETTER_SEITEN = 3;
   // Gibt { ziel: <Index> } oder { fehler: 'letzte Seite' } zurück.
   function naechsteSeite(index, richtung) {
     if (richtung !== 'vor' && richtung !== 'zurueck') return { fehler: 'Unbekannte Richtung: ' + richtung };
