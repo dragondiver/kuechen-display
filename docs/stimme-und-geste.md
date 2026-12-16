@@ -96,7 +96,9 @@ weiter `{"type":"lautstaerke","wert":0..100}`.
 
 Seit kuechen-display#49. Entschieden am 16.12.2026: Der Alarm läutet nur an dem Gerät, an dem der Timer gestellt wurde (Küche oder Studio). Der Ton läuft bis zu einem Tipp, bis zur flachen Hand oder bis „Timer aus“, höchstens zwei Minuten. Elektra sagt einmal an, dass der Timer abgelaufen ist.
 
-Die Bridge führt die Timer (rundfunk `timer.py`, SQLite, überlebt einen Neustart). Von Hand stellt man sie an der Timer-Kachel der Apps-Seite: feste Knöpfe 1, 3, 5, 10, 15 und 30 min (#174), jeder Tipp schickt `POST /timer` mit leerem Namen, also wie der Sprachbefehl ohne Namen. Die Grenzen prüft die Bridge; fehlt die Leitung, steht der Satz des Dienstes unter den Knöpfen. Lehnt die Bridge ab (neunter Timer), merkt das nur ihr Log, die Seite zeigt nichts. Darunter bleibt die Liste der laufenden Timer mit „Löschen“. Elektra stellt sie mit den Werkzeugen `timer_stellen` (Minuten oder Sekunden, Name), `timer_abfragen` und `timer_loeschen`; das Modell reicht Zahlen durch, das Ende rechnet der Code. Die Karte auf „Heute“ und die Koch-Ansicht von mise-en-place stellen sie über `POST /timer` des Küchen-Dienstes (der schickt `timer_stellen` an die Bridge).
+Die Bridge führt die Timer (rundfunk `timer.py`, SQLite, überlebt einen Neustart). Von Hand stellt man sie an der Timer-Kachel der Apps-Seite: feste Knöpfe 1, 3, 5, 10, 15 und 30 min (#174), jeder Tipp schickt `POST /timer` mit leerem Namen, also wie der Sprachbefehl ohne Namen. Die Grenzen prüft die Bridge; fehlt die Leitung, steht der Satz des Dienstes unter den Knöpfen. Tippt jemand denselben Knopf noch einmal, startet der Timer neu. Es kommt kein zweiter dazu, denn ein gleicher Name ersetzt den laufenden Timer (rundfunk `timer.py`). Die Bridge lehnt den neunten Timer ab und schreibt das nur in ihr Log. Die Seite zeigt keine Meldung. Darunter bleibt die Liste der laufenden Timer mit „Löschen“.
+
+Elektra stellt Timer mit den Werkzeugen `timer_stellen` (Minuten oder Sekunden, Name), `timer_abfragen` und `timer_loeschen`; das Modell reicht Zahlen durch, das Ende rechnet der Code. Die Karte auf „Heute“ und die Koch-Ansicht von mise-en-place stellen Timer über `POST /timer` des Küchen-Dienstes (der schickt `timer_stellen` an die Bridge).
 
 Vertrag, vollständig in `rundfunk/README.md` und `netzgeraet.py`:
 
@@ -116,14 +118,14 @@ Was der Dienst daraus macht (`pi/dienst/timer.py`, `dienst.py`):
 
 Grenzen: höchstens 8 Timer je Gerät, höchstens 24 Stunden, ganze Sekunden, Name höchstens 40 Zeichen. Ein gleicher Name am gleichen Gerät ersetzt den laufenden Timer. Eine abgelehnte Anfrage (zu viele, ungültig) wird nur im Log der Bridge vermerkt.
 
-Nicht gebaut: Zeiterkennung im Schritttext und Knopf „18 min starten“ (mise-en-place, eigenes Issue), Leuchtleiste (#17). Plus/Minus, Ziffernfeld und Namenswahl beim Stellen von Hand (kuechen-display#174: nur feste Knöpfe, wenn sie nicht reichen).
+Nicht gebaut: Leuchtleiste (#17). Plus/Minus, Ziffernfeld und Namenswahl beim Stellen von Hand (kuechen-display#174: nur feste Knöpfe, wenn sie nicht reichen).
 
 ### Abnahme am Gerät (noch nicht gemacht)
 
 1. „Hey Elektra, stell einen Timer auf eine Minute.“ Karte unter dem Wetter, „noch 1 min“, dann Sekunden.
 2. Zum Ende: Ton, weißer Rand, „fertig“, Elektra sagt den Timer an. Tippen beendet, die Karte verschwindet.
 3. Dasselbe mit der flachen Hand und mit „Timer aus“ ohne Weckwort, während der Ton läutet. Offen: ob der XVF3800 den eigenen Alarmton auf Kanal 0 genug herausrechnet, damit die Erkennung „timer aus“ versteht (`journalctl -u kuechen-dienst | grep "Timer aus"`).
-4. Timer-Kachel öffnen, jeden der sechs Knöpfe einmal tippen (nasse Finger): Karte unter dem Wetter und Eintrag in der Liste, „Löschen" wirkt. Bridge stoppen, Knopf tippen: Satz „Elektra ist gerade nicht erreichbar“ unter den Knöpfen.
+4. Timer-Kachel öffnen, jeden der sechs Knöpfe einmal tippen (nasse Finger): Karte unter dem Wetter und Eintrag in der Liste, „Löschen“ wirkt. Bridge stoppen, Knopf tippen: Satz „Elektra ist gerade nicht erreichbar“ unter den Knöpfen.
 5. Netzwerk am Pi trennen, Timer stellen ist dann nicht möglich, ein laufender läutet trotzdem.
 6. `sudo systemctl restart kuechen-dienst` mit laufendem Timer: der Stand kommt nach dem `hallo` zurück.
 
