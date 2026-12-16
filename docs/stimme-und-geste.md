@@ -49,7 +49,7 @@ Tipp aufs Mikrofon und leuchtet orange, solange Elektra dran ist.
 | Werkzeug | Beispiel | Wirkung |
 |---|---|---|
 | `seite_zeigen` | „zeig mir morgen“, „zurück zu heute“, „zeig die Apps“ | wechselt die Seite, aus einer App heraus zurück zum Kiosk |
-| `blaettern` | „blätter weiter“, „eine Seite zurück“ | `richtung` ist `vor` oder `zurueck`. Die Anzeige rechnet die nächste Seite selbst aus, in der Reihe wie beim Wischen: Apps 2, Apps 1, Heute, Morgen (rundfunk#238). `vor` geht nach rechts. Am Rand bleibt die Anzeige stehen und quittiert `ok:false` mit „letzte Seite“ oder „erste Seite“. Elektra sagt das kurz. Im offenen Rezept quittiert die Rückweg-Leiste „Rezept offen“, in einer offenen App „App offen“. Dort gilt `rezeptschritt` |
+| `blaettern` | „blätter weiter“, „eine Seite zurück“ | `richtung` ist `vor` oder `zurueck`. Die Anzeige rechnet die nächste Seite selbst aus, in der Reihe wie beim Wischen: Apps, Heute, Morgen (rundfunk#238). `vor` geht nach rechts. Am Rand bleibt die Anzeige stehen und quittiert `ok:false` mit „letzte Seite“ oder „erste Seite“. Elektra sagt das kurz. Im offenen Rezept quittiert die Rückweg-Leiste „Rezept offen“, in einer offenen App „App offen“. Dort gilt `rezeptschritt` |
 | `app_oeffnen` | „öffne Spotify“, „öffne Rezepte“ | öffnet die App; bietet die Bridge nur an, weil der Dienst `APPS = ["spotify", "rezepte"]` meldet |
 | `rezeptschritt` | „nächster Schritt“ | in der Koch-Ansicht von mise-en-place (`mise-en-place.fhuber.com/<locale>/kd/recipes/<id>`): `richtung` `vor` oder `zurueck` löst Pfeil rechts bzw. links aus, die Ansicht blättert. Auf der Rezeptauswahl (`/<locale>/kd/recipes`, ohne id) lösen `vor` und `zurueck` Pfeil runter bzw. hoch aus, die Liste blättert um eine Bildschirmhöhe. Auf der Übersicht eines Rezepts (`/<locale>/kd/recipes/<id>/overview`) löst `vor` Pfeil rechts aus (die Übersicht startet damit das Kochen), `zurueck` gibt dort eine kurze Fehlermeldung. Sonst hört Elektra „Es ist kein Rezept offen“ |
 | `rezept_oeffnen` | „öffne das Rezept Caesar Salad“ (nach `search_recipes`) | öffnet die Übersicht des Rezepts, `mise-en-place.fhuber.com/de/kd/recipes/<id>/overview`; die ID kommt aus `search_recipes`. Die Übersicht und nicht die Koch-Ansicht, weil man dort die Portionen einstellt; „weiter“ startet das Kochen (#141) |
@@ -116,7 +116,7 @@ Was der Dienst daraus macht (`pi/dienst/timer.py`, `dienst.py`):
 
 Grenzen: höchstens 8 Timer je Gerät, höchstens 24 Stunden, ganze Sekunden, Name höchstens 40 Zeichen. Ein gleicher Name am gleichen Gerät ersetzt den laufenden Timer. Eine abgelehnte Anfrage (zu viele, ungültig) wird nur im Log der Bridge vermerkt.
 
-Nicht gebaut: Zeiterkennung im Schritttext und Knopf „18 min starten“ (mise-en-place, eigenes Issue), Leuchtleiste (#17), die neue Apps-Seite (#10). Die Timer-Kachel auf der Apps-Seite zeigt nur die laufenden Timer mit „Löschen“; Stellen von Hand fehlt noch.
+Nicht gebaut: Zeiterkennung im Schritttext und Knopf „18 min starten“ (mise-en-place, eigenes Issue), Leuchtleiste (#17). Die Timer-Kachel auf der Apps-Seite zeigt nur die laufenden Timer mit „Löschen“; Stellen von Hand fehlt noch.
 
 ### Abnahme am Gerät (noch nicht gemacht)
 
