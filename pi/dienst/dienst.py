@@ -436,7 +436,7 @@ class Handler(StatischOhneCache):
             return
         with ablage_sperre:
             offen = ablage.kiosk_vorn(time.monotonic())
-        # Die Kiosk-Seite ist vorn, also ist kein Rezept offen (die Erweiterung läuft nur in https-Seiten).
+        # Die Kiosk-Seite ist vorn, also ist kein Rezept offen (die Erweiterung läuft nur in https-Seiten und auf dem Home-Assistant-Dashboard).
         with weckwort_sperre:
             weckwort.rezept.zuruecksetzen()
         self.send_response(200)

@@ -307,7 +307,7 @@ Eine Seite links von Heute, Reihenfolge der Seiten: Apps ← Heute → Morgen/Wo
 | YouTube | `https://www.youtube.com/` |
 | Haus | Home-Assistant-Dashboard `http://raspi-agent.local:8123/haus-uebersicht/haus` |
 
-Per Stimme („öffne YouTube“) gehen die Kacheln mit Adresse: `APPS` im Dienst meldet `spotify`, `rezepte`, `youtube`, `haus`. Timer und Anzeige sind Ansichten in der Seite selbst und stehen nicht darin.
+Elektra öffnet per Stimme („öffne YouTube“) die Kacheln mit Adresse. Der Dienst meldet dafür in `APPS` `spotify`, `rezepte`, `youtube`, `haus` an die Bridge. Timer und Anzeige sind Ansichten in der Seite selbst und stehen nicht darin.
 
 Anzeige: Ein Tipp wählt den Reiter. „Ergebnis“ zeigt das letzte Ergebnis von Elektra. Dafür gibt es noch keinen Speicher, bis dahin steht dort „Noch kein Ergebnis“. „Einkauf“ öffnet `https://mise-en-place.fhuber.com/de/shopping`, „News“ `https://www.tagesschau.de/`, beide im selben Fenster mit der Rückweg-Leiste. Die Anzeige per Stimme zu öffnen und zu füllen („zeig mir die Einkaufsliste“) braucht die Bridge und ist nicht gebaut.
 

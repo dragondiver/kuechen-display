@@ -50,7 +50,7 @@ Tipp aufs Mikrofon und leuchtet orange, solange Elektra dran ist.
 |---|---|---|
 | `seite_zeigen` | „zeig mir morgen“, „zurück zu heute“, „zeig die Apps“ | wechselt die Seite, aus einer App heraus zurück zum Kiosk |
 | `blaettern` | „blätter weiter“, „eine Seite zurück“ | `richtung` ist `vor` oder `zurueck`. Die Anzeige rechnet die nächste Seite selbst aus, in der Reihe wie beim Wischen: Apps, Heute, Morgen (rundfunk#238). `vor` geht nach rechts. Am Rand bleibt die Anzeige stehen und quittiert `ok:false` mit „letzte Seite“ oder „erste Seite“. Elektra sagt das kurz. Im offenen Rezept quittiert die Rückweg-Leiste „Rezept offen“, in einer offenen App „App offen“. Dort gilt `rezeptschritt` |
-| `app_oeffnen` | „öffne Spotify“, „öffne Rezepte“ | öffnet die App; bietet die Bridge nur an, weil der Dienst `APPS = ["spotify", "rezepte"]` meldet |
+| `app_oeffnen` | „öffne Spotify“, „öffne Rezepte“, „öffne YouTube“, „öffne Haus“ | öffnet die App; bietet die Bridge nur an, weil der Dienst `APPS = ["spotify", "rezepte", "youtube", "haus"]` meldet |
 | `rezeptschritt` | „nächster Schritt“ | in der Koch-Ansicht von mise-en-place (`mise-en-place.fhuber.com/<locale>/kd/recipes/<id>`): `richtung` `vor` oder `zurueck` löst Pfeil rechts bzw. links aus, die Ansicht blättert. Auf der Rezeptauswahl (`/<locale>/kd/recipes`, ohne id) lösen `vor` und `zurueck` Pfeil runter bzw. hoch aus, die Liste blättert um eine Bildschirmhöhe. Auf der Übersicht eines Rezepts (`/<locale>/kd/recipes/<id>/overview`) löst `vor` Pfeil rechts aus (die Übersicht startet damit das Kochen), `zurueck` gibt dort eine kurze Fehlermeldung. Sonst hört Elektra „Es ist kein Rezept offen“ |
 | `rezept_oeffnen` | „öffne das Rezept Caesar Salad“ (nach `search_recipes`) | öffnet die Übersicht des Rezepts, `mise-en-place.fhuber.com/de/kd/recipes/<id>/overview`; die ID kommt aus `search_recipes`. Die Übersicht und nicht die Koch-Ansicht, weil man dort die Portionen einstellt; „weiter“ startet das Kochen (#141) |
 | `rezepte_suchen` | „zeig mir Hähnchenrezepte“, „zeig mir die Liste“ | öffnet die Rezeptauswahl und setzt den Begriff ins Suchfeld, auf demselben Weg wie das Diktat (`setzeWert` in `rueckweg.js`). Von einer anderen Seite aus hängt die Leiste `#kd-suche=<Begriff>` an die Adresse der Auswahl; nach der Navigation liest das Inhaltsskript den Hash, entfernt ihn und füllt das Feld. Beide Werkzeuge gibt es nur, wenn der Dienst `rezepte` in `APPS` meldet (#141) |
@@ -72,7 +72,7 @@ Kachel (`pi/kiosk/index.html`) und den Eintrag in `APPS` von `pi/kiosk-rueckweg/
 
 **Befehle in einer App.** Ist eine App vorn, hält der Küchen-Dienst einen Befehl der Bridge vier
 Sekunden bereit. Die Rückweg-Leiste fragt jede Sekunde `GET http://localhost:8080/lage` mit dem Header
-`X-Kuechen: 1` ab (über `hintergrund.js`, weil die https-Seite localhost nicht selbst fragen darf; ohne den Header
+`X-Kuechen: 1` ab (über `hintergrund.js`, weil die Seite der App (https oder das Home-Assistant-Dashboard) localhost nicht selbst fragen darf; ohne den Header
 antwortet der Dienst 403, #120), bekommt Elektras
 Zustand und einen wartenden Befehl, führt ihn aus und quittiert. Holt ihn niemand ab, hört Elektra
 „Die Anzeige ist nicht offen“. Als „App vorn“ gilt: Die Leiste hat in den letzten 2,5 Sekunden

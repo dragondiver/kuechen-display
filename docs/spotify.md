@@ -77,9 +77,8 @@ Spotify, lädt der Player neu und zeigt sie wieder an.
 
 Die Leiste ist eine kleine Chromium-Erweiterung in `pi/kiosk-rueckweg/` (`manifest.json`,
 `rueckweg.js`, dazu `hintergrund.js` für den Zoom und die Abfrage beim Küchen-Dienst). `pi/kiosk-start.sh` lädt sie mit `--load-extension`, `pi/push.sh` spiegelt sie nach
-`~/kuechen-display/kiosk-rueckweg/`. Sie setzt sich auf jede `https`-Seite und auf das Home-Assistant-Dashboard (`http://raspi-agent.local:8123`,
-genau dieser Ursprung, kein anderes `http`); die Ruhebildschirm-Seite selbst (`http://localhost`) bleibt frei.
-YouTube und Haus bekommen sie damit mit. Die Leiste steckt in einem Shadow-DOM, damit die CSS der Seite sie nicht
+`~/kuechen-display/kiosk-rueckweg/`. Sie setzt sich auf jede `https`-Seite und auf das Home-Assistant-Dashboard. Das Dashboard liegt auf `http://raspi-agent.local:8123`, genau dieser Ursprung, kein anderes `http`.
+Die Ruhebildschirm-Seite selbst (`http://localhost`) bleibt frei. YouTube und Haus bekommen die Leiste damit mit. Die Leiste steckt in einem Shadow-DOM, damit die CSS der Seite sie nicht
 verändert.
 
 **Chromium führt den Hintergrund (`hintergrund.js`) aus seinem Service-Worker-Speicher aus**, nicht
