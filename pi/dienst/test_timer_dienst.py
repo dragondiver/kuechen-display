@@ -11,7 +11,7 @@ from http.server import ThreadingHTTPServer
 
 import dienst
 import pytest
-from timer import ALARM_S, Timerstand, Weckerton
+from timer import ALARM_S, Timerstand, Weckerton, standardname
 from vertrag import RAHMEN_BYTES, Leitung
 
 HEADER = {"X-Kuechen": "1"}
@@ -50,6 +50,7 @@ def frisch(monkeypatch):
         return True
 
     monkeypatch.setattr(dienst, "an_bruecke", an_bruecke)
+    monkeypatch.setattr(dienst, "bruecke_steht", lambda: verbunden["ja"])
     return gesendet
 
 
@@ -166,6 +167,63 @@ def test_ohne_leitung_kommt_503_mit_dem_satz_fuer_die_seite(server, frisch):
     status, antwort = anfrage(server, "POST", "/timer", {"sekunden": 60})
     assert status == 503
     assert antwort == {"fehler": "Elektra ist gerade nicht erreichbar"}
+
+
+def acht_laufen():
+    liste = [eintrag(tid=i, name=f"Timer {i}") for i in range(1, 9)]
+    dienst.timer_stand.von_bridge(liste, time.monotonic())
+
+
+def test_neunter_timer_ist_409_mit_dem_satz_fuer_die_seite(server, frisch):
+    acht_laufen()
+    status, antwort = anfrage(server, "POST", "/timer", {"sekunden": 60})
+    assert status == 409
+    assert antwort == {"fehler": "Es laufen schon 8 Timer"}
+    assert frisch == []
+
+
+def test_gleicher_name_bei_acht_timern_geht_durch(server, frisch):
+    acht_laufen()
+    status, _ = anfrage(server, "POST", "/timer", {"name": "timer 3", "sekunden": 60})
+    assert status == 200
+    assert frisch == [{"type": "timer_stellen", "sekunden": 60, "name": "timer 3"}]
+
+
+def test_ohne_leitung_ist_503_auch_bei_vollem_stand(server, frisch):
+    acht_laufen()
+    frisch.verbunden["ja"] = False
+    status, antwort = anfrage(server, "POST", "/timer", {"sekunden": 60})
+    assert status == 503
+    assert antwort == {"fehler": "Elektra ist gerade nicht erreichbar"}
+
+
+def test_ohne_namen_zaehlt_der_standardname_als_gleicher_name(server, frisch):
+    liste = [eintrag(tid=i, name=f"Timer {i}") for i in range(1, 8)]
+    liste.append(eintrag(tid=8, name="1-Minuten-Timer"))
+    dienst.timer_stand.von_bridge(liste, time.monotonic())
+    status, _ = anfrage(server, "POST", "/timer", {"sekunden": 60})
+    assert status == 200
+    assert frisch == [{"type": "timer_stellen", "sekunden": 60}]
+
+
+def test_ohne_namen_und_ohne_treffer_ist_409(server, frisch):
+    acht_laufen()
+    status, _ = anfrage(server, "POST", "/timer", {"sekunden": 60})
+    assert status == 409
+    assert frisch == []
+
+
+@pytest.mark.parametrize(
+    "sekunden, name",
+    [
+        (3600, "1-Stunden-Timer"),
+        (7200, "2-Stunden-Timer"),
+        (120, "2-Minuten-Timer"),
+        (90, "90-Sekunden-Timer"),
+    ],
+)
+def test_standardname_wie_in_der_bridge(sekunden, name):
+    assert standardname(sekunden) == name
 
 
 @pytest.mark.parametrize("pfad", ["/timer", "/timer/loeschen", "/timer/ruhe"])

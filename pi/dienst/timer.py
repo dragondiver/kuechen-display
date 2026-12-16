@@ -30,6 +30,7 @@ log = logging.getLogger("dienst")
 ALARM_S = 120.0  # so lange läutet der Ton höchstens
 MAX_SEKUNDEN = 24 * 3600
 NAME_MAX = 40
+# Spiegel von MAX_TIMER in rundfunk (src/rundfunk/timer.py): mehr Timer führt die Bridge nicht.
 TIMER_MAX = 8
 # Der Weckerton wird leiser, solange Elektra spricht (er läuft über dieselbe Ausgabe).
 LEISE = 0.35
@@ -80,6 +81,15 @@ def stellen_pruefen(daten: dict) -> tuple[dict | None, str | None]:
     return nachricht, None
 
 
+def standardname(sekunden: int) -> str:
+    """Name, den die Bridge vergibt, wenn keiner kommt (rundfunk timer.py, standardname)."""
+    if sekunden % 3600 == 0:
+        return f"{sekunden // 3600}-Stunden-Timer"
+    if sekunden % 60 == 0:
+        return f"{sekunden // 60}-Minuten-Timer"
+    return f"{sekunden}-Sekunden-Timer"
+
+
 class Timerstand:
     """Die Timer dieses Displays. Mehrere Fäden greifen zu (Leitung, Takt, HTTP): alles unter `sperre`."""
 
@@ -89,6 +99,16 @@ class Timerstand:
         # bis dahin aus der Anzeige gehalten.
         self.ruhe_offen: set[int] = set()
         self.sperre = threading.RLock()
+
+    def voll_fuer(self, name: str) -> bool:
+        """Laufen schon TIMER_MAX Timer und keiner heißt so? Gleicher Name ersetzt bei der Bridge den alten
+        (Groß-/Kleinschreibung egal), dann ist Platz."""
+        with self.sperre:
+            if len(self.eintraege) < TIMER_MAX:
+                return False
+            return all(
+                e.name.casefold() != name.casefold() for e in self.eintraege.values()
+            )
 
     # --- von der Bridge ---------------------------------------------------------------------
     def von_bridge(self, liste: list, jetzt: float) -> None:
