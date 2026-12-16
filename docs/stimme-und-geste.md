@@ -14,7 +14,7 @@ der Anzeige wechseln.
 | Aktivierungswort „Hey Elektra“ | `pi/dienst/aktivierung.py` | im Küchen-Dienst, Hark in `~/kuechen-venv`, Gewichte unter `~/.cache/hark` |
 | Gerätewerte für die Bridge | `pi/bruecke/geraete.conf` | raspi-agent, `/etc/systemd/system/rundfunk.service.d/` |
 | Geheimnisse | nicht im Repo, 1Password `kuechen-display/.env` | Pi, `~/kuechen-display/.env` (Rechte 600); früher `~/.config/kuechen-display/geraete-token` |
-| Kameradienst | `pi/gesten/` | Pi, Dienst `kuechen-gesten`, nur beim Testen an |
+| Kameradienst | `pi/gesten/` | Pi, Dienst `kuechen-gesten`, läuft dauerhaft und startet mit dem Pi (Entscheidung 16.12.2026) |
 | Messskript Handpunkte | `pi/werkzeuge/handpunkte_messen.sh` | Pi, `~/kuechen-display/werkzeuge/` |
 
 Der Küchen-Dienst liefert die Kiosk-Seite auf `http://localhost:8080/` aus und schickt ihr
@@ -36,7 +36,9 @@ nicht.
 | Tipp, während sie spricht | sie hört sofort auf und hört wieder zu |
 | Tipp, während sie zuhört oder nachdenkt | Gespräch am Display beendet, Mikrofon zu |
 | Tipp, die Bridge ist nicht erreichbar (Mikrofon blass) | vier Sekunden „Elektra ist gerade nicht erreichbar“, es beginnt nichts (#50) |
-| flache Hand vor der Kamera, während sie spricht | wie Tipp beim Sprechen (Kamera nur beim Testen) |
+| flache Hand vor der Kamera, während sie spricht | wie Tipp beim Sprechen |
+| flache Hand vor der Kamera, ein Timer läutet | der Alarm geht aus (#49) |
+| Hand zügig nach links oder rechts wischen, Rezept offen | nächster oder vorheriger Schritt, wie das Weckwort „Weiter“/„Zurück“ (siehe „Gesten blättern das Rezept“) |
 
 Das Mikrofon sitzt auf der Seite „Heute“ an der Figur. In einer App wie Spotify ist die Kiosk-Seite
 weg; dort ist der Mikro-Knopf ganz rechts in der Rückweg-Leiste oben links (#70). Er wirkt wie der
@@ -467,7 +469,7 @@ Das Skript spiegelt `pi/`, die Wetterbilder und die Figur (F2), ruft auf dem Pi
 `install-kiosk.sh` auf und lädt den Kiosk neu. Einzelheiten: `docs/deploy.md`.
 
 `install-kiosk.sh` legt `~/kuechen-venv` (`websockets`, `vosk`) und `~/gesten-venv` (MediaPipe) an,
-installiert beide Units, startet `kuechen-dienst` und lässt `kuechen-gesten` aus.
+installiert beide Units, startet `kuechen-dienst` neu und schaltet `kuechen-gesten` ein (`enable` und Neustart).
 
 ## Prüfen
 
@@ -505,17 +507,56 @@ Einen Text in der Zeile der Seite anzeigen (zum Beispiel Anweisungen beim Messen
 ssh kuechen-display.local 'curl -s -X POST -H "X-Kuechen: 1" -d "{\"text\": \"Hallo\"}" http://127.0.0.1:8080/hinweis'
 ```
 
-## Kamera beim Testen
+## Kamera im Alltag
 
-Die Kamera läuft nur beim Testen (Entscheidung 8.11.2026).
+Seit dem 16.12.2026 läuft `kuechen-gesten` dauerhaft und startet mit dem Pi (Entscheidung Florian,
+sie ersetzt „Kamera nur beim Testen“ vom 8.11.2026). Wofür: die flache Hand beendet einen läutenden
+Timer, und Wischen blättert die Schritte eines offenen Rezepts. Die Bilder bleiben auf dem Pi: Die
+Kamera wird im Dienst gelesen, MediaPipe wertet sie im selben Prozess aus, nichts wird gespeichert oder
+gesendet. Es gehen nur die erkannten Gesten (`wischen`, `stopp`) und die Handposition für die
+Debug-Zeile an den Küchen-Dienst auf `127.0.0.1`.
+
+Anhalten, etwa zum Messen oder mit `rpicam-hello` (Kamera und Dienst gehen nicht gleichzeitig):
+
+```bash
+ssh kuechen-display.local 'sudo systemctl stop kuechen-gesten'
+```
+
+Danach wieder starten (nach einem Neustart des Pi oder `pi/push.sh` läuft sie ohnehin wieder):
 
 ```bash
 ssh kuechen-display.local 'sudo systemctl start kuechen-gesten'
 ```
 
+Last und Fehlauslöser im Alltag sind noch nicht gemessen (kuechen-display#2). Das Journal zeigt jede
+Minute die Zeile `Kamera: … Bilder/s, … CPU … %` und jede Geste als `Geste: {...}`:
+
 ```bash
-ssh kuechen-display.local 'sudo systemctl stop kuechen-gesten'
+ssh kuechen-display.local 'journalctl -u kuechen-gesten -f | grep -E "Geste|Kamera:"'
 ```
+
+### Gesten blättern das Rezept
+
+Der Weg vom Wischen zum Rezeptschritt: `gesten.py` erkennt das Wischen und schickt `POST /geste` an den
+Küchen-Dienst. Ist die Kiosk-Seite vorn, bekommt sie die Geste als Ereignis und blättert die Seiten. Ist
+ein Rezept von mise-en-place offen (die Rückweg-Erweiterung meldet es alle 2 s mit `POST /rezept`), legt der
+Dienst stattdessen den Befehl `rezeptschritt` mit `vor` (nach links gewischt) oder `zurueck` (nach rechts) ab.
+Die Erweiterung holt ihn über `/lage` und schickt `ArrowRight` oder `ArrowLeft` an die Koch-Ansicht: derselbe
+Weg wie beim Weckwort. Bei dunklem Display geschieht nichts. Die Stopp-Geste geht dagegen immer weiter.
+Am Display noch nicht geprüft.
+
+Die Kamera ist nicht pausiert, während das Display schläft. Der Dienst kennt den Zustand (`/wach?dunkel=`),
+aber `pi/dienst/wach.py` kennt den Alarm eines Timers nicht als Grund, das Display wachzuhalten oder zu
+wecken. Pausierte die Kamera im Schlaf, ginge „flache Hand beendet den Alarm“ bei dunklem Display nicht mehr.
+Pausieren lohnt erst, wenn ein läutender Timer das Display weckt (offen).
+
+### Einstellen
+
+Handgröße: Nur eine nahe Hand zählt. Gemessen wird der mittlere Abstand von Handgelenk zu den vier
+Fingeransätzen in Bildhöhen. Standardgrenze 0,15, zwischen Maus und Tastatur (0,07 bis 0,13) und naher Hand
+(0,17 bis 0,28). In der Küche hängt die Kamera über dem Display, dort kann die Grenze anders liegen: mit
+`GESTEN_HAND_MIN` in der Unit ändern (`Environment=GESTEN_HAND_MIN=0.18`, `systemctl daemon-reload`, Neustart),
+`0` schaltet sie aus. Die Debug-Zeile (`?debug=1`) zeigt die aktuelle Handgröße (`groesse`) im Ereignis `hand`.
 
 Was die Kamera sieht, zeigt `rpicam-hello` als Fenster über dem Kiosk. Vorher den Kameradienst
 stoppen, beide zusammen gehen nicht:

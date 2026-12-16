@@ -1,4 +1,15 @@
-from geste import PAUSE_S, Beobachtung, Gestenerkenner, flache_hand, gestenhand
+from geste import (
+    HANDGROESSE_MIN,
+    PAUSE_S,
+    STOPP_HALTEN_S,
+    STOPP_NACH_WISCHEN_S,
+    Beobachtung,
+    Gestenerkenner,
+    flache_hand,
+    gestenhand,
+    handgroesse,
+    handgroesse_min,
+)
 
 
 def folge(erkenner, punkte, geste="", sicherheit=0.0, takt=1 / 30, start=0.0):
@@ -157,3 +168,98 @@ def test_flache_hand_auf_dem_tisch_ist_kein_stopp():
         P(p.x, 1.6 - p.y) for p in punkte
     ]  # an der Waagrechten gespiegelt: Finger nach unten
     assert not flache_hand(punkte)
+
+
+def hand_der_groesse(g, x=0.5, y=0.5):
+    """Handgelenk bei (x, y), die vier Fingeransätze im Abstand g (in Bildhöhen) senkrecht darüber."""
+    punkte = [P(x, y)] * 21
+    for ansatz in (5, 9, 13, 17):
+        punkte[ansatz] = P(x, y - g)
+    return punkte
+
+
+def test_handgroesse_ist_der_abstand_in_bildhoehen():
+    assert abs(handgroesse(hand_der_groesse(0.2)) - 0.2) < 1e-9
+    # Waagrecht zählt die Breite mit dem Seitenverhältnis: 0,1 Bildbreiten sind 0,178 Bildhöhen.
+    quer_hand = [P(0.5, 0.5)] * 21
+    for ansatz in (5, 9, 13, 17):
+        quer_hand[ansatz] = P(0.6, 0.5)
+    assert abs(handgroesse(quer_hand) - 0.1 * 16 / 9) < 1e-9
+
+
+def test_standardgrenze_liegt_zwischen_maus_und_naher_hand():
+    # Tischtest 8.11.2026: Maus und Tastatur 0,07–0,13, nah an der Kamera 0,17–0,28.
+    assert 0.13 < HANDGROESSE_MIN < 0.17
+
+
+def test_nur_nahe_haende_zaehlen():
+    for g in (0.07, 0.10, 0.13):
+        assert gestenhand([hand_der_groesse(g)], HANDGROESSE_MIN) is None
+    for g in (0.17, 0.22, 0.28):
+        assert gestenhand([hand_der_groesse(g)], HANDGROESSE_MIN) == 0
+
+
+def test_ferne_hand_weiter_oben_verdraengt_die_nahe_nicht():
+    # Die ferne Hand ist höher im Bild, zählt aber nicht; die nahe darunter schon.
+    fern = hand_der_groesse(0.09, y=0.2)
+    nah = hand_der_groesse(0.22, y=0.7)
+    assert gestenhand([fern, nah], HANDGROESSE_MIN) == 1
+    assert gestenhand([nah, fern], HANDGROESSE_MIN) == 0
+
+
+def test_ohne_grenze_zaehlt_jede_hand():
+    assert gestenhand([hand_der_groesse(0.05)]) == 0
+
+
+def test_grenze_aus_der_umgebung():
+    assert handgroesse_min(None) == HANDGROESSE_MIN
+    assert handgroesse_min("") == HANDGROESSE_MIN
+    assert handgroesse_min("0.2") == 0.2
+    assert handgroesse_min("0") == 0.0
+    assert handgroesse_min("viel") == HANDGROESSE_MIN
+    assert handgroesse_min("-1") == HANDGROESSE_MIN
+
+
+# --- Stopp zwischen zwei Wischern (kuechen-display#2) ------------------------------------------------
+def wischen_dann_flache_hand(halten_s):
+    """Wischen, danach die Hand flach und ruhig halten, bis halten_s vergangen sind."""
+    erkenner = Gestenerkenner()
+    ereignisse = folge(erkenner, quer(0.3, 0.7, 6))
+    n = int(halten_s * 30)
+    start = 6 / 30
+    for i in range(n):
+        e = erkenner.beobachte(Beobachtung(start + i / 30, 0.7, 0.4, "Open_Palm", 0.9))
+        if e:
+            ereignisse.append(e)
+    return ereignisse
+
+
+def test_innehalten_nach_dem_wischen_ist_kein_stopp():
+    # Die flache Hand ruht 2,5 s nach dem Wischen: Vor der Änderung kam nach der Pause (1,2 s) sofort ein Stopp.
+    assert wischen_dann_flache_hand(2.5) == [{"art": "wischen", "richtung": "links"}]
+
+
+def test_gewollter_stopp_kommt_nach_dem_wischen_nach_der_sperre_und_dem_halten():
+    ereignisse = wischen_dann_flache_hand(STOPP_NACH_WISCHEN_S + STOPP_HALTEN_S + 0.5)
+    assert ereignisse == [
+        {"art": "wischen", "richtung": "links"},
+        {"art": "stopp"},
+    ]
+
+
+def test_stopp_ohne_wischen_davor_bleibt_so_schnell_wie_vorher():
+    assert folge(Gestenerkenner(), [(0.5, 0.5)] * 24, "Open_Palm", 0.9) == [
+        {"art": "stopp"}
+    ]
+
+
+def test_zwei_wischer_mit_flacher_pause_dazwischen_geben_keinen_stopp():
+    erkenner = Gestenerkenner()
+    ereignisse = folge(erkenner, quer(0.3, 0.7, 6))
+    # 1,5 s flach und ruhig, dann der zweite Wischer zurück
+    for i in range(45):
+        e = erkenner.beobachte(Beobachtung(0.2 + i / 30, 0.7, 0.4, "Open_Palm", 0.9))
+        if e:
+            ereignisse.append(e)
+    ereignisse += folge(erkenner, quer(0.7, 0.3, 6), start=0.2 + 45 / 30)
+    assert [e["art"] for e in ereignisse] == ["wischen", "wischen"]

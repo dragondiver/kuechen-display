@@ -9,6 +9,12 @@ WorkingDirectory=/home/florian/kuechen-display/gesten
 ExecStart=/home/florian/gesten-venv/bin/python /home/florian/kuechen-display/gesten/gesten.py
 Restart=on-failure
 RestartSec=5
+# Läuft dauerhaft (Entscheidung 16.12.2026) und braucht etwa einen Kern: Kiosk, Ton und Sprachweg gehen vor.
+Nice=10
+# Handgrößen-Grenze (nur nahe Hände zählen), Standard 0,15 Bildhöhen; 0 schaltet sie aus. Docs: kiosk-und-gesten.md
+# Environment=GESTEN_HAND_MIN=0.15
 
-# Bewusst ohne [Install]: Die Kamera läuft nur, wenn man den Dienst von Hand startet
-# (Festlegung 8.11.2026, Kamera nur beim Testen).
+[Install]
+# Wie kuechen-dienst und kuechen-schlafen: startet mit dem Pi. Die Kamera bleibt auf dem Gerät, das Bild
+# geht nur an die Erkennung im selben Prozess, nichts wird gespeichert oder gesendet (Festlegung 19.10.2026).
+WantedBy=multi-user.target

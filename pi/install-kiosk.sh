@@ -94,8 +94,10 @@ sudo systemctl enable kuechen-dienst.service
 sudo systemctl restart kuechen-dienst.service
 sudo systemctl enable kuechen-schlafen.service
 sudo systemctl restart kuechen-schlafen.service
-# Kamera nur beim Testen (8.11.2026): kein enable, und ein früheres enable zurücknehmen.
-sudo systemctl disable kuechen-gesten.service 2>/dev/null || true
+# Kamera läuft dauerhaft (Entscheidung 16.12.2026, kuechen-display#2): startet mit dem Pi, neu gestartet
+# nimmt sie eine geänderte Unit und geste.py gleich mit.
+sudo systemctl enable kuechen-gesten.service
+sudo systemctl restart kuechen-gesten.service
 
 # Fenster und Tastatur (docs/kiosk-und-gesten.md, „Bildschirmtastatur“): labwc maximiert Chromium
 # randlos, das Panel blendet sich aus. Beim ersten Mal bleibt die alte Datei als *.vor-kiosk liegen.
@@ -119,4 +121,4 @@ if [ "$AKTIVIERUNG_FEHLT" = 1 ]; then
   echo "ACHTUNG: Das Aktivierungswort „Hey Elektra“ ist nicht eingerichtet (Meldung weiter oben). Alles andere läuft." >&2
   echo "Mit Netz erneut bash ~/kuechen-display/install-kiosk.sh, dann holt es Hark und die Gewichte nach." >&2
 fi
-echo "Fertig. Kamera für Gesten: sudo systemctl start kuechen-gesten (und stop danach)."
+echo "Fertig. Kamera für Gesten läuft dauerhaft; zum Messen: sudo systemctl stop kuechen-gesten (docs/stimme-und-geste.md, Kamera)."
