@@ -21,6 +21,19 @@
   function standUebernehmen(eigenAktiv, jetztMs, schutzBisMs) {
     return !eigenAktiv && jetztMs >= schutzBisMs;
   }
+  // Per Sprache blättern (rundfunk#238, Teil 2): Die Bridge kennt die offene Seite nicht, die Anzeige rechnet.
+  // Reihe wie auf dem Bildschirm und beim Wischen, links nach rechts: Apps 2, Apps 1, Heute, Morgen (Index 0 bis 3,
+  // wie `seite` in index.html). `vor` geht nach rechts. Am Rand Fehler, kein Kreis.
+  const BLAETTER_SEITEN = 4;
+  // Gibt { ziel: <Index> } oder { fehler: 'letzte Seite' } zurück.
+  function naechsteSeite(index, richtung) {
+    if (richtung !== 'vor' && richtung !== 'zurueck') return { fehler: 'Unbekannte Richtung: ' + richtung };
+    const n = index + (richtung === 'vor' ? 1 : -1);
+    if (n < 0) return { fehler: 'erste Seite' };
+    if (n >= BLAETTER_SEITEN) return { fehler: 'letzte Seite' };
+    return { ziel: n };
+  }
+  aussen.naechsteSeite = naechsteSeite;
   // Diktat der Einkaufsliste (#160, Bridge: rundfunk#298). Jede Nachricht trägt den ganzen Stand; die Seite
   // ersetzt ihren. Kommt länger nichts (Bridge weg, "zu" verloren), räumt die Seite selbst auf.
   const DIKTAT_ALT_MS = 3 * 60 * 1000;

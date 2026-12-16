@@ -123,6 +123,25 @@ def test_befehl_geht_an_die_anzeige():
     }
 
 
+def test_blaettern_geht_unveraendert_an_die_anzeige():
+    a = Leitung().nachricht(
+        json.dumps(
+            {
+                "type": "befehl",
+                "id": 5,
+                "name": "blaettern",
+                "argumente": {"richtung": "vor"},
+            }
+        )
+    )
+    assert a[0].daten == {
+        "ereignis": "befehl",
+        "id": 5,
+        "name": "blaettern",
+        "argumente": {"richtung": "vor"},
+    }
+
+
 def test_rezeptschritt_mit_reiter_kommt_unveraendert_an():
     argumente = {"reiter": "Pommes", "nummer": 2}
     a = Leitung().nachricht(

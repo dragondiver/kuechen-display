@@ -579,6 +579,11 @@
     zeigeDebug('Befehl ' + b.name + ' ' + JSON.stringify(b.argumente));
     let fehler = null;
     if (b.name === 'seite_zeigen' && b.argumente.seite in SEITEN) setzeSeite(SEITEN[b.argumente.seite]);
+    else if (b.name === 'blaettern') {
+      // Per Sprache blättern (rundfunk#238): die Anzeige rechnet die nächste Seite aus, am Rand Fehler.
+      const n = Regeln.naechsteSeite(seite, (b.argumente || {}).richtung);
+      if (n.ziel !== undefined) setzeSeite(n.ziel); else fehler = n.fehler;
+    }
     else if (b.name === 'app_oeffnen') {
       // Apps mit Kachel data-app (#70); erst quittieren, dann wechseln, sonst geht die Quittung verloren.
       const kachel = document.querySelector('.app[data-app="' + CSS.escape(String(b.argumente.name)) + '"]');

@@ -197,3 +197,39 @@ def test_diktat_ohne_anzuzeigendes_ist_weg(msg):
 def test_diktat_posten_ohne_namen_werden_uebergangen():
     a = diktat({"zustand": "laeuft", "posten": [{"menge": 1}, None, {"name": ""}]})
     assert a["posten"] == []
+
+
+def naechste_seite(index, richtung):
+    skript = (
+        f"const r = require({json.dumps(str(REGELN))});"
+        f"console.log(JSON.stringify(r.naechsteSeite({index}, {json.dumps(richtung)})));"
+    )
+    aus = subprocess.run(
+        ["node", "-e", skript], capture_output=True, text=True, check=True
+    )
+    return json.loads(aus.stdout)
+
+
+def test_blaettern_heute_vor_ist_morgen():
+    assert naechste_seite(2, "vor") == {"ziel": 3}
+
+
+def test_blaettern_morgen_vor_ist_letzte_seite():
+    assert naechste_seite(3, "vor") == {"fehler": "letzte Seite"}
+
+
+def test_blaettern_heute_zurueck_ist_apps_1():
+    assert naechste_seite(2, "zurueck") == {"ziel": 1}
+
+
+def test_blaettern_apps_stufen_einzeln():
+    assert naechste_seite(0, "vor") == {"ziel": 1}
+    assert naechste_seite(1, "vor") == {"ziel": 2}
+
+
+def test_blaettern_apps_2_zurueck_ist_erste_seite():
+    assert naechste_seite(0, "zurueck") == {"fehler": "erste Seite"}
+
+
+def test_blaettern_unbekannte_richtung():
+    assert "fehler" in naechste_seite(2, "seitwaerts")
