@@ -1,7 +1,8 @@
 # kuechen-display
 
-Siehe README. Ergänzend für die Arbeit hier:
+Siehe README.de.md (Deutsch) und README.md (Englisch). Ergänzend für die Arbeit hier:
 
+- **README.md ist Englisch, README.de.md ist Deutsch.** Eine Änderung an der einen gehört im selben PR in die andere.
 - **Festlegungen stehen in den Issues**, nicht im Code. #1 ist die Übersicht, #15 enthält
   die Zusammenfassung zur Oberfläche (18.10.2026), #10 die Apps-Seiten. Vor dem Bauen dort lesen.
 - **Entwürfe vor Code:** Oberflächen werden erst als Entwurf (HTML im Artefakt oder in
