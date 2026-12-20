@@ -476,3 +476,124 @@ def test_nur_falsche_formate_sind_eine_zeile_und_kein_gruss(
 def test_standardordner_liegt_neben_dem_dienstordner():
     assert dienst.GRUSS_ORDNER.name == "ton"
     assert dienst.GRUSS_ORDNER.parent == Path(dienst.__file__).resolve().parent.parent
+
+
+# --- Rückstand in der Pipe (#187) ---------------------------------------------------------
+HOCH = 10 * 32000  # 10 s in der Pipe
+TIEF = 0
+
+
+class _Stdin:
+    def __init__(self, geschrieben):
+        self.geschrieben = geschrieben
+
+    def write(self, rahmen):
+        self.geschrieben.append(rahmen)
+
+    def flush(self):
+        pass
+
+    def fileno(self):
+        return -1
+
+
+def _prozess(geschrieben, tot):
+    class Prozess:
+        stdin = _Stdin(geschrieben)
+
+        def poll(self):
+            return 1 if tot else None
+
+    return Prozess()
+
+
+def test_rueckstand_ueberspringt_nur_stille_und_schreibt_den_rest_unveraendert(
+    lage, monkeypatch
+):
+    w = dienst.Weckerton()
+    w.rahmen = [b"W" * RAHMEN_BYTES]
+    monkeypatch.setattr(dienst, "weckerton", w)
+    ton = [False]
+    monkeypatch.setattr(dienst.timer_stand, "ton_an", lambda: ton[0])
+    dienst.gruss.starten()
+    dienst.wiedergabe.put(b"B" * RAHMEN_BYTES)
+    geschrieben = []
+    aufrufe = [0]
+
+    def fuell(fd):
+        aufrufe[0] += 1
+        n = aufrufe[0]
+        if n == 6:
+            ton[0] = True  # ab dem nächsten Takt läutet der Wecker
+        elif n == 7:
+            ton[0] = False
+        if n >= 10:
+            raise OSError("Ende")
+        return HOCH if n <= 7 else TIEF
+
+    runden = iter([True, False])
+    monkeypatch.setattr(dienst, "fuellstand", fuell)
+    monkeypatch.setattr(
+        dienst.subprocess, "Popen", lambda *a, **k: _prozess(geschrieben, False)
+    )
+    monkeypatch.setattr(dienst.time, "sleep", lambda s: None)
+    dienst.wiedergabe_schleife(weiter=lambda: next(runden))
+    stille = bytes(RAHMEN_BYTES)
+    # Gruß (3), Stimme, Wecker und die Stille bei tiefem Stand; die Stille bei hohem Stand
+    # (Takte 5 und 6) fehlt.
+    assert geschrieben[:3] == dienst.gruss.rahmen
+    assert geschrieben[3:] == [
+        b"B" * RAHMEN_BYTES,
+        dienst.mischen(b"W" * RAHMEN_BYTES, None),
+        stille,
+        stille,
+    ]
+
+
+def test_tiefer_stand_schreibt_alles(lage, monkeypatch):
+    geschrieben = []
+    aufrufe = [0]
+
+    def fuell(fd):
+        aufrufe[0] += 1
+        if aufrufe[0] > 4:
+            raise OSError("Ende")
+        return TIEF
+
+    runden = iter([True, False])
+    monkeypatch.setattr(dienst, "fuellstand", fuell)
+    monkeypatch.setattr(
+        dienst.subprocess, "Popen", lambda *a, **k: _prozess(geschrieben, False)
+    )
+    monkeypatch.setattr(dienst.time, "sleep", lambda s: None)
+    dienst.wiedergabe_schleife(weiter=lambda: next(runden))
+    assert geschrieben == [bytes(RAHMEN_BYTES)] * 4
+
+
+def test_toter_pw_cat_wird_auch_beim_ueberspringen_von_stille_bemerkt(
+    lage, monkeypatch, caplog
+):
+    dienst.gruss.starten()
+    dienst.gruss.naechster()
+    dienst.gruss.naechster()
+    dienst.gruss.naechster()  # Gruß abgespielt, danach nur Stille
+    geschrieben = []
+    aufrufe = [0]
+
+    def fuell(fd):
+        aufrufe[0] += 1
+        if aufrufe[0] > 3:
+            raise RuntimeError("Schleife hat den toten Prozess nicht bemerkt")
+        return HOCH
+
+    runden = iter([True, False])
+    monkeypatch.setattr(dienst, "fuellstand", fuell)
+    monkeypatch.setattr(
+        dienst.subprocess, "Popen", lambda *a, **k: _prozess(geschrieben, True)
+    )
+    monkeypatch.setattr(dienst.time, "sleep", lambda s: None)
+    with caplog.at_level(logging.WARNING):
+        dienst.wiedergabe_schleife(weiter=lambda: next(runden))
+    assert geschrieben == []
+    assert aufrufe[0] == 1
+    assert "pw-cat beendet" in caplog.text

@@ -1,6 +1,7 @@
 """Rückstand in der Pipe zu pw-cat (#187): Entscheidung, Füllstand und Simulation."""
 
 import os
+import random
 
 from rueckstand import BYTES_PRO_S, Rueckstand, fuellstand
 
@@ -146,3 +147,55 @@ def test_blockweiser_verbraucher_auch_mit_kleinem_block():
     pipe, x, _, _, _ = simulieren(1800, 1.0, True, block=1920)
     assert x.uebersprungen == 0
     assert pipe.trocken == 0
+
+
+class UnregelmaessigePipe(Pipe):
+    """Verbraucher nach dem Muster vom Gerät (20.12.2026): Blöcke zu 3840 B (79 %), 5760 B (16 %)
+    und 1920 B (5 %), Abstände von etwa 60 bis 180 ms. Der Sollzeitpunkt wächst mit der Blockgröße
+    (`faktor` über 1 = zu langsam), der echte Zeitpunkt streut darum um höchstens 25 ms. So
+    summiert sich die Streuung nicht zu Drift."""
+
+    def __init__(self, faktor, versatz_ms=30.0):
+        super().__init__(0, 0, versatz_ms)
+        self.block = 0
+        self.rng = random.Random(187)
+        self.faktor = faktor
+        self.soll = versatz_ms
+        self.naechster_block()
+
+    def naechster_block(self):
+        self.soll += self.block / BYTES_PRO_S * 1000 * self.faktor
+        self.block = self.rng.choices([3840, 5760, 1920], [79, 16, 5])[0]
+        self.naechst = self.soll + self.rng.uniform(-25, 25)
+
+    def bis(self, t_ms):
+        while self.naechst <= t_ms:
+            self.fuell -= min(self.fuell, self.block)
+            self.naechster_block()
+
+
+def simulieren_unregelmaessig(dauer_s, faktor):
+    pipe = UnregelmaessigePipe(faktor)
+    x = Rueckstand()
+    hoechst = 0
+    for i in range(int(dauer_s * 1000 / TAKT_MS)):
+        t = i * TAKT_MS
+        pipe.bis(t)
+        schreiben, _ = x.schreiben(pipe.fuell, True)
+        if schreiben:
+            pipe.fuell += RAHMEN
+        if t > 60000:
+            hoechst = max(hoechst, pipe.fuell)
+    return pipe, x, hoechst
+
+
+def test_unregelmaessiger_verbraucher_ohne_drift_loest_nichts_aus():
+    _, x, hoechst = simulieren_unregelmaessig(3600, 1.0)
+    assert x.uebersprungen == 0
+    assert hoechst / BYTES_PRO_S < 0.3
+
+
+def test_unregelmaessiger_verbraucher_mit_drift_bleibt_begrenzt():
+    _, x, hoechst = simulieren_unregelmaessig(4 * 3600, 1.01)
+    assert x.uebersprungen > 0
+    assert hoechst / BYTES_PRO_S < 0.3

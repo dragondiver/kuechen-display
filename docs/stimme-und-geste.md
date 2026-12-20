@@ -499,11 +499,11 @@ Beide stehen auf 1. Werte über 1 lassen den Dienst nach einem Unterlauf warten.
 zusammen erhöhen, sonst bleibt die Wartezeit gleich. Der Vertrag (`pi/dienst/vertrag.py`)
 erlaubt höchstens 0,3 s, das sind etwa 5 Takte.
 
-Rückstand in der Pipe zu `pw-cat` (#187): Alles, was in der Pipe liegt, spielt später. Sie sollte
-höchstens um 240 ms schwanken, nach Tagen Laufzeit nicht wachsen. Nachmessen, 32000 Byte sind 1 s:
+Rückstand in der Pipe zu `pw-cat` (#187): Alles, was in der Pipe liegt, spielt später. Der Inhalt der Pipe
+schwankt höchstens um 240 ms und wächst auch nach Tagen Laufzeit nicht. Nachmessen, 32000 Byte sind 1 s:
 
 ```bash
-ssh kuechen-display.local 'python3 - "$(pgrep -n pw-cat)"' <<'EOF'
+ssh kuechen-display.local 'python3 - $(pgrep -n -f "^pw-cat --playback")' <<'EOF'
 import fcntl, os, struct, sys, termios
 fd = os.open(f"/proc/{sys.argv[1]}/fd/0", os.O_RDONLY | os.O_NONBLOCK)  # stdin von pw-cat
 n = struct.unpack("i", fcntl.ioctl(fd, termios.FIONREAD, b"\0\0\0\0"))[0]
@@ -520,7 +520,9 @@ Pipe nicht lesbar`:
 ssh kuechen-display.local 'journalctl -u kuechen-dienst --since today --no-pager | grep -E "Rückstand|Füllstand"'
 ```
 
-Auf dem Gerät noch nicht gemessen. Die Befehlszeile oben ist nicht auf dem Pi ausprobiert.
+Normalbetrieb am Gerät gemessen (20.12.2026, vor dem Fix, 40 s mit 2 ms Abstand, `pw-cat` seit 23 min): Die Soundkarte liest unregelmäßig, 3840 Byte in 79 % der 301 Lesungen, 5760 Byte in 16 %, 1920 Byte in 4 %, Abstände 85 bis 173 ms (Median 128). Der Füllstand lag zwischen 0 und 180 ms, im Mittel bei 71 ms, 18 % der Zeit leer. Das Minimum über 5 Messungen im Abstand von 60 ms war höchstens 60 ms und lag in 0 von 4000 Takten darüber, die Schwelle löst im Normalbetrieb also nicht aus. Nach dem Ende des Lesers meldet FIONREAD am Schreibende die alten Bytes weiter (5000 geschrieben, 5000 gemeldet), deshalb prüft die Schleife beim Überspringen zusätzlich `poll()`.
+
+Die Wirkung des Fixes selbst ist am Gerät noch nicht gemessen; die Befehlszeile oben ist nicht auf dem Pi ausprobiert.
 
 Nur die Ereignisse ansehen, die die Seite bekommt:
 

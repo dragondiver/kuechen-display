@@ -13,8 +13,7 @@ Der Füllstand schwankt im Normalbetrieb um bis zu 120 ms, weil die Soundkarte b
 (PipeWire-Quantum 2048 bei 48 kHz, dazu 960 bei 16 kHz). Ein einzelner hoher Wert ist deshalb
 kein Rückstand. Entschieden wird nach dem Minimum der letzten FENSTER Messungen: Das Minimum
 folgt dem Sockel unter dem Sägezahn. FENSTER Takte (300 ms) sind länger als eine Blockperiode.
-Übersprungen wird ab einem Sockel von mehr als SCHWELLE_S (60 ms, ein Rahmen). Der Auftrag nannte
-etwa 120 ms für den Rohwert. Beim Minimum über das Fenster ist der Sockel im Normalbetrieb 0 und die
+Übersprungen wird ab einem Sockel von mehr als SCHWELLE_S (60 ms, ein Rahmen). Beim Minimum über das Fenster ist der Sockel im Normalbetrieb 0 und die
 Schwankung steckt schon draußen, darum reicht 60 ms und lässt Luft zum Vertrag (0,3 s): Es bleiben
 höchstens Sockel 60 ms plus 120 ms Schwankung plus ein Rahmen, also etwa 240 ms. In der Simulation
 (test_rueckstand.py) bei 1 % langsamerem Verbraucher: höchster Stand 240 ms, nie trocken.

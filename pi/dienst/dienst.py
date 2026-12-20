@@ -1187,6 +1187,12 @@ def wiedergabe_schleife(weiter=lambda: True, warten=time.sleep) -> None:
                 if schreiben:
                     prozess.stdin.write(rahmen)
                     prozess.stdin.flush()
+                elif prozess.poll() is not None:
+                    # Solange Stille entfällt, schreibt nichts und merkt den Tod von pw-cat nicht.
+                    # Der Füllstand hilft nicht: Nach dem Ende des Lesers meldet FIONREAD am
+                    # Schreibende die alten Bytes weiter (am Gerät gemessen, 20.12.2026). Dieselbe
+                    # Ausnahme wie beim Schreiben, damit der Neustart unten läuft.
+                    raise BrokenPipeError
                 takt += RAHMEN_S
                 pause = takt - time.monotonic()
                 if pause > 0:
