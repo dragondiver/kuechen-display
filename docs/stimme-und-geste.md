@@ -499,6 +499,29 @@ Beide stehen auf 1. Werte über 1 lassen den Dienst nach einem Unterlauf warten.
 zusammen erhöhen, sonst bleibt die Wartezeit gleich. Der Vertrag (`pi/dienst/vertrag.py`)
 erlaubt höchstens 0,3 s, das sind etwa 5 Takte.
 
+Rückstand in der Pipe zu `pw-cat` (#187): Alles, was in der Pipe liegt, spielt später. Sie sollte
+höchstens um 240 ms schwanken, nach Tagen Laufzeit nicht wachsen. Nachmessen, 32000 Byte sind 1 s:
+
+```bash
+ssh kuechen-display.local 'python3 - "$(pgrep -n pw-cat)"' <<'EOF'
+import fcntl, os, struct, sys, termios
+fd = os.open(f"/proc/{sys.argv[1]}/fd/0", os.O_RDONLY | os.O_NONBLOCK)  # stdin von pw-cat
+n = struct.unpack("i", fcntl.ioctl(fd, termios.FIONREAD, b"\0\0\0\0"))[0]
+print(n / 32000, "s in der Pipe")
+EOF
+```
+
+Der Dienst begrenzt den Rückstand selbst: Liegt der Sockel (Minimum der letzten 5 Messungen) über
+60 ms, entfällt ein Rahmen Stille. Stimme, Gruß und Weckerton entfallen nie. Ab 500 ms Sockel steht
+einmal je Episode `Rückstand in der Pipe` im Journal, scheitert die Messung, einmal `Füllstand der
+Pipe nicht lesbar`:
+
+```bash
+ssh kuechen-display.local 'journalctl -u kuechen-dienst --since today --no-pager | grep -E "Rückstand|Füllstand"'
+```
+
+Auf dem Gerät noch nicht gemessen. Die Befehlszeile oben ist nicht auf dem Pi ausprobiert.
+
 Nur die Ereignisse ansehen, die die Seite bekommt:
 
 ```bash

@@ -243,6 +243,9 @@ def test_wiedergabe_spielt_den_gruss_vor_der_bridge_stimme(lage, monkeypatch):
         def flush(self):
             pass
 
+        def fileno(self):
+            return -1  # ungültig: der Füllstand ist nicht lesbar, die Schleife spielt weiter (#187)
+
     class Prozess:
         stdin = Stdin()
 
@@ -285,6 +288,9 @@ def test_pw_cat_bricht_im_lauf_ab_dann_endet_der_gruss_mit_kurzer_totzeit(
 
         def flush(self):
             pass
+
+        def fileno(self):
+            return -1  # ungültig: der Füllstand ist nicht lesbar, die Schleife spielt weiter (#187)
 
     class Prozess:
         stdin = Stdin()
