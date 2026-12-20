@@ -20,10 +20,10 @@ The designs as a website (GitHub Pages, folder `docs/`): <https://dragondiver.gi
 
 ## For readers outside this household
 
-This is a personal project, not a finished product. Some parts need services that are not in this repo.
+This is a personal project. Some parts need services that are not in this repo.
 
-- Voice: talking to Elektra goes through the voice bridge in the private repo [rundfunk](https://github.com/dragondiver/rundfunk). Without the bridge the display has no voice conversation. The kitchen service in `pi/dienst/` connects to it.
-- Home Assistant: the idle screen takes weather, weather warnings and calendar appointments from Home Assistant, and the "Haus" app opens a Home Assistant dashboard. Without `HA_TOKEN` the service keeps running, but it shows no weather and no appointments.
+- Voice: Elektra is the household's voice assistant, a separate ESP32 device (firmware: [elektra](https://github.com/dragondiver/elektra)). Talking to Elektra on the display goes through the voice bridge in the private repo [rundfunk](https://github.com/dragondiver/rundfunk). The kitchen service in `pi/dienst/` connects to it. Without the bridge there is no voice conversation.
+- Home Assistant: the idle screen shows weather, weather warnings and calendar appointments from Home Assistant. The "Haus" app opens a Home Assistant dashboard. Without `HA_TOKEN` the service keeps running, but it shows no weather and no appointments.
 - mise-en-place: the "Rezepte" (recipes) app and the "Einkauf" (shopping) tab open pages of [mise-en-place](https://github.com/dragondiver/mise-en-place). The addresses are in `pi/kiosk/index.html`.
 - Language: the user interface is German. The wake words "Hey Elektra" and "Weiter" / "Zurück" (next / back) are German, and the voice speaks German. The code, the comments and most of the docs are German too. The [glossary](#glossary) at the end explains the German names in folders and files.
 
@@ -36,9 +36,9 @@ The folder names and the linked docs are German.
 | Folder | Content |
 |---|---|
 | `gehaeuse/blender/` | The housing as Blender scripts. `entwurf_o.py` is the current state. The older letters are the design history |
-| `gehaeuse/referenz/` | Local only, not in Git: the dimension drawing of the display ([Waveshare 8inch DSI LCD (C)](https://www.waveshare.com/wiki/8inch_DSI_LCD_(C))) and photos of the Braun RT 20 as the model |
+| `gehaeuse/referenz/` | Local only, not in Git: the dimension drawing of the display ([Waveshare 8inch DSI LCD (C)](https://www.waveshare.com/wiki/8inch_DSI_LCD_(C))) and photos of the Braun RT 20 as the design reference |
 | `docs/entwuerfe/` | Design pages: gallery, design history, hardware choice, idle screen |
-| `pi/` | Everything that runs on the Pi 5: `kiosk/` (idle screen for the Chromium kiosk, 1280 × 800, #10, #15), `dienst/` (kitchen service: page, voice path to the rundfunk bridge, sound), `gesten/` (camera service, #2), `ups/` (battery watcher, #9), `kiosk-rueckweg/` (bar that leads back to the apps on opened pages, #10), `schlafen/` (display off after rest, #48, [docs/schlafen.md](docs/schlafen.md)). Roll out with `pi/push.sh`, instructions: [docs/deploy.md](docs/deploy.md). Spotify web player on the display: [docs/spotify.md](docs/spotify.md) |
+| `pi/` | Everything that runs on the Pi 5: `kiosk/` (idle screen for the Chromium kiosk, 1280 × 800, #10, #15), `dienst/` (kitchen service: page, voice path to the rundfunk bridge, sound), `gesten/` (camera service, #2), `ups/` (battery watcher, #9), `kiosk-rueckweg/` (bar that leads back to the apps on opened pages, #10), `schlafen/` (display off after inactivity, #48, [docs/schlafen.md](docs/schlafen.md)). Roll out with `pi/push.sh`, instructions: [docs/deploy.md](docs/deploy.md). Spotify web player on the display: [docs/spotify.md](docs/spotify.md) |
 | `werkzeuge/` | Helper scripts, for example `figur_bilder.py`: make Elektra's figure in four states with the OpenAI image API from one template (#15); `wetter_bilder.py`: background images for six weather conditions, with the TV tower in the gap of the map (#15). Instructions: [docs/bilder-erzeugen.md](docs/bilder-erzeugen.md); `stimme_proben.py`: voice samples with Elektra's voice Marin for the project page, instructions: [docs/stimme-erzeugen.md](docs/stimme-erzeugen.md); `modell_exportieren.py`: 3D model as `docs/projekt/modell.js` ([docs/projektseite.md](docs/projektseite.md)) |
 
 Render the housing (Blender in the background, the images go to `gehaeuse/renders/`, not in Git):
@@ -97,7 +97,7 @@ German words that appear as folder names, file names or identifiers in this repo
 | `diktat` | dictation | `pi/dienst/diktat.py` |
 | `wecker` | alarm clock (sound for the timer alarm) | `pi/ton/wecker.wav` |
 | `gruss` | greeting | `pi/dienst/gruss.py` |
-| `sperre` | lock (locks the appointments) | `pi/dienst/sperre.py` |
+| `sperre` | lock (long press on the appointments card hides all appointment details on the display until you unlock it from your phone) | `pi/dienst/sperre.py` |
 | `lautstaerke` | volume | `pi/dienst/lautstaerke.py` |
 | `waechter` | watcher (battery watcher) | `pi/ups/ups_waechter.py` |
 | `bruecke` | bridge (settings for the rundfunk bridge) | `pi/bruecke/` |
