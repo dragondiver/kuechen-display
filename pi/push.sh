@@ -56,7 +56,7 @@ echo "→ spiegeln nach $ZIEL:$PFAD${NUR_ZEIGEN:+ (nur zeigen)}"
   # Gruß nach „Hey Elektra“ (#111): nur die WAV-Dateien; ohne gruss-*.wav gibt es keinen Gruß.
   "${rs[@]}" --delete --include '*.wav' --exclude '*' pi/ton/ "$ZIEL:$PFAD/ton/"
   # kiosk/ ohne --delete: wetter/ und figur/ kommen aus docs/entwuerfe und liegen nicht in pi/kiosk.
-  "${rs[@]}" pi/kiosk/ "$ZIEL:$PFAD/kiosk/"
+  "${rs[@]}" --exclude 'test_*.py' pi/kiosk/ "$ZIEL:$PFAD/kiosk/"
   "${rs[@]}" --include '*.png' --exclude '*' docs/entwuerfe/wetter/flach/ "$ZIEL:$PFAD/kiosk/wetter/"
   "${rs[@]}" --include '*-klein.png' --exclude '*' docs/entwuerfe/figur/ "$ZIEL:$PFAD/kiosk/figur/"
   "${rs[@]}" pi/install-kiosk.sh pi/kiosk-start.sh "$ZIEL:$PFAD/"

@@ -111,6 +111,14 @@ setze() {  # setze <quelle> <ziel> <befehl, wenn geändert>
 setze "$d/kiosk/labwc-rc.xml" ~/.config/labwc/rc.xml 'pgrep -x labwc >/dev/null && kill -HUP $(pgrep -x labwc)'
 setze "$d/kiosk/wf-panel-pi.ini" ~/.config/wf-panel-pi/wf-panel-pi.ini 'pkill -x wf-panel-pi'
 
+# Chromium-Richtlinie (docs/kiosk-und-gesten.md, „Kamera im Browser sperren“, #186): gehört root nach
+# /etc/chromium/policies/managed/. Nur kopieren, wenn sie sich unterscheidet; Chromium liest sie beim Start.
+RICHTLINIE=/etc/chromium/policies/managed/kuechen-display.json
+if ! cmp -s "$d/kiosk/chromium-richtlinie.json" "$RICHTLINIE"; then
+  sudo install -D -m 644 "$d/kiosk/chromium-richtlinie.json" "$RICHTLINIE"
+  echo "neu: $RICHTLINIE"
+fi
+
 install -d ~/.config/autostart
 install -m 644 "$d/kiosk/kiosk.desktop" ~/.config/autostart/kiosk.desktop
 if [ "$WECKWORT_FEHLT" = 1 ]; then

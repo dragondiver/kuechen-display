@@ -37,6 +37,8 @@ Der Ablauf:
    Verglichen wird nach Inhalt, nicht nach Zeitstempel.
 4. Ruft auf dem Pi `install-kiosk.sh` auf: venvs, Units, Neustart von `kuechen-dienst` und `kuechen-schlafen`
    (Display nach Ruhe aus, `docs/schlafen.md`).
+   Dazu kopiert es die Chromium-Richtlinie `pi/kiosk/chromium-richtlinie.json` (Kamera im Browser gesperrt, #186) nach
+   `/etc/chromium/policies/managed/`, falls sie sich geändert hat (`sudo`).
    Seit 16.12.2026 startet auch `kuechen-gesten` (Kamera für Gesten) mit dem Pi und wird mit neu gestartet.
 5. Beendet Chromium und startet ihn mit `kiosk-start.sh` neu.
 6. Zeigt, ob der Dienst läuft, die letzten Zeilen aus dem Journal und ob Chromium läuft.
