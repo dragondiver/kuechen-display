@@ -52,6 +52,7 @@ from hass import HomeAssistant, termine_karte, wetter_karte
 from konfig import geheimnis
 from lautstaerke import Lautstaerke, pipewire_anteil, pruefen
 from netz import Netz, hat_route
+from rueckstand import Rueckstand, fuellstand
 from sperre import HINWEIS_FEHLER, Sperre
 from statisch import StatischOhneCache
 from timer import (
@@ -1114,8 +1115,13 @@ def wiedergabe_schleife(weiter=lambda: True, warten=time.sleep) -> None:
     ein knapp verspäteter Rahmen kein Loch mitten ins Wort reißt.
 
     Die Stille hält den Ausgang wach. Bluetooth verschluckt sonst beim Aufwachen
-    rund eine Sekunde (Tischtest 8.11.2026). Im Takt schreiben heißt: Es staut sich
-    nichts in der Pipe, Verwerfen wirkt sofort.
+    rund eine Sekunde (Tischtest 8.11.2026).
+
+    Die Pipe zu pw-cat füllt sich trotzdem: Der Takt kommt vom Pi, verbraucht wird im Takt der
+    Soundkarte, und die ist etwas langsamer (nach 33,7 h lagen 5,8 s in der Pipe, #187). Verwerfen
+    wirkt nur auf die Schlange, nicht auf das, was schon in der Pipe liegt. Darum liest die Schleife
+    vor jedem Schreiben den Füllstand und lässt bei Rückstand einen Rahmen Stille aus (rueckstand.py).
+    Stimme, Gruß und Weckerton gehen immer hinaus.
     """
     stille = bytes(RAHMEN_BYTES)
     gestoert = False
@@ -1153,6 +1159,7 @@ def wiedergabe_schleife(weiter=lambda: True, warten=time.sleep) -> None:
             log.info("pw-cat läuft wieder")
             gestoert = False
         takt = time.monotonic()
+        rueckstand = Rueckstand()
         try:
             while True:
                 # Der Gruß geht vor; `verwerfen` (Bridge) kommt an ihn nicht heran.
@@ -1170,8 +1177,22 @@ def wiedergabe_schleife(weiter=lambda: True, warten=time.sleep) -> None:
                         rahmen = mischen(wecker, rahmen)
                     elif rahmen is None:
                         rahmen = stille
-                prozess.stdin.write(rahmen)
-                prozess.stdin.flush()
+                # Die Zähler oben (Vorpuffer, Gruß, Weckerton) sind in diesem Takt schon gelaufen;
+                # entfällt Stille, ändert das nichts an ihnen.
+                schreiben, meldung = rueckstand.schreiben(
+                    fuellstand(prozess.stdin.fileno()), rahmen is stille
+                )
+                if meldung:
+                    log.warning(meldung)
+                if schreiben:
+                    prozess.stdin.write(rahmen)
+                    prozess.stdin.flush()
+                elif prozess.poll() is not None:
+                    # Solange Stille entfällt, schreibt nichts und merkt den Tod von pw-cat nicht.
+                    # Der Füllstand hilft nicht: Nach dem Ende des Lesers meldet FIONREAD am
+                    # Schreibende die alten Bytes weiter (am Gerät gemessen, 20.12.2026). Dieselbe
+                    # Ausnahme wie beim Schreiben, damit der Neustart unten läuft.
+                    raise BrokenPipeError
                 takt += RAHMEN_S
                 pause = takt - time.monotonic()
                 if pause > 0:
