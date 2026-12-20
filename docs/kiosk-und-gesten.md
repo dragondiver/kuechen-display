@@ -242,6 +242,17 @@ Das System läuft auf `en_GB`. Damit Chromium kein Übersetzungsfenster zeigt, r
 `~/.config/chromium/Default/Preferences` müssen außerdem `translate.enabled` auf `false` und die
 Sprachen unter `intl` auf `de` stehen (bei beendetem Chromium ändern).
 
+### Kamera im Browser sperren
+
+Seiten wie YouTube fragen die Kamera an; dann zeigte xdg-desktop-portal-gtk „Allow app to Use the Camera?“
+(#186). Der Kiosk braucht keine Kamera, die Gesten lesen sie direkt (`kuechen-gesten`, picamera2) und bleiben
+davon unberührt. Zwei Teile: die Richtlinie `pi/kiosk/chromium-richtlinie.json` (`VideoCaptureAllowed: false`),
+die `install-kiosk.sh` nach `/etc/chromium/policies/managed/kuechen-display.json` kopiert, und das Feature
+`WebRtcPipeWireCamera` in der `--disable-features`-Liste von `kiosk-start.sh`. Ein normaler Deploy
+(`pi/push.sh`) bringt beides auf den Pi. Das Mikrofon bleibt unverändert (der Dienst liest es selbst über ALSA).
+Prüfen: YouTube öffnen, es kommt kein Dialog; `chrome://policy` listet `VideoCaptureAllowed` mit Wert `false`.
+Stand: nicht am Gerät getestet.
+
 Zusätze an der Adresse:
 
 - `?debug=1` zeigt unten links live, was die Kamera sieht (Handposition x/y, Handform, Sicherheit),

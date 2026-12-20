@@ -68,9 +68,14 @@ if [ "$(cat "$CACHE_MARKE" 2>/dev/null)" != "1" ]; then
   fi
 fi
 
+# Kamera: YouTube und andere Seiten fragen sie an, dann fragte xdg-desktop-portal-gtk „Allow app to
+# Use the Camera?“ (#186). Der Kiosk braucht sie nicht; die Gesten lesen sie direkt (pi/gesten).
+# Gesperrt ist sie durch die Richtlinie kiosk/chromium-richtlinie.json (install-kiosk.sh) und hier
+# durch WebRtcPipeWireCamera, damit Chromium gar nicht erst das Portal fragt. Chromium wertet nur EIN
+# --disable-features aus: weitere Features in dieselbe Liste, mit Komma.
 exec chromium --noerrdialogs --disable-infobars --no-first-run \
   --password-store=basic --ozone-platform=wayland --touch-events=enabled \
-  --overscroll-history-navigation=0 --lang=de-DE --disable-features=Translate \
+  --overscroll-history-navigation=0 --lang=de-DE --disable-features=Translate,WebRtcPipeWireCamera \
   --autoplay-policy=no-user-gesture-required --load-extension="$RUECKWEG" \
   --enable-wayland-ime --wayland-text-input-version=3 \
   "--app=http://localhost:8080/${1:-}"
