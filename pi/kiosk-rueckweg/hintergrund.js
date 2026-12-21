@@ -9,7 +9,7 @@ chrome.tabs.onUpdated.addListener(function (tabId, info, tab) {
   if (info.status !== 'complete' || !tab.url) return;
   let host;
   try { host = new URL(tab.url).hostname; } catch (e) { return; }
-  if (!(host in ZOOM)) return;
+  if (!Object.hasOwn(ZOOM, host)) return;
   chrome.tabs.getZoom(tabId, function (jetzt) {
     if (Math.abs(jetzt - ZOOM[host]) > 0.01) chrome.tabs.setZoom(tabId, ZOOM[host]);
   });

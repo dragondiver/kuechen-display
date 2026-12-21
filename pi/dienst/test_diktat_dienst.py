@@ -79,3 +79,27 @@ def test_ohne_satz_ganz_wird_gekuerzt(monkeypatch, caplog):
 
     antwort, _ = _lauf(monkeypatch, caplog, urlopen, {"satz": "anders"})
     assert antwort == (200, {"text": "Hähnchen"})
+
+
+def test_keine_sprache_geht_nicht_an_die_spracherkennung(monkeypatch, caplog):
+    """Endet die Aufnahme ohne Sprache, kommt leerer Text zurück; die Erkennung wird nicht gerufen."""
+    aufrufe = []
+
+    class Stille(_Aufnahme):
+        grund = "keine Sprache"
+
+        def sekunden(self, ton):
+            return 10.0
+
+    monkeypatch.setattr(dienst, "geheimnis", lambda *a: "k")
+    monkeypatch.setattr(dienst, "aufnahme", Stille())
+    monkeypatch.setattr(
+        dienst, "transkribieren", lambda *a, **k: aufrufe.append(a) or "erfunden"
+    )
+    h = _Handler()
+    with caplog.at_level("INFO", logger="dienst"):
+        dienst.Handler.diktat(h, "ergebnis", {"id": 7})
+    assert h.antwort == (200, {"text": ""})
+    assert aufrufe == []
+    zeilen = [r.getMessage() for r in caplog.records]
+    assert any("keine Sprache" in z and "10.0 s" in z and "Boden" in z for z in zeilen)

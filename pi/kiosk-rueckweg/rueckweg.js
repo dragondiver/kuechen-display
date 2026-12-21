@@ -240,7 +240,7 @@
     const arg = b.argumente || {};
     if (b.name === 'seite_zeigen' && SEITEN.includes(arg.seite)) {
       quittiere(b.id, null, function () { location.href = RUHE + (arg.seite === 'heute' ? '' : '?seite=' + arg.seite); });
-    } else if (b.name === 'app_oeffnen' && APPS[arg.name]) {
+    } else if (b.name === 'app_oeffnen' && typeof arg.name === 'string' && Object.hasOwn(APPS, arg.name)) {
       const ziel = APPS[arg.name];
       quittiere(b.id, null, function () {
         const u = new URL(ziel);
@@ -279,8 +279,9 @@
           window.postMessage(Object.assign({ quelle: 'kd-rueckweg' }, s.nachricht), location.origin);
         }
       } else {
-        const taste = schrittTasten()[arg.richtung];
-        if (!taste) quittiere(b.id, SCHRITT_TASTE[arg.richtung] ? 'Hier geht es nur vor.' : 'Unbekannte Richtung: ' + arg.richtung);
+        const tasten = schrittTasten();
+        const taste = Object.hasOwn(tasten, arg.richtung) ? tasten[arg.richtung] : undefined;
+        if (!taste) quittiere(b.id, Object.hasOwn(SCHRITT_TASTE, arg.richtung) ? 'Hier geht es nur vor.' : 'Unbekannte Richtung: ' + arg.richtung);
         else if (AUSWAHL_PFAD.test(location.pathname)) {
           // Rezeptauswahl: kein Stand, wie bisher zuerst quittieren.
           quittiere(b.id, null, function () { window.dispatchEvent(new KeyboardEvent('keydown', { key: taste, bubbles: true })); });

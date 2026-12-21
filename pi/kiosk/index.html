@@ -373,7 +373,7 @@
     if (seite !== HEUTE) ruecksprung = setTimeout(function () { setzeSeite(HEUTE); }, ZURUECK_MS);
   }
   const SEITEN = { apps: 0, heute: HEUTE, morgen: LETZTE };
-  if (param.get('seite') in SEITEN) setzeSeite(SEITEN[param.get('seite')]);
+  if (Object.hasOwn(SEITEN, param.get('seite'))) setzeSeite(SEITEN[param.get('seite')]);
   // Richtung wie auf dem Touchscreen: nach links wischen holt die rechte Seite herein.
   function wischen(richtung) { setzeSeite(seite + (richtung === 'links' ? 1 : -1)); }
 
@@ -711,7 +711,7 @@
     const b = JSON.parse(e.data);
     zeigeDebug('Befehl ' + b.name + ' ' + JSON.stringify(b.argumente));
     let fehler = null;
-    if (b.name === 'seite_zeigen' && b.argumente.seite in SEITEN) setzeSeite(SEITEN[b.argumente.seite]);
+    if (b.name === 'seite_zeigen' && Object.hasOwn(SEITEN, b.argumente.seite)) setzeSeite(SEITEN[b.argumente.seite]);
     else if (b.name === 'blaettern') {
       // Per Sprache blättern (rundfunk#238): die Anzeige rechnet die nächste Seite aus, am Rand Fehler.
       const n = Regeln.naechsteSeite(seite, (b.argumente || {}).richtung);

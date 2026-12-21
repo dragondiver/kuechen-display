@@ -98,6 +98,8 @@ class Timerstand:
         # Quittiert, aber die Bridge weiß es vielleicht noch nicht: wird nach dem hallo nachgeschickt und
         # bis dahin aus der Anzeige gehalten.
         self.ruhe_offen: set[int] = set()
+        # Letzter Befund beim Kürzen (zu viele, unbrauchbar), damit die Warnung nur bei Änderung kommt.
+        self.befund: tuple[int, int] = (0, 0)
         self.sperre = threading.RLock()
 
     def voll_fuer(self, name: str) -> bool:
@@ -116,9 +118,13 @@ class Timerstand:
         (läutet, Ton vorbei), bleibt ihm. Unbrauchbare Einträge fallen einzeln weg."""
         with self.sperre:
             neu: dict[int, Eintrag] = {}
+            unbrauchbar = 0
             for roh in liste[:TIMER_MAX] if isinstance(liste, list) else []:
                 e = _eintrag(roh, jetzt)
-                if e is None or e.id in self.ruhe_offen:
+                if e is None:
+                    unbrauchbar += 1
+                    continue
+                if e.id in self.ruhe_offen:
                     continue
                 alt = self.eintraege.get(e.id)
                 if alt is not None and alt.klingelt_seit is not None:
@@ -131,6 +137,17 @@ class Timerstand:
                 else set()
             )
             self.ruhe_offen &= gefuehrt
+            zu_viele = max(len(liste) - TIMER_MAX, 0) if isinstance(liste, list) else 0
+            befund = (zu_viele, unbrauchbar)
+            if befund != self.befund and befund != (0, 0):
+                # Nur Zahlen, keine Namen. Wieder dieselbe Zeile erst, wenn sich der Befund ändert.
+                log.warning(
+                    "Timer: Bridge schickt %d Einträge zu viel (Höchstzahl %d), %d unbrauchbar, verworfen",
+                    zu_viele,
+                    TIMER_MAX,
+                    unbrauchbar,
+                )
+            self.befund = befund
             self.eintraege = neu
 
     # --- Takt ---------------------------------------------------------------------------------

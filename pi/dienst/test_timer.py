@@ -342,3 +342,34 @@ def test_zweiter_erkenner_nutzt_dasselbe_modell():
     z = e.weiterer(TIMER_AUS_GRAMMATIK)
     assert z.erkenner.args == ("modell", 16000, TIMER_AUS_GRAMMATIK)
     assert e.erkenner.args[2] != TIMER_AUS_GRAMMATIK
+
+
+# --- Warnung beim Kürzen -----------------------------------------------------------------------
+
+
+def test_zu_lange_liste_warnt_einmal_pro_befund_ohne_namen(caplog):
+    s = Timerstand()
+    lang = [eintrag(i, name=f"Geheim{i}") for i in range(1, 11)]
+    with caplog.at_level("WARNING", logger="dienst"):
+        s.von_bridge(lang, 0.0)
+        s.von_bridge(lang, 1.0)  # gleicher Befund: keine zweite Zeile
+    zeilen = [r.getMessage() for r in caplog.records]
+    assert len(zeilen) == 1 and "2 Einträge zu viel" in zeilen[0]
+    assert "Geheim" not in zeilen[0]
+    assert len(s.eintraege) == 8
+    with caplog.at_level("WARNING", logger="dienst"):
+        s.von_bridge(lang[:9], 2.0)  # anderer Befund: neue Zeile
+    assert len(caplog.records) == 2
+
+
+def test_unbrauchbarer_eintrag_warnt_und_ruhe_danach_nicht(caplog):
+    s = Timerstand()
+    kaputt = [eintrag(1), {"id": "x", "name": "Eier"}]
+    with caplog.at_level("WARNING", logger="dienst"):
+        s.von_bridge(kaputt, 0.0)
+        s.von_bridge([eintrag(1)], 1.0)  # in Ordnung: keine Warnung
+    zeilen = [r.getMessage() for r in caplog.records]
+    assert len(zeilen) == 1 and "1 unbrauchbar" in zeilen[0] and "Eier" not in zeilen[0]
+    with caplog.at_level("WARNING", logger="dienst"):
+        s.von_bridge(kaputt, 2.0)  # Befund kehrt zurück: wieder eine Zeile
+    assert len(caplog.records) == 2
