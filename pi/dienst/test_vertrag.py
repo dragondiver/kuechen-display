@@ -26,6 +26,24 @@ def test_tipp_im_ruhezustand_beginnt_gespraech_und_oeffnet_mikro():
     assert l.mikro_offen
 
 
+def test_tipp_schickt_wort_ohne_anlass_das_weckwort_mit_anlass():
+    # rundfunk#338: Nur so kann die Bridge das Weckwort vom Tipp unterscheiden.
+    assert Leitung().tipp()[0].daten == {"type": "wort"}
+    a = Leitung().tipp(weckwort=True)
+    assert a[0].daten == {"type": "wort", "anlass": "weckwort"}
+    assert [(x.art, x.daten) for x in a[1:]] == [
+        ("anzeige", {"ereignis": "zustand", "wert": "zuhoeren"})
+    ]
+
+
+def test_weckwort_ohne_leitung_oeffnet_nichts():
+    l = Leitung()
+    assert [(x.art, x.daten) for x in l.tipp(False, weckwort=True)] == [
+        (x.art, x.daten) for x in l.tipp(False)
+    ]
+    assert not l.mikro_offen
+
+
 def test_tipp_beim_sprechen_ist_stopp():
     l = Leitung()
     l.nachricht(json.dumps({"type": "zustand", "wert": "sprechen"}))

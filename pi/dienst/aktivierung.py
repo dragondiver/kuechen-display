@@ -1,7 +1,7 @@
 """Aktivierungswort „Hey Elektra“ (kuechen-display#111).
 
 Das Wort beginnt ein Gespräch, wie heute der Tipp auf die Figur: Es löst `leitung.tipp(...)` aus,
-also `{"type":"wort"}` an die Bridge und die Anzeige „zuhoeren“. Erkannt wird auf dem Pi mit Hark
+also `{"type":"wort","anlass":"weckwort"}` an die Bridge (der Tipp schickt `{"type":"wort"}` ohne Feld, rundfunk#338) und die Anzeige „zuhoeren“. Erkannt wird auf dem Pi mit Hark
 (Alpha, Paket `hark-ww`), auf Kanal 1 des XVF3800; das Gespräch mit der Bridge bleibt auf Kanal 0.
 Kein Ton verlässt das Gerät.
 
