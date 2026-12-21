@@ -76,8 +76,24 @@ aktivierung_einrichten || AKTIVIERUNG_FEHLT=1
 # Kameradienst: MediaPipe, mit System-Paketen für picamera2 und libcamera.
 [ -d ~/gesten-venv ] || python3 -m venv --system-site-packages ~/gesten-venv
 ~/gesten-venv/bin/python -c "import mediapipe" 2>/dev/null || ~/gesten-venv/bin/pip install -q mediapipe
-[ -f "$d/gesture_recognizer.task" ] || curl -sSfL -o "$d/gesture_recognizer.task" \
-  https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/latest/gesture_recognizer.task
+# Gestenmodell: feste Version 1 (gleicher Inhalt wie „latest“ am 21.12.2026, 8373440 Bytes). Der Download geht
+# erst in eine .part-Datei und wird nach bestandener Prüfsumme umbenannt; eine abgebrochene Datei bleibt
+# so nie als fertiges Modell liegen. Eine schon vorhandene Datei mit falscher Prüfsumme wird neu geladen.
+GESTEN_MODELL_URL="https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task"
+GESTEN_MODELL_SHA256="97952348cf6a6a4915c2ea1496b4b37ebabc50cbbf80571435643c455f2b0482"
+gestenmodell_laden() {
+  local ziel="$d/gesture_recognizer.task"
+  if [ -f "$ziel" ] && echo "$GESTEN_MODELL_SHA256  $ziel" | sha256sum -c --status -; then
+    return 0
+  fi
+  rm -f "$ziel.part"
+  curl -sSfL -o "$ziel.part" "$GESTEN_MODELL_URL" \
+    || { echo "Download von $GESTEN_MODELL_URL schlug fehl (offline?)." >&2; rm -f "$ziel.part"; return 1; }
+  echo "$GESTEN_MODELL_SHA256  $ziel.part" | sha256sum -c --status - \
+    || { echo "Prüfsumme von $GESTEN_MODELL_URL stimmt nicht, Datei verworfen." >&2; rm -f "$ziel.part"; return 1; }
+  mv "$ziel.part" "$ziel"
+}
+gestenmodell_laden
 
 [ -f "$d/.env" ] || [ -f ~/.config/kuechen-display/geraete-token ] || echo "Achtung: $d/.env fehlt, siehe docs/datenweg.md"
 

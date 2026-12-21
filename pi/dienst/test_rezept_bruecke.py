@@ -9,6 +9,7 @@ from http.server import ThreadingHTTPServer
 
 import dienst
 import pytest
+from weckwort import Rezept
 
 HEADER = {"X-Kuechen": "1"}
 
@@ -16,6 +17,8 @@ HEADER = {"X-Kuechen": "1"}
 @pytest.fixture(autouse=True)
 def frisch(monkeypatch):
     monkeypatch.setattr(dienst, "rezept_letzte", None)
+    # Eigener Stand pro Test: weckwort.rezept ist sonst Prozess-global und bliebe über Tests hinweg gesetzt.
+    monkeypatch.setattr(dienst.weckwort, "rezept", Rezept())
     gesendet = []
     monkeypatch.setattr(dienst, "an_bruecke", lambda n: gesendet.append(n) or True)
     return gesendet

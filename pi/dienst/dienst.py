@@ -630,6 +630,10 @@ class Handler(StatischOhneCache):
         if dauer < MIN_S:
             log.info("Diktat: %s, zu kurz", werte)
             return self.antworte(200, {"text": ""})
+        if grund == "keine Sprache":
+            # Nur Raumton: nicht an die Spracherkennung, die könnte daraus Text erfinden.
+            log.info("Diktat: %s, keine Sprache, nicht erkannt", werte)
+            return self.antworte(200, {"text": ""})
         beginn = time.monotonic()
         try:
             text = transkribieren(ton, RATE, schluessel, DIKTAT_MODELL)

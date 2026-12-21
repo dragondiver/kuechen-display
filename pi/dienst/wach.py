@@ -1,16 +1,14 @@
 """Was das Display wach hält (kuechen-display#48).
 
 Der Schlafwächter (pi/schlafen) fragt den Küchen-Dienst über GET /wach, ob er das Display
-ausschalten darf. Zwei Dinge halten es wach:
+ausschalten darf. Vier Dinge halten es wach:
 
 - Elektra: solange ein Gespräch läuft, also Zustand zuhören, nachdenken oder sprechen.
 - Ein Video: Die Rückweg-Erweiterung (pi/kiosk-rueckweg) meldet alle 5 s, was die `<video>`-Elemente
   der offenen Seite tun. Hier wird entschieden, ob das „ein laufendes Video“ ist.
-
 - Ein läutender Timer (#172): solange der Alarmton läutet. Er endet mit Tipp, flacher Hand, „Timer aus“
   oder nach zwei Minuten; dann gilt wieder die normale Ruhezeit. Geweckt wird ein dunkles Display
   nicht hier, sondern über den Weckzähler (dienst.timer_takt).
-
 - Ein Weckwort („Weiter“, „Zurück“, #89): Wer per Zuruf blättert, fasst das Display nicht an. Das
   Wort hält so lange wach, dass es der Schlafwächter bei seiner nächsten Frage sieht.
 

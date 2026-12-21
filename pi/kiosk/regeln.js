@@ -71,7 +71,7 @@
       };
     }
     if (msg.zustand === 'zu') {
-      if (msg.grund === 'abgebrochen' || !DIKTAT_GRUENDE[msg.grund]) return null;
+      if (msg.grund === 'abgebrochen' || !Object.hasOwn(DIKTAT_GRUENDE, msg.grund)) return null;
       let kopf = DIKTAT_GRUENDE[msg.grund];
       if (msg.grund === 'eingetragen' && zuvorAnzahl > 0) kopf = zuvorAnzahl === 1 ? '1 Posten auf der Liste' : zuvorAnzahl + ' Posten auf der Liste';
       return { art: 'ergebnis', zustand: 'zu', kopf: kopf, posten: [], weggelassen: [], hinweis: '', dauerMs: DIKTAT_ERGEBNIS_MS };
