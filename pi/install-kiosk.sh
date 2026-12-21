@@ -78,7 +78,9 @@ aktivierung_einrichten || AKTIVIERUNG_FEHLT=1
 ~/gesten-venv/bin/python -c "import mediapipe" 2>/dev/null || ~/gesten-venv/bin/pip install -q mediapipe
 # Gestenmodell: feste Version 1 (gleicher Inhalt wie „latest“ am 21.12.2026, 8373440 Bytes). Der Download geht
 # erst in eine .part-Datei und wird nach bestandener Prüfsumme umbenannt; eine abgebrochene Datei bleibt
-# so nie als fertiges Modell liegen. Eine schon vorhandene Datei mit falscher Prüfsumme wird neu geladen.
+# so nie als fertiges Modell liegen. Eine vorhandene Datei mit anderer Prüfsumme wird ersetzt, auch ein von
+# Hand eingespieltes Modell. Scheitert der Download, bleibt die vorhandene Datei liegen. Aufgerufen wird
+# mit `|| GESTEN_FEHLT=1`; dort gilt set -e nicht, darum gibt jeder Schritt seinen Fehler selbst zurück.
 GESTEN_MODELL_URL="https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task"
 GESTEN_MODELL_SHA256="97952348cf6a6a4915c2ea1496b4b37ebabc50cbbf80571435643c455f2b0482"
 gestenmodell_laden() {
@@ -86,14 +88,21 @@ gestenmodell_laden() {
   if [ -f "$ziel" ] && echo "$GESTEN_MODELL_SHA256  $ziel" | sha256sum -c --status -; then
     return 0
   fi
-  rm -f "$ziel.part"
-  curl -sSfL -o "$ziel.part" "$GESTEN_MODELL_URL" \
-    || { echo "Download von $GESTEN_MODELL_URL schlug fehl (offline?)." >&2; rm -f "$ziel.part"; return 1; }
-  echo "$GESTEN_MODELL_SHA256  $ziel.part" | sha256sum -c --status - \
-    || { echo "Prüfsumme von $GESTEN_MODELL_URL stimmt nicht, Datei verworfen." >&2; rm -f "$ziel.part"; return 1; }
-  mv "$ziel.part" "$ziel"
+  rm -f "$ziel.part" || return 1
+  if ! curl -sSfL -o "$ziel.part" "$GESTEN_MODELL_URL"; then
+    echo "Download von $GESTEN_MODELL_URL schlug fehl (offline?)." >&2
+    rm -f "$ziel.part"
+    return 1
+  fi
+  if ! echo "$GESTEN_MODELL_SHA256  $ziel.part" | sha256sum -c --status -; then
+    echo "Prüfsumme von $GESTEN_MODELL_URL stimmt nicht, Datei verworfen." >&2
+    rm -f "$ziel.part"
+    return 1
+  fi
+  mv "$ziel.part" "$ziel" || return 1
 }
-gestenmodell_laden
+GESTEN_FEHLT=0
+gestenmodell_laden || GESTEN_FEHLT=1
 
 [ -f "$d/.env" ] || [ -f ~/.config/kuechen-display/geraete-token ] || echo "Achtung: $d/.env fehlt, siehe docs/datenweg.md"
 
@@ -113,7 +122,12 @@ sudo systemctl restart kuechen-schlafen.service
 # Kamera läuft dauerhaft (Entscheidung 16.12.2026, kuechen-display#2): startet mit dem Pi, neu gestartet
 # nimmt sie eine geänderte Unit und geste.py gleich mit.
 sudo systemctl enable kuechen-gesten.service
-sudo systemctl restart kuechen-gesten.service
+# Ohne Modell startet geste.py nicht und die Unit liefe in einer Neustartschleife: dann nicht starten.
+if [ -f "$d/gesture_recognizer.task" ]; then
+  sudo systemctl restart kuechen-gesten.service
+else
+  echo "Kameradienst nicht gestartet: gesture_recognizer.task fehlt." >&2
+fi
 
 # Fenster und Tastatur (docs/kiosk-und-gesten.md, „Bildschirmtastatur“): labwc maximiert Chromium
 # randlos, das Panel blendet sich aus. Beim ersten Mal bleibt die alte Datei als *.vor-kiosk liegen.
@@ -144,5 +158,13 @@ fi
 if [ "$AKTIVIERUNG_FEHLT" = 1 ]; then
   echo "ACHTUNG: Das Aktivierungswort „Hey Elektra“ ist nicht eingerichtet (Meldung weiter oben). Alles andere läuft." >&2
   echo "Mit Netz erneut bash ~/kuechen-display/install-kiosk.sh, dann holt es Hark und die Gewichte nach." >&2
+fi
+if [ "$GESTEN_FEHLT" = 1 ]; then
+  if [ -f "$d/gesture_recognizer.task" ]; then
+    echo "ACHTUNG: Das Gestenmodell konnte nicht geholt werden (Meldung weiter oben); das vorhandene bleibt, eine andere Fassung kann es sein. Alles andere läuft." >&2
+  else
+    echo "ACHTUNG: Das Gestenmodell fehlt (Meldung weiter oben), der Kameradienst läuft nicht. Alles andere läuft." >&2
+  fi
+  echo "Mit Netz erneut bash ~/kuechen-display/install-kiosk.sh, dann holt es das Modell nach." >&2
 fi
 echo "Fertig. Kamera für Gesten läuft dauerhaft; zum Messen: sudo systemctl stop kuechen-gesten (docs/stimme-und-geste.md, Kamera)."
