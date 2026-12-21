@@ -223,7 +223,7 @@ def test_treffer_beginnt_ein_gespraech_wie_der_tipp(dienst_lage):
     dienst.weckwort.anzeige.melden(False, __import__("time").monotonic())
     dienst.aktivierung_treffer(treffer(7.0))
     assert arten(dienst_lage) == [
-        ("senden", {"type": "wort"}),
+        ("senden", {"type": "wort", "anlass": "weckwort"}),
         ("anzeige", {"ereignis": "zustand", "wert": "zuhoeren"}),
     ]
     assert dienst.leitung.mikro_offen
@@ -234,7 +234,7 @@ def test_treffer_bei_dunklem_display_weckt_und_beginnt_das_gespraech(dienst_lage
     dienst.weckwort.anzeige.melden(True, __import__("time").monotonic())
     dienst.aktivierung_treffer(treffer(7.0))
     assert dienst.weckwort.wecken_zaehler == 1
-    assert ("senden", {"type": "wort"}) in arten(dienst_lage)
+    assert ("senden", {"type": "wort", "anlass": "weckwort"}) in arten(dienst_lage)
 
 
 def test_treffer_bei_unbekanntem_display_weckt(dienst_lage):

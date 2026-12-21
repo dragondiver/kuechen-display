@@ -326,10 +326,15 @@ onnxruntime, kein PyTorch.
 
 | Lage | „Hey Elektra“ |
 |---|---|
-| Elektra aus, Display an | Gespräch beginnt: `{"type":"wort"}` an die Bridge, Anzeige „zuhören“, Mikrofon offen; dazu der Gruß |
+| Elektra aus, Display an | Gespräch beginnt: `{"type":"wort","anlass":"weckwort"}` an die Bridge (der Tipp schickt `{"type":"wort"}` ohne Feld), Anzeige „zuhören“, Mikrofon offen; dazu der Gruß |
 | Elektra aus, Display dunkel oder Zustand unbekannt | das Display geht an (derselbe Zähler wie beim Weckwort, `GET /wach`) und das Gespräch beginnt; ein Ruf genügt |
 | Keine Leitung zur Bridge | wie beim Tipp: der Hinweis „Elektra ist gerade nicht erreichbar“, es beginnt nichts; ein dunkles Display geht trotzdem an |
 | Elektra hört zu, denkt oder spricht; ein Diktat läuft; Wiedergabe läuft | nichts, dazu noch 1,5 Sekunden danach. Ein Treffer beendet nie ein laufendes Gespräch und unterbricht Elektra nicht |
+
+Das Feld `anlass` ist neu (rundfunk#338). Solange ein anderes Gerät an telefon-ai verliehen ist (Freisprechen),
+ignoriert die Bridge ein „wort“ mit `anlass` „weckwort“: Sie schickt den Zustand „aus“, es öffnet kein Gespräch, der Gruß
+spielt trotzdem, weil das Display ihn vor der Entscheidung der Bridge abspielt. Ein Tipp (ohne Feld) öffnet weiter ein
+Gespräch. Eine Bridge ohne diese Änderung liest das Feld nicht und verhält sich wie vorher.
 
 Die Rückmeldung ist der Gruß: eine fertige Aufnahme von Elektras Stimme, die das Display sofort selbst abspielt,
 ohne Umweg über die Bridge. Der Tipp auf die Figur grüßt nicht. Fehlt jede Aufnahme, gibt es keinen Gruß und

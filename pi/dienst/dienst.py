@@ -980,7 +980,7 @@ def aktivierung_treffer(treffer: dict) -> None:
         # Ohne Leitung öffnet `tipp` nichts, dann gibt es auch keinen Gruß.
         if ws is not None and gruss.starten():
             log.info("Gruß: spielt (%d Rahmen)", len(gruss.rahmen))
-        ausfuehren(leitung.tipp(ws is not None))
+        ausfuehren(leitung.tipp(ws is not None, weckwort=True))
 
 
 def gruss_beenden(wer: str) -> None:

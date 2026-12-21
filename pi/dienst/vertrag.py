@@ -60,8 +60,11 @@ class Leitung:
         self.mikro_offen = False
 
     # --- vom Display ------------------------------------------------------
-    def tipp(self, verbunden: bool = True) -> list[Aktion]:
+    def tipp(self, verbunden: bool = True, weckwort: bool = False) -> list[Aktion]:
         """Tipp auf die Figur: aus → Gespräch beginnt, sprechend → Elektra hört auf, sonst → Ende.
+        `weckwort`: „Hey Elektra“ löst es aus, nicht ein Tipp. Dann trägt das "wort" das Feld
+        "anlass":"weckwort" (rundfunk#338); die Bridge ignoriert es, solange ein anderes Gerät
+        verliehen ist. Der Tipp schickt das "wort" ohne Feld, wie immer.
         Ohne Leitung zur Bridge (#50) beginnt nichts: nur ein kurzer Hinweis für die Seite, der
         Zustand bleibt „aus“, sonst stünde das Mikrofon offen, ohne dass jemand zuhört."""
         if not verbunden:
@@ -72,8 +75,11 @@ class Leitung:
             # Bis die Bridge den ersten Zustand schickt, gilt das Mikrofon schon als offen,
             # sonst gingen die ersten Wörter verloren.
             self.mikro_offen = True
+            wort = (
+                {"type": "wort", "anlass": "weckwort"} if weckwort else {"type": "wort"}
+            )
             return [
-                Aktion("senden", {"type": "wort"}),
+                Aktion("senden", wort),
                 Aktion("anzeige", {"ereignis": "zustand", "wert": "zuhoeren"}),
             ]
         if self.zustand == "sprechen":

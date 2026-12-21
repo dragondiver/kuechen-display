@@ -141,7 +141,9 @@ def treffer():
 def test_treffer_spielt_den_gruss_und_oeffnet_das_gespraech(lage):
     dienst.aktivierung_treffer(treffer())
     assert dienst.gruss.laeuft() and len(dienst.gruss.offen) == 3
-    assert ("senden", {"type": "wort"}) in [(a.art, a.daten) for a in lage]
+    assert ("senden", {"type": "wort", "anlass": "weckwort"}) in [
+        (a.art, a.daten) for a in lage
+    ]
 
 
 def test_treffer_ohne_leitung_zur_bridge_gibt_keinen_gruss(lage, monkeypatch):
@@ -440,7 +442,9 @@ def test_ohne_dateien_eine_zeile_im_journal_beim_start_und_sonst_still(
     with caplog.at_level(logging.INFO, logger="dienst"):
         aktionen = treffer_ohne_gruss(monkeypatch)
     assert not g.laeuft() and not g.stumm()
-    assert ("senden", {"type": "wort"}) in [(a.art, a.daten) for a in aktionen]
+    assert ("senden", {"type": "wort", "anlass": "weckwort"}) in [
+        (a.art, a.daten) for a in aktionen
+    ]
     assert not [r for r in caplog.records if "Gruß" in r.getMessage()]
 
 
