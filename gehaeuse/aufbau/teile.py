@@ -2,7 +2,8 @@
 
 Das ist ein Schaubild und keine Druckdatei. Außenform und Kameraaufnahme sind festgelegt
 (gehaeuse/zielentwurf, #6), alles andere hier ist ein Vorschlag, damit man den Zusammenbau
-ansehen und prüfen kann. Das Skript rechnet jeden Montageweg durch und meldet Kollisionen.
+ansehen und prüfen kann. Das Skript rechnet jeden Montageweg durch, prüft den Platz
+für den Schraubendreher und meldet beides.
 
 Achsen wie in entwurf_o.py: x quer, y Tiefe (vorn negativ), z Höhe, Maße in mm.
 An der Front zusätzlich: s die Schräge hinauf, t von der Frontfläche nach innen.
@@ -121,8 +122,12 @@ def teil(name, stoff, koerper):
     teile.setdefault(name, []).append((stoff, koerper))
 
 
+SCHRAUBEN = []  # für die Werkzeugprüfung
+
+
 def schraube(name, ort, richtung, r, laenge, stoff="stahl"):
     """Zylinderkopfschraube: ort = Auflage des Kopfs, richtung = wohin das Gewinde zeigt."""
+    SCHRAUBEN.append((name, ort, richtung, r))
     pl = Plane(origin=ort, z_dir=richtung).location
     k = pl * Pos(0, 0, laenge / 2) * Cylinder(r, laenge)
     kopf = pl * Pos(0, 0, -r) * Cylinder(r * 1.83, 2 * r)
@@ -173,7 +178,7 @@ front -= fz(SPALTE + 11, 27, 1.6, -1, 4)
 LCD_HINTEN = 1 + GLAS[2] + 4.8
 HALTER_D = [(-75, 137.0), (45, 137.0), (90, 37.0), (90, 12.0)]
 FRONT_D = [(-108, 138.0), (108, 138.0), (108, 12.0)]
-einsaetze = {k: [] for k in ("front", "oben", "chassis", "seite_l_hinten", "seite_l_unten", "seite_l_kammer", "seite_r_hinten", "seite_r_unten", "seite_r_kammer")}
+einsaetze = {k: [] for k in ("front", "oben", "chassis", "rueckdeckel", "seite_l_unten", "seite_l_kammer", "seite_r_unten", "seite_r_kammer")}
 for x, s in HALTER_D:
     front += fz(x, s, 3.7, 3, LCD_HINTEN)
     front -= fz(x, s, 2.0, 1.4, LCD_HINTEN + 1)
@@ -271,12 +276,17 @@ for sx in (-1, 1):
     oben += zyl(BILD_X + sx * BX, MY, H - 6.95, ZD + 0.5, 4.5)
     oben -= zyl(BILD_X + sx * BX, MY, H - 8, H - 1.25, 1.7)
     einsaetze["oben"].append(zyl(BILD_X + sx * BX, MY, H - 6.95, H - 1.25, 1.75))
-OBEN_D = [(sx * 106, y) for sx in (-1, 1) for y in (8, 37)]
+# y = 23 lässt dem Schraubendreher für die oberen Frontschrauben Platz
+OBEN_D = [(sx * 106, y) for sx in (-1, 1) for y in (23, 37)]
 for x, y in OBEN_D:
     oben += zyl(x, y, 134, ZD + 0.5, 4.2)
     oben -= zyl(x, y, 133, 140.3, 2.0)
     einsaetze["oben"].append(zyl(x, y, 134, 139.7, 2.1))
     schraube("schr_oben", (x, y, 130), (0, 0, 1), 1.5, 8)
+# Rückdeckel: zwei Haken greifen vor diese Leisten, unten halten ihn zwei Schrauben durch den Boden
+HAKEN_X, LASCHE_X = (-55, 55), (-78, 78)
+for x in HAKEN_X:
+    oben += q(x - 9, x + 9, 46.8, 49.3, ZD - 3, ZD + 0.5)
 haut = H - 1
 for p in MIK_PORTS:
     r = zyl(BILD_X + p, MY - 0.1, haut - 0.45, haut, 4) - zyl(BILD_X + p, MY - 0.1, haut - 1, haut + 1, 2)
@@ -311,9 +321,12 @@ for sx in (-1, 1):
 # ------------------------------------------------------------------ Seiten, Lautsprecher, Kammern
 LY, LZ = 10.0, 52.0
 KX, KW = 68.0, 1.6  # innere Lage und Wandstärke der Kammer
-KAMMER_D = [(-10, 12), (34, 12), (24, 105)]
-BODEN_D = [-26, 22]
-RUECK_D = [12, 126]
+KAMMER_D = [(-10, 12), (34, 12), (14, 105)]
+BODEN_D = {-1: [-26, 22], 1: [2, 22]}  # rechts vorn muss die untere Frontschraube frei bleiben
+
+
+# unten in Montagerichtung abgeschrägt, sonst streift die Haube beim Aufsetzen die Front
+einzug = hohl & fq(-B, B, (WAND + FRONT_TIEF * C) / S + 0.15, 300, -20, 300)
 
 
 def seite(sx):
@@ -321,7 +334,7 @@ def seite(sx):
     x0, x1 = (IX, B / 2) if sx > 0 else (-B / 2, -IX)
     n0, n1 = (IX - 11.5, IX + 0.5) if sx > 0 else (-IX - 0.5, -IX + 11.5)
     k = aussen(x0, x1)
-    k -= (aussen(-FRONT_X - 0.2, FRONT_X + 0.2) & fq(-B, B, -20, SCHRAEGE + 20, -5, FRONT_TIEF + 0.1)) - hohl
+    k -= (aussen(-FRONT_X - 0.2, FRONT_X + 0.2) & fq(-B, B, -20, SCHRAEGE + 20, -5, FRONT_TIEF + 0.1)) - einzug
     for r in range(-6, 7):
         z = r * 4.6
         halb = math.sqrt(max(31.0**2 - z * z, 0)) - 1.0
@@ -331,11 +344,7 @@ def seite(sx):
             lang = halb - 2.0
             schlitz = Plane.YZ * Pos(LY + v * (2 + lang / 2), LZ + z) * SlotOverall(lang, 2.0)
             k -= Pos(x0 - 1, 0, 0) * extrude(schlitz, 5, dir=(1, 0, 0))
-    for z in RUECK_D:
-        k += q(n0, n1, YH - WAND - 9, YH - WAND - 0.1, z - 5, z + 5)
-        k -= zy(YH - WAND - 7, YH, sx * 108, z, 2.0)
-        einsaetze[n + "_hinten"].append(zy(YH - WAND - 5.8, YH - WAND - 0.1, sx * 108, z, 2.1))
-    for y in BODEN_D:
+    for y in BODEN_D[sx]:
         k += q(n0, n1, y - 5, y + 5, WAND + 0.1, 12)
         k -= zyl(sx * 108, y, 0, 10, 2.0) & q(-B, B, -B, B, WAND, 12)
         einsaetze[n + "_unten"].append(zyl(sx * 108, y, 3.1, 8.8, 2.1))
@@ -401,7 +410,7 @@ for x, s in FRONT_D:
 # ------------------------------------------------------------------ Boden, Rückdeckel
 boden = q(-PX, PX, -80, YH - WAND - 0.1, 0, WAND) & hinter_front
 for sx in (-1, 1):
-    for y in BODEN_D:
+    for y in BODEN_D[sx]:
         boden -= zyl(sx * 108, y, -1, 4, 1.7)
         schraube("schr_boden", (sx * 108, y, 0), (0, 0, 1), 1.5, 8)
 CH = (-64.0, 52.0)
@@ -410,12 +419,15 @@ CH_D = [(-58, 20), (48.5, 20)]
 for x, y in CH_D:
     boden -= zyl(x, y, -1, 4, 1.7)
     schraube("schr_chassis", (x, y, 0), (0, 0, 1), 1.5, 8)
+for x in LASCHE_X:
+    boden -= zyl(x, 45, -1, 4, 1.7)
+    schraube("schr_rueck", (x, 45, 0), (0, 0, 1), 1.5, 8)
 teil("boden", "innen", boden)
 for x in (-95, 95):
     for y in (-38, 38):
         teil("fuesse", "gummi", zyl(x, y, -3, -0.01, 8))
 
-rueck = q(-PX, PX, YH - WAND, YH, 0, ZD - 0.1)
+rueck = q(-PX, PX, YH - WAND, YH, 0, ZD - 0.4)
 for z0, reihen in ((H - 32, 5), (10, 2)):
     for r in range(reihen):
         for v in (-1, 1):
@@ -423,10 +435,12 @@ for z0, reihen in ((H - 32, 5), (10, 2)):
             rueck -= Pos(0, YH + 1, 0) * extrude(sl, 6, dir=(0, -1, 0))
 USB = (80.0, 28.0)
 rueck -= q(USB[0] - 5, USB[0] + 5, YH - 5, YH + 1, USB[1] - 2.2, USB[1] + 2.2)
-for sx in (-1, 1):
-    for z in RUECK_D:
-        rueck -= zy(YH - 5, YH + 1, sx * 108, z, 1.7)
-        schraube("schr_rueck", (sx * 108, YH, z), (0, -1, 0), 1.5, 8)
+for x in HAKEN_X:
+    rueck += q(x - 7, x + 7, 43.4, 50, ZD - 7, ZD - 3.6) + q(x - 7, x + 7, 43.4, 46.2, ZD - 7, ZD - 0.6)
+for x in LASCHE_X:
+    rueck += q(x - 6, x + 6, 40.5, 50, 3.35, 12)
+    rueck -= zyl(x, 45, 2, 10.5, 2.0)
+    einsaetze["rueckdeckel"].append(zyl(x, 45, 3.4, 9.1, 2.1))
 teil("rueckdeckel", "holz", rueck)
 teil("usbbuchse", "schwarz", q(USB[0] - 4.7, USB[0] + 4.7, 24, YH - 0.4, USB[1] - 2, USB[1] + 2) + q(USB[0] - 6, USB[0] + 5.5, 24, YH - WAND - 0.1, USB[1] - 3.5, USB[1] + 3.5))
 teil("usbbuchse", "silber", q(USB[0] - 4.2, USB[0] + 4.2, YH - 3, YH - 0.2, USB[1] - 1.5, USB[1] + 1.5))
@@ -596,12 +610,17 @@ for pname, posten in PLATTEN.items():
 
 # ================================================================== Montage: Wege und Kollisionsprüfung
 f_hinein = lambda d: [round(c * d, 3) for c in REIN]  # von hinten auf die Front zu
+# Ein Weg ist ein Versatz [x, y, z] oder eine Folge von Stationen [x, y, z, Grad]. Grad kippt um die Achse DREH.
+DREH = (44.0, 141.0)  # y, z an den Haken des Rückdeckels
+KAMMER_L = [[7, 150, 0, 0], [7, 24, 0, 0], [0, 21, 0, 0]]
+KAMMER_R = [[-7, 150, 0, 0], [-7, 3, 0, 0]]
 SCHRITTE = [
     ("front", [("eins_front", f_hinein(60))]),
     ("oben", [("eins_oben", [0, 0, -60])]),
-    ("seite_l", [("eins_seite_l_hinten", [0, 60, 0]), ("eins_seite_l_unten", [0, 0, -50]), ("eins_seite_l_kammer", [70, 0, 0])]),
-    ("seite_r", [("eins_seite_r_hinten", [0, 60, 0]), ("eins_seite_r_unten", [0, 0, -50]), ("eins_seite_r_kammer", [-70, 0, 0])]),
+    ("seite_l", [("eins_seite_l_unten", [0, 0, -50]), ("eins_seite_l_kammer", [70, 0, 0])]),
+    ("seite_r", [("eins_seite_r_unten", [0, 0, -50]), ("eins_seite_r_kammer", [-70, 0, 0])]),
     ("chassis", [("eins_chassis", [0, 0, -30])]),
+    ("rueckdeckel", [("eins_rueckdeckel", [0, 0, -40])]),
     ("front", [("display", f_hinein(130))]),
     ("front", [("halter", f_hinein(110))]),
     ("front", [("schr_halter", f_hinein(60))]),
@@ -615,27 +634,28 @@ SCHRITTE = [
     ("oben", [("mikrofonleiste", [0, 0, -80])]),
     ("oben", [("buegel", [0, 0, -80])]),
     ("oben", [("schr_buegel", [0, 0, -45])]),
-    ("seite_l", [("lautsprecher_l", [100, 0, 0])]),
-    ("seite_l", [("kammer_l", [110, 0, 0])]),
-    ("seite_l", [("schr_kammer_l", [60, 0, 0])]),
-    ("seite_r", [("lautsprecher_r", [-100, 0, 0])]),
-    ("seite_r", [("kammer_r", [-110, 0, 0])]),
-    ("seite_r", [("schr_kammer_r", [-60, 0, 0])]),
-    ("chassis", [("stapel", [0, 0, 120])]),
-    ("chassis", [("kernplatine", [-70, 0, 0])]),
-    ("chassis", [("schr_kern", [-40, 0, 0])]),
-    ("+seite_l>front", [-130, 0, 0]),
-    ("+seite_r>front", [130, 0, 0]),
-    ("front", [("schr_front", f_hinein(35))]),
-    ("+oben>front", [0, round(110 * C, 3), round(110 * S, 3)]),  # parallel zur Front; senkrecht stößt sie an
-    ("front", [("schr_oben", [0, 0, -25])]),
+    # Haube: Seiten an die Oberseite, solange innen alles leer ist
+    ("+seite_l>oben", [-90, 0, 0]),
+    ("+seite_r>oben", [90, 0, 0]),
+    ("oben", [("schr_oben", [0, 0, -60])]),
+    ("+oben>front", f_hinein(130)),
+    ("front", [("schr_front", f_hinein(60))]),
+    # Lautsprecher stecken schon in ihrer Kammer
+    ("front", [("lautsprecher_l", KAMMER_L), ("kammer_l", KAMMER_L)]),
+    ("front", [("schr_kammer_l", [50, 0, 0])]),
+    ("front", [("lautsprecher_r", KAMMER_R), ("kammer_r", KAMMER_R)]),
+    ("front", [("schr_kammer_r", [-50, 0, 0])]),
     ("front", [("boden", [0, 0, -110])]),
     ("front", [("schr_boden", [0, 0, -45])]),
     ("front", [("fuesse", [0, 0, -60])]),
+    ("chassis", [("stapel", [0, 0, 120])]),
+    ("chassis", [("kernplatine", [-70, 0, 0])]),
+    ("chassis", [("schr_kern", [-40, 0, 0])]),
     ("+chassis>front", [0, 190, 0]),
     ("front", [("schr_chassis", [0, 0, -45])]),
-    ("front", [("usbbuchse", [0, 150, 0]), ("rueckdeckel", [0, 150, 0])]),
-    ("front", [("schr_rueck", [0, 60, 0])]),
+    ("rueckdeckel", [("usbbuchse", [0, -60, 0])]),
+    ("+rueckdeckel>front", [[0, 130, -4, 4], [0, 0, -4, 4], [0, 0, -0.25, 4]]),  # gekippt einhängen, dann anklappen
+    ("front", [("schr_rueck", [0, 0, -45])]),
     ("front", [("skalenrahmen", f_hinein(-70))]),
     ("front", [("knopf_lautstaerke", f_hinein(-70)), ("knopf_einaus", f_hinein(-70))]),
 ]
@@ -657,45 +677,90 @@ VOL = {n: volumennetz(n) for n in teile if not n.startswith("probe_")}
 undicht = [n for n, l in VOL.items() if not all(m.is_volume for m in l)]
 
 
-def ueberschneidung(a, b, weg):
+def lage(s):
+    """Station [x, y, z] oder [x, y, z, Grad] als Matrix."""
+    m = np.eye(4)
+    if len(s) > 3:
+        m = trimesh.transformations.rotation_matrix(math.radians(s[3]), [1, 0, 0], [0, *DREH])
+    m[:3, 3] += s[:3]
+    return m
+
+
+def stationen(weg):
+    """Prüfstellen auf dem Weg, 25 je Abschnitt: (Text, Matrix)."""
+    if not isinstance(weg[0], (list, tuple)):
+        return [(f"{a:.0%} des Wegs", lage(np.array(weg, float) * a)) for a in WEGPUNKTE]
+    ecken = [np.array(s, float) for s in weg] + [np.zeros(4)]
+    return [(f"{a:.0%} vor Station {n + 2}", lage(q_ + (p_ - q_) * a)) for n, (p_, q_) in enumerate(zip(ecken, ecken[1:])) for a in WEGPUNKTE]
+
+
+def ueberschneidung(a, b, matrix):
     v = 0.0
     for m in VOL[a]:
-        lo, hi = m.bounds + weg
+        ecken = trimesh.transform_points(trimesh.bounds.corners(m.bounds), matrix)
+        lo, hi = ecken.min(0), ecken.max(0)
         for o in VOL[b]:
             l2, h2 = o.bounds
             if (lo >= h2 - 1e-3).any() or (l2 >= hi - 1e-3).any() or not (m.is_volume and o.is_volume):
                 continue
-            c = m.copy()
-            c.apply_translation(weg)
-            s = trimesh.boolean.intersection([c, o], engine="manifold")
+            bewegt = m.copy()
+            bewegt.apply_transform(matrix)
+            s = trimesh.boolean.intersection([bewegt, o], engine="manifold")
             v += abs(s.volume) if len(s.faces) else 0.0
     return v
 
 
+def werkzeugweg(ort, richtung, r, da):
+    """Freie Länge für einen Schraubendreher hinter dem Schraubenkopf und das Teil, das im Weg ist."""
+    d = -np.array(richtung, float) / np.linalg.norm(richtung)
+    o = np.array(ort, float) + d * (2 * r + 0.3)
+    m = trimesh.geometry.align_vectors([0, 0, 1], d)
+    m[:3, 3] = o + d * 75
+    stab = trimesh.creation.cylinder(WERKZEUG_R, 150, sections=24)
+    stab.apply_transform(m)
+    frei = (150.0, "")
+    for n in da:
+        for k in VOL[n]:
+            if (k.bounds[0] >= stab.bounds[1]).any() or (k.bounds[1] <= stab.bounds[0]).any() or not k.is_volume:
+                continue
+            s = trimesh.boolean.intersection([stab, k], engine="manifold")
+            if len(s.faces) and abs(s.volume) > 0.5:
+                frei = min(frei, (max(float(((s.vertices - o) @ d).min()), 0.0), n))
+    return frei
+
+
+WERKZEUG_R, WERKZEUG_FREI = 4.0, 100.0  # Schaft 8 mm, so weit muss er mindestens frei sein
 WEGPUNKTE = [(n / 24) ** 1.5 for n in range(25)]  # dichter kurz vor dem Ziel
-gruppen = {g: [g] for g in ("front", "oben", "seite_l", "seite_r", "chassis")}
-funde = []
+gruppen = {g: [g] for g in ("front", "oben", "seite_l", "seite_r", "chassis", "rueckdeckel")}
+funde, engste = [], (999.0, "", "")
 if "--ohne-pruefung" not in sys.argv:
-    print("Montagewege …", flush=True)
+    print("Montagewege und Werkzeug …", flush=True)
     for ziel, zug in SCHRITTE:
         if ziel.startswith("+"):
             quelle, ziel = ziel[1:].split(">")
-            bewegt, wege = gruppen.pop(quelle), None
-            paare = [(n, np.array(zug, float)) for n in bewegt]
+            paare = [(n, zug) for n in gruppen.pop(quelle)]
         else:
-            paare = [(n, np.array(w, float)) for n, w in zug]
+            paare = zug
         for n, w in paare:
             for o in gruppen[ziel]:
-                if n.startswith(ERLAUBT) and o.startswith(("schr_", "eins_")):
+                locker = n.startswith(ERLAUBT) or o.startswith(ERLAUBT)
+                if n.startswith(ERLAUBT) and o.startswith(ERLAUBT):
                     continue
-                schlimm = max((ueberschneidung(n, o, w * a), a) for a in WEGPUNKTE)
-                grenze = 6.0 if n.startswith(ERLAUBT) or o.startswith(ERLAUBT) else 1.0
-                if schlimm[0] > grenze * (25 if n.startswith(ERLAUBT) or o.startswith(ERLAUBT) else 1):
-                    funde.append(f"{n} gegen {o}: {schlimm[0]:.1f} mm³ bei {schlimm[1]:.0%} des Wegs")
+                v, wo = max(((ueberschneidung(n, o, m), wo) for wo, m in stationen(w)), key=lambda x: x[0])
+                if v > (150 if locker else 1):
+                    funde.append(f"{n} gegen {o}: {v:.1f} mm³ bei {wo}")
+        for n, _ in paare if not isinstance(zug[0], (int, float)) else []:
+            for name, ort, richtung, r in SCHRAUBEN:
+                if name != n:
+                    continue
+                frei, wer = werkzeugweg(ort, richtung, r, [x for x in gruppen[ziel] if not x.startswith("eins_")])
+                engste = min(engste, (frei, n, wer))
+                if frei < WERKZEUG_FREI:
+                    funde.append(f"{n} bei {tuple(round(float(x)) for x in ort)}: nur {frei:.0f} mm frei fürs Werkzeug, dann {wer}")
         gruppen[ziel] += [n for n, _ in paare]
 
 # Gegenproben: Behauptungen, die in der Animation stehen
-kam_zuerst = max(ueberschneidung("display", "kamera", np.array(f_hinein(130)) * a) for a in WEGPUNKTE)
+kam_zuerst = max(ueberschneidung("display", "kamera", m) for _, m in stationen(f_hinein(130)))
 freie_tiefe = ((SY0 - YV) - (BILD_S + 25.5) * C) / S  # bis zum Stapel, in Höhe der Kernplatine
 bedarf = PB + 8 + 1.6 + 10  # Bolzen, Platine, Bauteile (10 mm vom Foto geschätzt)
 
@@ -725,7 +790,7 @@ for name, liste in NETZ.items():
     if name in teile:
         verzeichnis[name]["cm3"] = round(sum(k.volume for _, k in teile[name]) / 1000, 1)
 
-daten = {"teile": verzeichnis, "platten": platten, "kammer_l": {k: round(v, 2) for k, v in volumen.items()}, "mik": {"y": MY, "z": mz0}, "kern": [kx, KY, KZ], "schritte": SCHRITTE, "geprueft": not fehler + funde}
+daten = {"teile": verzeichnis, "platten": platten, "kammer_l": {k: round(v, 2) for k, v in volumen.items()}, "mik": {"y": MY, "z": mz0}, "kern": [kx, KY, KZ], "schritte": SCHRITTE, "dreh": DREH, "geprueft": not fehler + funde}
 os.makedirs(os.path.dirname(ZIEL), exist_ok=True)
 with open(ZIEL, "w") as aus:
     aus.write("/* erzeugt von gehaeuse/aufbau/teile.py, nicht von Hand ändern */\n")
@@ -743,9 +808,11 @@ kante = (SY0 - YV) * S - (ZC + STAPEL[2]) * C
 print(f"  Displaybolzen enden {bolzen:.1f} mm hinter der Front, Stapelkante oben bei {kante:.1f} mm")
 print(f"  Gegenprobe Kamera vor Display: {kam_zuerst:.0f} mm³ Überschneidung")
 print(f"  Gegenprobe Kernplatine auf den Displaybolzen: braucht {bedarf:.1f} mm, frei sind {freie_tiefe:.1f} mm")
+if engste[1]:
+    print(f"  Schraubendreher 8 mm: am engsten bei {engste[1]}, {engste[0]:.0f} mm frei bis {engste[2] or 'nichts mehr'}")
 if undicht:
     print("  nicht geprüft, Netz nicht dicht:", ", ".join(undicht))
 for x in fehler + funde:
     print("  FEHLER", x)
-print("keine Kollision auf den Montagewegen" if not fehler + funde else f"{len(fehler + funde)} Befunde")
+print("keine Kollision auf den Montagewegen, alle Schrauben erreichbar" if not fehler + funde else f"{len(fehler + funde)} Befunde")
 sys.exit(1 if fehler + funde else 0)
