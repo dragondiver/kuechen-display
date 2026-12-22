@@ -38,6 +38,9 @@ auf. Nichts wird global installiert, kein Plugin, kein Installer. Die Telemetrie
 Jeder neue Befund wird angesehen, bevor gedruckt wird. Ist er gewollt, kommt er mit Begründung
 in das Issue des Teils und in die Liste unten.
 
+Die Befunde am [Probestück Mikrofonleiste](probestueck-mikrofonleiste.md) stehen in dessen
+Anleitung.
+
 ## Was die Prüfung sieht
 
 Geprüft wird für FDM mit Bauraum 256 × 256 × 256 mm, Düse 0,4 mm und Schicht 0,2 mm:
