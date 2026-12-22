@@ -27,23 +27,28 @@ Voraussetzung ist `uv`. Dazu müssen drei Druckdateien lokal liegen, sie sind ni
 Fehlt eine davon, hält das Skript an und nennt sie.
 
 1. Maße in `gehaeuse/aufbau/teile.py` ändern.
-2. Im Wurzelverzeichnis des Repos ausführen, dauert etwa 20 Sekunden:
+2. Im Wurzelverzeichnis des Repos ausführen, dauert etwa 30 Sekunden:
 
    ```bash
    uv run --with build123d --with trimesh --with manifold3d python gehaeuse/aufbau/teile.py
    ```
 
-3. Die Ausgabe lesen. In Ordnung ist sie, wenn am Ende `keine Kollision auf den Montagewegen` steht.
-   Sonst nennt sie die zwei Teile, das Volumen der Überschneidung und die Stelle auf dem Weg.
+3. Die Ausgabe lesen. In Ordnung ist sie, wenn am Ende `keine Kollision auf den Montagewegen, alle Schrauben erreichbar`
+   steht. Sonst nennt sie bei einer Kollision die zwei Teile, das Volumen der Überschneidung und die Stelle auf dem
+   Weg, bei einer Schraube den freien Platz und das Teil, das im Weg ist.
 
-Mit `--ohne-pruefung` am Ende des Befehls entfällt die Kollisionsprüfung.
+Mit `--ohne-pruefung` am Ende des Befehls entfallen beide Prüfungen.
 
 ## Was geprüft wird
 
-Jeder Montageweg wird an 25 Stellen auf Überschneidungen gerechnet. Kommt ein Einsatz oder eine Schraube
+Jeder Montageweg wird an 25 Stellen auf Überschneidungen gerechnet, ein Weg mit mehreren Abschnitten an 25 Stellen
+je Abschnitt. Kommt ein Einsatz oder eine Schraube
 vor, sind 150 mm³ erlaubt, weil Gewinde im Kernloch sitzen. Das Skript prüft auch, ob jede Platte aufs Bett passt.
 
-Nicht geprüft werden Druckbarkeit, Festigkeit, Toleranzen, Kabelwege und Platz für den Schraubendreher.
+An jeder Schraube müssen hinter dem Kopf 100 mm für einen 8 mm dicken Schraubendreher frei sein, und zwar in dem
+Schritt, in dem sie eingedreht wird.
+
+Nicht geprüft werden Druckbarkeit, Festigkeit, Toleranzen und Kabelwege.
 
 ## Schritte und Texte ändern
 

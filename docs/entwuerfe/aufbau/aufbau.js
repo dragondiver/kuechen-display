@@ -189,18 +189,25 @@ const strahlen = [41, 54].map((g, i) => { const w = g * Math.PI / 180, l = 1300,
 { const o = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([v(80, 50, 31), v(84, 90, 24), v(120, 140, -.5), v(330, 200, -.5), v(700, 215, -.5)]), 60, 2.4, 8), new THREE.MeshStandardMaterial({ color: 0x2a2d30, roughness: .7 })); o.castShadow = true; kueche.add(o); }
 
 /* ---------- Wege aus der geprüften Montageliste ---------- */
-const WEG = {}, GRUPPE = { front: "front", oben: "oben", seite_l: "seite_l", seite_r: "seite_r", chassis: "chassis" }, FUEGT = {};
+const WEG = {}, GRUPPE = { front: "front", oben: "oben", seite_l: "seite_l", seite_r: "seite_r", chassis: "chassis", rueckdeckel: "rueckdeckel" }, FUEGT = {};
 D.schritte.forEach(([ziel, zug]) => {
-  if (ziel[0] === "+") { const [q, z] = ziel.slice(1).split(">"); FUEGT[q] = { ziel: z, weg: new V3(...zug) }; }
-  else zug.forEach(([n, w]) => { WEG[n] = new V3(...w); GRUPPE[n] = ziel; });
+  if (ziel[0] === "+") { const [q, z] = ziel.slice(1).split(">"); FUEGT[q] = { ziel: z, weg: zug }; }
+  else zug.forEach(([n, w]) => { WEG[n] = w; GRUPPE[n] = ziel; });
 });
+/* Ein Weg ist ein Versatz [x, y, z] oder eine Folge von Stationen [x, y, z, Grad], gekippt um D.dreh */
+const station = ([x, y, z, grad = 0]) => { const m = verschub(x, y, z); if (grad) m.multiply(verschub(0, ...D.dreh)).multiply(new M4().makeRotationX(grad * Math.PI / 180)).multiply(verschub(0, -D.dreh[0], -D.dreh[1])); return m; };
+function unterwegs(weg, p) {
+  const st = Array.isArray(weg[0]) ? [...weg, [0, 0, 0, 0]] : [weg, [0, 0, 0]], l = st.slice(1).map((b, i) => Math.max(20, Math.hypot(...[0, 1, 2].map(k => b[k] - st[i][k])) + 5 * Math.abs((b[3] || 0) - (st[i][3] || 0))));
+  let w = p * l.reduce((a, b) => a + b, 0), i = 0; while (i < l.length - 1 && w > l[i]) w -= l[i++];
+  const t = Math.min(1, w / l[i]); return station(st[i].map((a, k) => a + ((st[i + 1][k] || 0) - a) * t));
+}
 const ANKUNFT = {}; // Teil oder +Gruppe -> [Schritt, von, bis]
 S.forEach((s, i) => (s.zuege || []).forEach(([n, a, b]) => ANKUNFT[n] = [i, a, b]));
 const kabelSchritt = S.findIndex(s => s.kabel);
 
 const lage = (platte, name, x, y) => { const t = D.platten[platte].teile.find(t => t.teil === name), m = new M4().fromArray(t.m); m.elements[12] += x; m.elements[13] += y; return m; };
-const LIEGT = { front: lage("front", "front", 0, 0), oben: lage("holz2", "oben", 0, -74), seite_l: lage("holz1", "seite_l", -32, 0), seite_r: lage("holz1", "seite_r", 32, 0), chassis: lage("chassis", "chassis", 0, 0) };
-const TISCH = { front: lage("front", "front", -128, 0), oben: lage("holz2", "oben", -128, -74 - 122), seite_l: lage("holz1", "seite_l", 58 + 52, 0), seite_r: lage("holz1", "seite_r", 170 - 58, 0), chassis: lage("chassis", "chassis", 111, -120) };
+const LIEGT = { front: lage("front", "front", 0, 0), oben: lage("holz2", "oben", 0, -74), seite_l: lage("holz1", "seite_l", -32, 0), seite_r: lage("holz1", "seite_r", 32, 0), chassis: lage("chassis", "chassis", 0, 0), rueckdeckel: lage("holz2", "rueckdeckel", 0, 42) };
+const TISCH = { front: lage("front", "front", -128, 0), oben: lage("holz2", "oben", -128, -74 - 122), seite_l: lage("holz1", "seite_l", 58 + 52, 0), seite_r: lage("holz1", "seite_r", 170 - 58, 0), chassis: lage("chassis", "chassis", 111, -120), rueckdeckel: lage("holz2", "rueckdeckel", -128, 42 + 160) };
 const STEHT = verschub(0, 0, 3);
 function zwischen(a, b, t, bogen) {
   const pa = new V3(), qa = new THREE.Quaternion(), sa = new V3(), pb = new V3(), qb = new THREE.Quaternion(), sb = new V3(); a.decompose(pa, qa, sa); b.decompose(pb, qb, sb);
@@ -249,18 +256,16 @@ function stelle(s, i, u) {
     if (u > .06) pl.teile.forEach(t => { const m = new M4().fromArray(t.m); zeige(t.teil, verschub(0, bettY, 0).multiply(m)); teile[t.teil].deckel.forEach(d => d.material.color.setHex(s.farbe === "holz" ? 0x9a6c43 : FILAMENT[s.farbe]).multiplyScalar(.82)); });
   } else if (s.art === "zerlegt") {
     for (const n in ZERLEGT) zeige(n, verschub(...ZERLEGT[n]));
-    ["front", "oben", "chassis"].forEach(h => zeige("eins_" + h, verschub(...ZERLEGT[h]))); ["l", "r"].forEach(q => ["hinten", "unten", "kammer"].forEach(k => zeige(`eins_seite_${q}_${k}`, verschub(...ZERLEGT["seite_" + q]))));
+    ["front", "oben", "chassis", "rueckdeckel"].forEach(h => zeige("eins_" + h, verschub(...ZERLEGT[h]))); ["l", "r"].forEach(q => ["unten", "kammer"].forEach(k => zeige(`eins_seite_${q}_${k}`, verschub(...ZERLEGT["seite_" + q]))));
   } else {
     const fertig = s.art !== "bau", basis = g => fertig ? STEHT : s.anordnung === "tisch" ? TISCH[g] : s.aufrichten ? zwischen(LIEGT[g], STEHT, weich(anteil(u, ...s.aufrichten)), 60) : LIEGT[g];
     for (const n in GRUPPE) {
       const a = ANKUNFT[n]; if (a && a[0] > i) continue;
-      let g = GRUPPE[n], p = 1, da = 1; const m = new M4();
-      if (a && a[0] === i) { p = weich(anteil(u, a[1], a[2])); da = u < a[1] ? 0 : Math.min(1, (u - a[1]) / .04); m.multiply(verschub(...WEG[n].clone().multiplyScalar(1 - p).toArray())); }
-      const f = FUEGT[g], fa = f && ANKUNFT["+" + g];
-      if (f && fa[0] <= i) {
-        if (fa[0] === i) { p = weich(anteil(u, fa[1], fa[2])); da = u < fa[1] ? 0 : Math.min(1, (u - fa[1]) / .04); m.premultiply(verschub(...f.weg.clone().multiplyScalar(1 - p).toArray())); }
-        g = f.ziel;
-      }
+      let g = GRUPPE[n], da = 1; const m = new M4();
+      if (a && a[0] === i) { da = u < a[1] ? 0 : Math.min(1, (u - a[1]) / .04); m.multiply(unterwegs(WEG[n], weich(anteil(u, a[1], a[2])))); }
+      /* Baugruppen stecken ineinander: Seite in der Haube, Haube auf der Front */
+      for (let f, fa; (f = FUEGT[g]) && (fa = ANKUNFT["+" + g])[0] <= i; g = f.ziel)
+        if (fa[0] === i) { da = Math.min(da, u < fa[1] ? 0 : Math.min(1, (u - fa[1]) / .04)); m.premultiply(unterwegs(f.weg, weich(anteil(u, fa[1], fa[2])))); }
       if (!fertig && !s.zeigt.includes(g)) continue;
       if (s.ghost && s.ghost.includes(n)) da = Math.min(da, 1 - .86 * weich(anteil(u, 0, .08)));
       if (roentgen && HUELLE.has(n)) da = Math.min(da, .14);
@@ -272,7 +277,7 @@ function stelle(s, i, u) {
       KABEL.forEach((k, j) => k.geo.setDrawRange(0, Math.floor(k.voll * weich(w - j) / 6) * 6));
     }
     if (s.art === "fertig") an = weich(anteil(u, .12, .4)); if (s.art === "kueche") an = 1;
-    const gross = s.anordnung === "tisch" ? [560, 330, 0, -40] : s.zeigt && s.zeigt[0] === "front" ? [430, 330, 0, 0] : [360, 250, 0, 0]; matte.scale.set(gross[0], gross[1], 1); matte.position.x = gross[2]; matte.position.y = gross[3];
+    const gross = s.anordnung === "tisch" ? [560, 460, 0, 18] : s.zeigt && s.zeigt[0] === "front" ? [430, 330, 0, 0] : [360, 250, 0, 0]; matte.scale.set(gross[0], gross[1], 1); matte.position.x = gross[2]; matte.position.y = gross[3];
   }
   schirmStoff.opacity = an; teile.diffusor.stoffe[0].emissive.setHex(0xff8a3c); teile.diffusor.stoffe[0].emissiveIntensity = an * .8;
   teile.statusled.stoffe.forEach(m => { m.emissive.setHex(m.userData.name === "led" ? 0xff6a10 : 0); m.emissiveIntensity = an * 1.6; });
