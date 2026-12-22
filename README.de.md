@@ -23,8 +23,9 @@ Die Entwürfe als Website (GitHub Pages, Ordner `docs/`): <https://dragondiver.g
 | Ordner | Inhalt |
 |---|---|
 | `gehaeuse/blender/` | Gehäuse als Blender-Skripte, `entwurf_o.py` ist der aktuelle Stand; ältere Buchstaben sind die Entwurfsgeschichte |
+| `gehaeuse/aufbau/` | `teile.py` baut die Teile für die Aufbau-Animation in `docs/entwuerfe/aufbau/` und prüft die Montagewege auf Kollisionen. Ein Vorschlag, keine Druckdateien. Anleitung: [docs/aufbau-animation.md](docs/aufbau-animation.md) |
 | `gehaeuse/referenz/` | nur lokal, nicht im Git: Maßzeichnung des Displays ([Waveshare 8inch DSI LCD (C)](https://www.waveshare.com/wiki/8inch_DSI_LCD_(C))) und Fotos des Braun RT 20 als Vorbild |
-| `docs/entwuerfe/` | Entwurfsseiten: Galerie, Entwurfsgeschichte, Hardware-Auswahl, Ruhebildschirm |
+| `docs/entwuerfe/` | Entwurfsseiten: Galerie, Entwurfsgeschichte, Aufbau-Animation, Hardware-Auswahl, Ruhebildschirm |
 | `pi/` | alles, was auf dem Pi 5 läuft: `kiosk/` (Ruhebildschirm für den Chromium-Kiosk, 1280 × 800, #10, #15), `dienst/` (Küchen-Dienst: Seite, Sprachweg zur rundfunk-Bridge, Ton), `gesten/` (Kameradienst, #2), `ups/` (Akku-Wächter, #9), `kiosk-rueckweg/` (Leiste zurück zu den Apps auf geöffneten Seiten, #10), `schlafen/` (Display nach Ruhe aus, #48, [docs/schlafen.md](docs/schlafen.md)). Ausrollen mit `pi/push.sh`, Anleitung: [docs/deploy.md](docs/deploy.md). Spotify-Web-Player am Display: [docs/spotify.md](docs/spotify.md) |
 | `werkzeuge/` | Hilfsskripte, z. B. `figur_bilder.py`: Elektras Figur in vier Zuständen per OpenAI-Bild-API aus einer Vorlage erzeugen (#15); `wetter_bilder.py`: Hintergrundbilder für sechs Wetterlagen mit dem Fernsehturm in der Kartenlücke (#15). Anleitung: [docs/bilder-erzeugen.md](docs/bilder-erzeugen.md); `stimme_proben.py`: Sprachproben mit Elektras Stimme Marin für die Projektseite, Anleitung: [docs/stimme-erzeugen.md](docs/stimme-erzeugen.md); `modell_exportieren.py`: 3D-Modell als `docs/projekt/modell.js` ([docs/projektseite.md](docs/projektseite.md)) |
 

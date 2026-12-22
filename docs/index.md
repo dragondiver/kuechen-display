@@ -15,6 +15,8 @@ Braun-Stil, für die offene Küche. Es spricht als Elektra (Repo
   Komponenten, zum Durchtippen
 - [Rezeptauswahl](entwuerfe/rezeptauswahl.html): heute Geplantes, Favoriten, Suche per Diktat
   und die Übersicht vor dem ersten Schritt
+- [Gehäuse: Aufbau in 3D](entwuerfe/aufbau/index.html), Druckreihenfolge, Zusammenbau und Platz in der
+  Küche als Animation (Vorschlag, keine Druckdateien)
 - [Gehäuse: Entwurfsgeschichte](entwuerfe/geschichte/index.html), von Entwurf C bis N
 - [Gehäuse: Galerie der Kameravarianten](entwuerfe/galerie/index.html)
 - [Hardware-Auswahl](entwuerfe/hardware-auswahl.html), Stückliste in Phasen
@@ -25,6 +27,7 @@ Braun-Stil, für die offene Küche. Es spricht als Elektra (Repo
 - [Projektseite pflegen](projektseite.html): Dateien, Zweisprachigkeit, 3D-Modell exportieren
 - [Sprachproben erzeugen](stimme-erzeugen.html): Elektras Stimme Marin für die Projektseite
 - [Bilder erzeugen](bilder-erzeugen.html): Figur und Wetterbilder über die OpenAI-Bild-API
+- [Aufbau-Animation erzeugen](aufbau-animation.html): Teile, Schritte und Texte ändern
 - [Tischtest XVF3800](tischtest-xvf3800.html): Aufbau, Fotos und Messwerte
 - [Tischständer](tischstaender.html): gedruckter Halter für Display, Kamera, Mikrofon und Lautsprecher
 - [Stimme auf dem Display](stimme-und-geste.html): Gespräch mit Elektra, Einrichtung, Kamera beim Testen

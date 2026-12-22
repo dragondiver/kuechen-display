@@ -36,8 +36,9 @@ The folder names and the linked docs are German.
 | Folder | Content |
 |---|---|
 | `gehaeuse/blender/` | The housing as Blender scripts. `entwurf_o.py` is the current state. The older letters are the design history |
+| `gehaeuse/aufbau/` | `teile.py` builds the parts for the 3D assembly animation in `docs/entwuerfe/aufbau/` and checks the assembly paths for collisions. A proposal, not print files. Instructions: [docs/aufbau-animation.md](docs/aufbau-animation.md) |
 | `gehaeuse/referenz/` | Local only, not in Git: the dimension drawing of the display ([Waveshare 8inch DSI LCD (C)](https://www.waveshare.com/wiki/8inch_DSI_LCD_(C))) and photos of the Braun RT 20 as the design reference |
-| `docs/entwuerfe/` | Design pages: gallery, design history, hardware choice, idle screen |
+| `docs/entwuerfe/` | Design pages: gallery, design history, assembly animation, hardware choice, idle screen |
 | `pi/` | Everything that runs on the Pi 5: `kiosk/` (idle screen for the Chromium kiosk, 1280 × 800, #10, #15), `dienst/` (kitchen service: page, voice path to the rundfunk bridge, sound), `gesten/` (camera service, #2), `ups/` (battery watcher, #9), `kiosk-rueckweg/` (bar that leads back to the apps on opened pages, #10), `schlafen/` (display off after inactivity, #48, [docs/schlafen.md](docs/schlafen.md)). Roll out with `pi/push.sh`, instructions: [docs/deploy.md](docs/deploy.md). Spotify web player on the display: [docs/spotify.md](docs/spotify.md) |
 | `werkzeuge/` | Helper scripts, for example `figur_bilder.py`: make Elektra's figure in four states with the OpenAI image API from one template (#15); `wetter_bilder.py`: background images for six weather conditions, with the TV tower in the gap of the map (#15). Instructions: [docs/bilder-erzeugen.md](docs/bilder-erzeugen.md); `stimme_proben.py`: voice samples with Elektra's voice Marin for the project page, instructions: [docs/stimme-erzeugen.md](docs/stimme-erzeugen.md); `modell_exportieren.py`: 3D model as `docs/projekt/modell.js` ([docs/projektseite.md](docs/projektseite.md)) |
 
@@ -84,6 +85,7 @@ German words that appear as folder names, file names or identifiers in this repo
 | `gehaeuse` | housing | `gehaeuse/` |
 | `entwurf` | design, draft | `gehaeuse/blender/entwurf_o.py`, `docs/entwuerfe/` |
 | `zielentwurf` | target design | `gehaeuse/zielentwurf/` |
+| `aufbau` | assembly, set-up | `gehaeuse/aufbau/`, `docs/entwuerfe/aufbau/` |
 | `tischstaender` | table stand | `gehaeuse/blender/tischstaender.py` |
 | `druckpruefung` | print check | `gehaeuse/druckpruefung.sh` |
 | `werkzeuge` | tools | `werkzeuge/` |
