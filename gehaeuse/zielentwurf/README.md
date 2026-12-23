@@ -13,7 +13,8 @@ Die Konstruktion A vom 19.11. (`gehaeuse/cad/gehaeuse.py`, PR #98) ist gestriche
 Maßgeblich ist das drehbare Modell auf der Projektseite:
 <https://dragondiver.github.io/kuechen-display/projekt/>
 
-Dort sieht man Holzmaserung, Bildschirminhalt und Skala so, wie das Gerät aussehen soll.
+Dort sieht man Holzmaserung, Bildschirminhalt und Skala so, wie das Gerät aussehen soll. Fünf Einzelheiten
+hat Florian später geändert, siehe [Änderungen vom 23.12.2026](#änderungen-vom-23122026).
 Die Screenshots in `projektseite/` halten den Stand vom 29.11.2026 fest (Dach 2 mm höher), falls sich die
 Seite später ändert. `projektseite/seite_uebersicht.jpg` zeigt alle acht Richtungen auf einem Blatt.
 
@@ -48,7 +49,24 @@ Der Lauf von `ansichten.py` braucht kein Fenster und dauert unter einer Minute. 
 Maße jeder Baugruppe aus. `entwurf_o.glb` und `ansichten/` stehen in `.gitignore`, weil
 sie sich jederzeit neu erzeugen lassen.
 
+## Änderungen vom 23.12.2026
+
+Nach einem Vergleich mit dem Braun RT 20 hat Florian fünf Dinge am Aussehen geändert:
+
+- Der Knopf für Ein/Aus ist orange, der für die Lautstärke bleibt grau. Beide haben dieselbe Form.
+- Die weiße Front läuft über die volle Breite von 235 mm. Von vorn ist keine Holzkante zu sehen, von der Seite
+  eine 1,5 mm dünne weiße Kante.
+- Die Skala hat keinen Rahmen, ihre Oberkante liegt auf Höhe des Bildfensters.
+- Ein dunkler, zurückgesetzter Sockel von 4 mm Höhe ersetzt die vier Füße.
+- Hinter den Langlöchern der Lautsprecher sitzt ein schwarzer Bezug.
+
+Diese Änderungen stehen bisher nur in `gehaeuse/aufbau/teile.py` und in der
+[Aufbau-Animation](https://dragondiver.github.io/kuechen-display/entwuerfe/aufbau/). Das Modell der Projektseite,
+`entwurf_o.py` und die Bilder hier zeigen noch den Stand davor.
+
 ## Woran der Entwurf zu erkennen ist
+
+Stand 22.11.2026, ohne die Änderungen oben:
 
 - Holzmantel um Oberseite, Seiten und Rücken, Kanten gerundet
 - weiße Frontplatte, 75° geneigt, Ecken weich

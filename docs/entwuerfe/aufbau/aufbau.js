@@ -8,7 +8,7 @@ const weich = t => { t = klemm(t, 0, 1); return t * t * (3 - 2 * t); };
 const anteil = (u, a, b) => klemm((u - a) / (b - a), 0, 1);
 const ruhig = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const STAND = { fertig: "Gedruckt", fest: "Festgelegt", plan: "Vorschlag", offen: "Noch offen" };
-const FILAMENT = { probe: 0x2b2d30, elfenbein: 0xe9e2cf, holz: 0xffffff, rot: 0xc8321f, innen: 0x34373a, weiss_front: 0xf1eee6, grau: 0x7e8488, diffusor: 0xf4e6cc };
+const FILAMENT = { probe: 0x2b2d30, elfenbein: 0xe9e2cf, holz: 0xffffff, rot: 0xc8321f, innen: 0x34373a, weiss_front: 0xf1eee6, grau: 0x7e8488, orange: 0xd9571c, diffusor: 0xf4e6cc };
 
 /* ---------- Zeitachse ---------- */
 let ende = 0;
@@ -78,7 +78,7 @@ function holzTextur() {
 }
 const holz = holzTextur();
 const STOFF = {
-  weiss_front: [0xf1eee6, .62], holz: [0xffffff, .78], innen: [0x34373a, .8], rot: [0xc8321f, .55], grau: [0x7e8488, .7], diffusor: [0xf4e6cc, .35], probe: [0x2b2d30, .7], elfenbein: [0xe9e2cf, .8],
+  weiss_front: [0xf1eee6, .62], holz: [0xffffff, .78], innen: [0x34373a, .8], rot: [0xc8321f, .55], grau: [0x7e8488, .7], orange: [0xd9571c, .7], diffusor: [0xe3b590, .6], probe: [0x2b2d30, .7], elfenbein: [0xe9e2cf, .8],
   glas: [0x07090b, .12], schwarz: [0x17191b, .6], platine_blau: [0x17489a, .5], platine_gruen: [0x17703f, .5], platine_schwarz: [0x202326, .5], chip: [0x101214, .5], weiss: [0xece9e2, .6], gruen: [0x3b9a58, .6],
   messing: [0xd0a24a, .35, .85], silber: [0xc4c8cb, .35, .85], stahl: [0xa9afb4, .3, .9], linse: [0x0a1020, .08, .3], led: [0xffa040, .4], zelle: [0x2f7fb5, .45], acryl: [0x2a2e31, .2], gummi: [0x16171a, .95], membran: [0xf6f6f4, .8], epdm: [0x24262a, .95]
 };
@@ -130,6 +130,17 @@ const schirmStoff = new THREE.MeshBasicMaterial({ map: bildTextur(), transparent
   const g = new THREE.BufferGeometry(), e = [[-86.41, -54.12], [86.41, -54.12], [86.41, 54.12], [-86.41, 54.12]].map(([u, v]) => anFront(-16.3 + u, 69 + v, .94));
   g.setFromPoints(e); g.setAttribute("uv", new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2)); g.setIndex([0, 1, 2, 0, 2, 3]);
   teile.display.o.add(new THREE.Mesh(g, schirmStoff));
+}
+/* Skala: dunkle Striche in den Rillen des Diffusors, dazu der Zeiger */
+const strichStoff = new THREE.MeshBasicMaterial({ color: 0x5a4a3e, toneMapped: false });
+const zeigerStoff = new THREE.MeshBasicMaterial({ color: 0xd2400f, transparent: true, opacity: 0, toneMapped: false });
+{
+  const [sx, ss] = D.skala, feld = (x0, x1, s, halb, t, stoff) => {
+    const g = new THREE.BufferGeometry(); g.setFromPoints([[x0, -halb], [x1, -halb], [x1, halb], [x0, halb]].map(([u, w]) => anFront(sx + u, s + w, t)));
+    g.setIndex([0, 1, 2, 0, 2, 3]); teile.diffusor.o.add(new THREE.Mesh(g, stoff));
+  };
+  for (let n = 0; n < 10; n++) feld(-4.3, (n % 3 ? 2.8 : 4.6) - 4.3, ss - 27 + n * 6, .25, .36, strichStoff);
+  feld(-4.2, 4.2, ss + 10.5, .5, .34, zeigerStoff);
 }
 if (document.fonts) document.fonts.load("300 200px 'Schibsted Grotesk'").then(() => { schirmStoff.map = bildTextur(); schirmStoff.needsUpdate = true; zeichne(); }, () => {});
 
@@ -208,21 +219,21 @@ const kabelSchritt = S.findIndex(s => s.kabel);
 const lage = (platte, name, x, y) => { const t = D.platten[platte].teile.find(t => t.teil === name), m = new M4().fromArray(t.m); m.elements[12] += x; m.elements[13] += y; return m; };
 const LIEGT = { front: lage("front", "front", 0, 0), oben: lage("holz2", "oben", 0, -74), seite_l: lage("holz1", "seite_l", -32, 0), seite_r: lage("holz1", "seite_r", 32, 0), chassis: lage("chassis", "chassis", 0, 0), rueckdeckel: lage("holz2", "rueckdeckel", 0, 42) };
 const TISCH = { front: lage("front", "front", -128, 0), oben: lage("holz2", "oben", -128, -74 - 122), seite_l: lage("holz1", "seite_l", 58 + 52, 0), seite_r: lage("holz1", "seite_r", 170 - 58, 0), chassis: lage("chassis", "chassis", 111, -120), rueckdeckel: lage("holz2", "rueckdeckel", -128, 42 + 160) };
-const STEHT = verschub(0, 0, 3);
+const STEHT = verschub(0, 0, 4);
 function zwischen(a, b, t, bogen) {
   const pa = new V3(), qa = new THREE.Quaternion(), sa = new V3(), pb = new V3(), qb = new THREE.Quaternion(), sb = new V3(); a.decompose(pa, qa, sa); b.decompose(pb, qb, sb);
   const m = new V3(0, 0, 72), ma = m.clone().applyMatrix4(a), mb = m.clone().applyMatrix4(b), q = qa.slerp(qb, t), mm = ma.lerp(mb, t); mm.z += Math.sin(Math.PI * t) * bogen;
   return new M4().compose(mm.sub(m.clone().applyQuaternion(q)), q, new V3(1, 1, 1));
 }
-const ZERLEGT = { front: [0, -170, 0], skalenrahmen: [0, -240, 0], knopf_lautstaerke: [0, -250, 0], knopf_einaus: [0, -250, 0], display: [0, -110, 0], halter: [0, -55, 0], kamera: [0, -85, 25], diffusor: [0, -140, 0], ledstreifen: [0, -118, 0], drehgeber: [0, -125, 0], taster: [0, -125, 0], statusled: [0, -125, 0],
+const ZERLEGT = { front: [0, -170, 0], knopf_lautstaerke: [0, -250, 0], knopf_einaus: [0, -250, 0], display: [0, -110, 0], halter: [0, -55, 0], kamera: [0, -85, 25], diffusor: [0, -140, 0], ledstreifen: [0, -118, 0], drehgeber: [0, -125, 0], taster: [0, -125, 0], statusled: [0, -125, 0],
   seite_l: [-170, 0, 0], lautsprecher_l: [-120, 0, 0], kammer_l: [-62, 0, 0], seite_r: [170, 0, 0], lautsprecher_r: [120, 0, 0], kammer_r: [62, 0, 0], oben: [0, 0, 150], membranen: [0, 0, 124], dichtungen: [0, 0, 112], mikrofonleiste: [0, 0, 92], buegel: [0, 0, 62],
-  boden: [0, 0, -95], fuesse: [0, 0, -125], chassis: [0, 130, 0], stapel: [0, 130, 18], kernplatine: [-45, 130, 0], rueckdeckel: [0, 250, 0], usbbuchse: [0, 225, 0] };
+  boden: [0, 0, -95], sockel: [0, 0, -125], chassis: [0, 130, 0], stapel: [0, 130, 18], kernplatine: [-45, 130, 0], rueckdeckel: [0, 250, 0], usbbuchse: [0, 225, 0] };
 const HUELLE = new Set(["front", "seite_l", "seite_r", "oben", "rueckdeckel", "boden", "kammer_l", "kammer_r"]);
 
 /* ---------- Zustand zur Zeit T ---------- */
 let T = 0, laeuft = false, tempo = 1, roentgen = false, schritt = -1;
 const dreh = { az: 0, el: 0, zoom: 1 };
-const deckkraft = (t, a) => { if (t.deck === a) return; t.deck = a; t.stoffe.forEach(m => { m.transparent = a < 1; m.opacity = a; m.depthWrite = a > .5; m.needsUpdate = true; }); t.o.children.forEach(c => { if (c.castShadow !== undefined && c.material !== schirmStoff) c.castShadow = a > .5; }); };
+const deckkraft = (t, a) => { if (t.deck === a) return; t.deck = a; t.stoffe.forEach(m => { m.transparent = a < 1; m.opacity = a; m.depthWrite = a > .5; m.needsUpdate = true; }); t.o.children.forEach(c => { if (c.castShadow !== undefined && c.material !== schirmStoff && c.material !== zeigerStoff && c.material !== strichStoff) c.castShadow = a > .5; }); };
 function zeige(n, m, a = 1) { const t = teile[n]; t.o.visible = a > .01; t.o.matrix.copy(m); deckkraft(t, a); }
 function faerbe(t, f) { t.stoffe.forEach(m => { const druck = f && m.userData.name !== "messing"; m.color.setHex(druck ? FILAMENT[f] : m.userData.farbe); const k = f ? f === "holz" : m.userData.name === "holz"; if (!!m.map !== k) { m.map = k ? holz : null; m.needsUpdate = true; } }); }
 let schnittAn = null;
@@ -279,7 +290,7 @@ function stelle(s, i, u) {
     if (s.art === "fertig") an = weich(anteil(u, .12, .4)); if (s.art === "kueche") an = 1;
     const gross = s.anordnung === "tisch" ? [560, 460, 0, 18] : s.zeigt && s.zeigt[0] === "front" ? [430, 330, 0, 0] : [360, 250, 0, 0]; matte.scale.set(gross[0], gross[1], 1); matte.position.x = gross[2]; matte.position.y = gross[3];
   }
-  schirmStoff.opacity = an; teile.diffusor.stoffe[0].emissive.setHex(0xff8a3c); teile.diffusor.stoffe[0].emissiveIntensity = an * .8;
+  schirmStoff.opacity = an; zeigerStoff.opacity = an; teile.diffusor.stoffe[0].emissive.setHex(0xff8a3c); teile.diffusor.stoffe[0].emissiveIntensity = an * .22;
   teile.statusled.stoffe.forEach(m => { m.emissive.setHex(m.userData.name === "led" ? 0xff6a10 : 0); m.emissiveIntensity = an * 1.6; });
   if (s.art === "kueche") { const f = weich(anteil(u, .15, .5)); faecher.material.opacity = .3 * f; faecher.scale.setScalar(.05 + .95 * f); strahlen.forEach(l => l.visible = u > .5); }
 }
