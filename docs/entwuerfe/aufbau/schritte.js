@@ -96,9 +96,9 @@ window.KD_SCHRITTE = [
     text: "Jeder FRS 7 steckt schon in seiner Kammer. Beide gehen zusammen von hinten hinein und das letzte Stück nach außen an die Seitenwand.",
     punkte: ["6 × M3", "Hinter den Langlöchern sitzt schwarzer Bespannstoff von Dynavox. Wie er hält, ist offen", "Offen: wie das Kabel dicht aus der Kammer kommt"], quelle: [3, 5], marken: [["lautsprecher_l", "FRS 7"], ["kammer_l", "Kammer links"], ["kammer_r", "Kammer rechts"]] },
   { titel: "Boden anschrauben", art: "bau", zeigt: ["front"], dauer: 8, stand: "plan", blick: [-28, 34, 800, 0, -30, 50],
-    zuege: [["boden", .05, .5], ["schr_boden", .5, .75], ["sockel", .74, .95]],
-    text: "Der Boden kommt von unten dazu, danach der dunkle Sockel. Er ist 4 mm hoch und steht rundum zurück.",
-    punkte: ["4 × M3, der Sockel verdeckt keine Schraube", "Zum Wechseln der Zellen geht der Boden wieder ab", "Offen: wie der Sockel hält und was gegen Rutschen darunter klebt"], quelle: [5, 9], marken: [["boden", "Boden"], ["sockel", "Sockel"]] },
+    zuege: [["boden", .05, .45], ["schr_boden", .45, .66], ["sockel", .64, .82], ["fuesse", .8, .96]],
+    text: "Der Boden kommt von unten dazu, danach der dunkle Sockel und in seine Ecken die vier Gummifüße. Sie sind 4 mm hoch, der Sockel nur 3,5 mm: Das Gerät steht auf dem Gummi, der Sockel verdeckt es.",
+    punkte: ["4 × M3, der Sockel verdeckt keine Schraube", "Zum Wechseln der Zellen geht der Boden wieder ab", "Die Füße sind selbstklebend. Die hinteren sitzen weit außen, damit das Gerät beim Tippen oben aufs Bild nicht so leicht kippt", "Offen: wie der Sockel hält"], quelle: [5, 9], marken: [["boden", "Boden"], ["sockel", "Sockel"], ["fuesse", "Gummifüße"]] },
   { titel: "Chassis bestücken", art: "bau", zeigt: ["chassis"], dauer: 8, stand: "offen", blick: [-52, 24, 470, 0, 0, 45],
     zuege: [["stapel", .05, .5], ["kernplatine", .5, .75], ["schr_kern", .72, .95]],
     text: "Akku, UPS HAT, Pi 5 und Kühler kommen als fertiger Turm aus dem Tischtest. Die Kernplatine steht hochkant daneben.",
@@ -116,7 +116,7 @@ window.KD_SCHRITTE = [
     punkte: ["2 × M3 von unten durch den Boden, die Rückseite bleibt ohne Schrauben", "Ob die Haken aus PLA Wood halten, zeigt erst das Probegehäuse", "Unten fängt der Stoff Fettdunst ab und muss sich wechseln lassen, oben kommt er erst nach der Temperaturmessung hinein", "Die Buchse ist noch nicht ausgesucht"], quelle: [5], marken: [["rueckdeckel", "Rückdeckel"]] },
   { titel: "Aufstellen, Knöpfe drauf", art: "bau", zeigt: ["front"], aufrichten: [.02, .4], dauer: 9, stand: "plan", blick: [26, 20, 640, 10, 0, 72],
     zuege: [["knopf_lautstaerke", .45, .78], ["knopf_einaus", .58, .92]],
-    text: "Das Gerät kommt auf den Sockel. Die Knöpfe werden zuletzt von vorn aufgesteckt.",
+    text: "Das Gerät kommt auf die Füße. Die Knöpfe werden zuletzt von vorn aufgesteckt.",
     punkte: ["Grau mit Strich für die Lautstärke, orange mit Punkt für Ein/Aus", "Beide haben dieselbe Form"], quelle: [7], marken: [["knopf_lautstaerke", "Lautstärke"], ["knopf_einaus", "Ein/Aus"]] },
 
   { kapitel: "Küche", titel: "Einschalten", art: "fertig", dauer: 7, stand: "plan", blick: [-34, 18, 620, 0, 0, 72],
@@ -137,7 +137,7 @@ window.KD_OFFEN = [
   ["Kante der Front",
    "An den Seiten ist sie nur 1,5 mm dick. Vor der ganzen Front ein kurzes Eckstück aus Front und Seite drucken.", 5],
   ["Stoff hinter den Schlitzen", "Bestellt ist schwarzer Bespannstoff von Dynavox für Seiten und Rückseite. Offen: wie er hält, unten auswechselbar, und ob er oben zu viel Wärme staut.", 5],
-  ["Sockel befestigen", "Kleben oder schrauben, dazu etwas gegen Rutschen auf der Arbeitsplatte.", 5],
+  ["Sockel befestigen", "Kleben oder schrauben. Er trägt nichts, das Gewicht steht auf den Gummifüßen.", 5],
   ["Farbe der Front", "Probedruck in PLA Elfenbeinweiß und PETG Matte White vergleichen.", 5],
   ["Teile kaufen", "Oranges PLA und die USB-C-Buchse für den Rückdeckel. Im Schraubensortiment nachsehen, welche Längen M3 dabei sind.", 7]
 ];

@@ -442,8 +442,18 @@ for x in LASCHE_X:
     boden -= zyl(x, 45, -1, 4, 1.7)
     schraube("schr_rueck", (x, 45, 0), (0, 0, 1), 1.5, 8)
 teil("boden", "innen", boden)
-# Sockel: zurückgesetzt, lässt alle Schrauben im Boden frei
-teil("sockel", "schwarz", q(-103, 103, -40, 40, -4, -0.01) - q(-95, 95, -32, 32, -5, 1))
+# Vier Gummifüße 13 × 13 × 4 mm tragen das Gerät, der Sockel verdeckt sie und hängt 0,5 mm über der Platte (#5).
+# Die hinteren sitzen möglichst weit hinten, sonst kippt das Gerät beim Tippen oben aufs Bild leichter.
+# Der Sockel lässt alle Schrauben im Boden frei.
+sockel = q(-103, 103, -40, 40, -3.5, -0.01) - q(-95, 95, -32, 32, -5, 1)
+for sx in (-1, 1):
+    ecke = sorted((sx * 82, sx * 103)), sorted((sx * 83.7, sx * 97.3))
+    sockel += q(*ecke[0], 31, 49, -3.5, -0.01)
+    sockel -= q(*ecke[1], 20, 47, -5, 1)
+    for y in (-25.2, 40.2):
+        x = sx * (90.5 if y > 0 else 88.2)
+        teil("fuesse", "gummi", q(x - 6.5, x + 6.5, y - 6.5, y + 6.5, -4, -0.01))
+teil("sockel", "schwarz", sockel)
 
 rueck = q(-PX, PX, YH - WAND, YH, 0, ZD - 0.4)
 for z0, reihen in ((H - 32, 5), (10, 2)):
@@ -670,6 +680,7 @@ SCHRITTE = [
     ("front", [("boden", [0, 0, -110])]),
     ("front", [("schr_boden", [0, 0, -45])]),
     ("front", [("sockel", [0, 0, -60])]),
+    ("front", [("fuesse", [0, 0, -60])]),
     ("chassis", [("stapel", [0, 0, 120])]),
     ("chassis", [("kernplatine", [-70, 0, 0])]),
     ("chassis", [("schr_kern", [-40, 0, 0])]),
