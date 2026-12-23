@@ -30,6 +30,7 @@ Braun-Stil, für die offene Küche. Es spricht als Elektra (Repo
 - [Aufbau-Animation erzeugen](aufbau-animation.html): Teile, Schritte und Texte ändern
 - [Tischtest XVF3800](tischtest-xvf3800.html): Aufbau, Fotos und Messwerte
 - [Tischständer](tischstaender.html): gedruckter Halter für Display, Kamera, Mikrofon und Lautsprecher
+- [Probestück Mikrofonleiste](probestueck-mikrofonleiste.html): Ausschnitt der Oberseite mit Bügel, drucken und prüfen
 - [Stimme auf dem Display](stimme-und-geste.html): Gespräch mit Elektra, Einrichtung, Kamera beim Testen
 - [Probe fürs Aktivierungswort](weckwort-probe.html): „Hey Elektra“ aufnehmen, mit Hark zählen und live hören
 - [Kiosk und Gesten](kiosk-und-gesten.html): Ruhebildschirm, Gestenregeln und Messwerte
