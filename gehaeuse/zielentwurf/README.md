@@ -56,12 +56,20 @@ Nach einem Vergleich mit dem Braun RT 20 hat Florian fünf Dinge am Aussehen ge�
 - Die weiße Front läuft über die volle Breite von 235 mm. Von vorn ist keine Holzkante zu sehen, von der Seite
   eine 1,5 mm dünne weiße Kante.
 - Die Skala hat keinen Rahmen, ihre Oberkante liegt auf Höhe des Bildfensters.
-- Ein dunkler, zurückgesetzter Sockel von 4 mm Höhe ersetzt die vier Füße.
+- Ein dunkler, zurückgesetzter Sockel verdeckt die Füße. Das Gerät steht auf vier Gummifüßen von
+  13 × 13 × 4 mm in den Ecken des Sockels, der Sockel ist 3,5 mm hoch und trägt nichts
+  ([#5](https://github.com/dragondiver/kuechen-display/issues/5)).
 - Hinter den Langlöchern der Lautsprecher sitzt ein schwarzer Bezug (festgelegt am 22.12., #3).
 
 Sie stehen in `gehaeuse/blender/entwurf_o.py` und damit im Modell der Projektseite, außerdem in
 `gehaeuse/aufbau/teile.py` und in der
 [Aufbau-Animation](https://dragondiver.github.io/kuechen-display/entwuerfe/aufbau/).
+
+## Änderung vom 29.11.2026
+
+Der graue Streifen auf der Oberseite entfällt. Die Mikrofonleiste sitzt innen, von außen sind nur ihre vier
+Schalllöcher im Holz zu sehen ([#6](https://github.com/dragondiver/kuechen-display/issues/6)). Modell und Bilder
+zeigen das seit dem 23.12.2026.
 
 ## Woran der Entwurf zu erkennen ist
 
@@ -74,8 +82,9 @@ Stand 23.12.2026:
 - Skala ohne Rahmen rechts neben dem Bild, Oberkante auf Höhe des Bildfensters
 - darunter zwei Drehknöpfe gleicher Form, Lautstärke grau, Ein/Aus orange
 - Lautsprechergitter als Langlöcher im Kreis auf beiden Seiten, dahinter schwarzer Bezug
-- Mikrofonleiste oben, Lüftungsschlitze oben und unten im Rücken
-- dunkler Sockel, ringsum zurückgesetzt
+- vier Schalllöcher der Mikrofone in der Oberseite, keine sichtbare Leiste
+- Lüftungsschlitze oben und unten im Rücken
+- dunkler Sockel, ringsum zurückgesetzt, verdeckt die Gummifüße
 
 ## Maße
 
@@ -85,8 +94,9 @@ Gemessen am Modell:
 |---|---|
 | Breite | 235 mm |
 | Tiefe | 105 mm |
-| Höhe ohne Sockel | 145 mm |
-| Sockel | 4 mm hoch |
+| Höhe ohne Füße | 145 mm |
+| Gummifüße | 13 × 13 × 4 mm |
+| Sockel | 3,5 mm hoch |
 | Länge der Schräge | 150 mm |
 | Oberseite | 66,5 mm |
 | Neigung der Front | 75° |

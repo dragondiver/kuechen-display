@@ -56,16 +56,16 @@ def gruppe(o):
     if n.startswith("front_platte") or n.startswith(("kamera_", "lautstaerke", "ein_aus", "skala", "strich", "zeiger", "status")): return "front"
     if n.startswith(("glasrand",)): return "display"
     if n.startswith("screen"): return "screen"
-    if n.startswith(("mikroleiste", "mikro", "micpcb")): return "mikro"
+    if n.startswith(("mikro", "micpcb")): return "mikro"
     if n.startswith(("kern", "band")): return "kern"
     if n.startswith(("pi", "kuehler")): return "pi"
     if n.startswith("ups"): return "ups"
     if n.startswith(("zelle", "tray")): return "akku"
     if n.startswith(("korb", "kegel", "magnet")): return "ls_" + seite
     if n.startswith(("furnier", "schlitz")): return "holz_" + seite
-    if n.startswith("mantel_oben"): return "holz_oben"
+    if n.startswith(("mantel_oben", "schallloch")): return "holz_oben"
     if n.startswith(("mantel_hinten", "lueftung", "usbc")): return "holz_hinten"
-    if n.startswith(("schale", "sockel")): return "schale"
+    if n.startswith(("schale", "sockel", "fuss")): return "schale"
     return None
 gr = {}
 for o in list(bpy.data.objects):

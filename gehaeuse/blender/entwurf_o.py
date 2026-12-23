@@ -1,16 +1,16 @@
 """Entwurf O: Keilgehaeuse im Braun-Stil nach dem RT 20 fuer das Kuechen-Display (#1).
 
 Aktueller Entwurf (seit 15.10.2026, Aussehen vom 23.12.2026). Mit `w75 acht` 235 x 105 x 145 mm,
-dazu 4 mm Sockel:
+es steht 4 mm hoch auf Gummifuessen:
 - keine senkrechte Lippe, die Frontplatte laeuft vom Boden schraeg nach oben (75 Grad)
 - weisser Rahmen ueber dem Displayrand, sichtbar ist nur die Bildflaeche; Kamera mittig im Rahmen
 - die weisse Front laeuft ueber die volle Breite, von der Seite ist sie eine 1,5 mm duenne Kante
 - Bedienspalte rechts: zwei gleiche Knoepfe (Ø 12 mm, oben Lautstaerke grau, unten Ein/Aus orange),
   orange LED neben der Ein/Aus-Taste, mit `skala` die Leuchtleiste darueber, ohne Rahmen und mit
   der Oberkante auf Hoehe des Bildfensters (#7, #17)
-- Mikrofonleiste (reSpeaker Flex XVF3800 Linear-4) flach auf der Oberseite, Oeffnungen nach oben (#6)
+- Mikrofonleiste (reSpeaker Flex XVF3800 Linear-4) innen unter der Oberseite, aussen nur vier Schallloecher (#6)
 - Lautsprecher seitlich hinter Langloechern mit schwarzem Bezug (#3)
-- dunkler, zurueckgesetzter Sockel statt Fuessen
+- dunkler, zurueckgesetzter Sockel, der die vier Gummifuesse verdeckt (#5)
 - mit `mantel`: Holzmantel an Seiten, Oberseite und Rueckdeckel
 
 Aufruf:  blender -b -P entwurf_o.py -- w75 acht mantel skala [quick] [ansicht ...]
@@ -136,6 +136,7 @@ BLACK = mat("glas", (0.01, 0.012, 0.015), 0.12)
 GRILLE = mat("gitter", (0.09, 0.095, 0.105), 0.8)
 HOLE = mat("loch", (0.0, 0.0, 0.0), 1.0)
 SOCKEL = mat("sockel", (0.009, 0.010, 0.011), 0.7)
+RUBBER = mat("gummi", (0.015, 0.015, 0.015), 0.9)
 BEZUG = mat("bezug", (0.006, 0.006, 0.006), 1.0)
 LOCHWAND = mat("lochwand", (0.10, 0.05, 0.02), 0.9)  # Holz im Loch, dunkel, weil die Projektseite keine Schatten rechnet
 SCREEN = mat("screen", (0.01, 0.01, 0.012), 0.35, 0, (0.03, 0.03, 0.035), 1.0)
@@ -256,12 +257,9 @@ for i, u in enumerate([x * FX for x in (-54.6, -18.2, 18.2, 54.6)]):
 bpy.ops.mesh.primitive_uv_sphere_add(radius=mm(2.2), location=pt(68 * FX, 36 * FY, 4 + NN_UI), segments=20, ring_count=10)
 put(bpy.context.active_object, TEAL)
 
-# obere Blende: Mikrofonleiste (4 Ports, 33 mm Abstand) und optionale Kamera
-# Mikrofonleiste flach auf der Oberseite, Oeffnungen nach oben (Kueche und Esstisch)
-TOPZ = HOEHE
-box("mikroleiste", (mm(124), mm(12), mm(0.8)), (mm(U0), mm((YF + SL * math.cos(_t) + TIEFE / 2) / 2), mm(TOPZ + 0.2)), mat("leiste", (0.08, 0.08, 0.09), 0.6), bevel=mm(1), seg=2)
-for u in (-49.5, -16.5, 16.5, 49.5):
-    cyl("mikro", mm(1.2), mm(0.6), (mm(U0 + u), mm((YF + SL * math.cos(_t) + TIEFE / 2) / 2), mm(TOPZ + 0.5)), HOLE, verts=16)
+# Mikrofonleiste liegt innen unter der Oberseite, von aussen sind nur die vier Schallloecher zu sehen (29.11.2026, #6)
+MIKY = mm((YF + SL * math.cos(_t) + TIEFE / 2) / 2)
+MIKX = [mm(U0 + u) for u in (-49.5, -16.5, 16.5, 49.5)]
 cyl("kamera_ring", mm(4.2), mm(1.2), pt(0, KAMV, 0.6), SILVER, rot=rot, verts=32)
 cyl("kamera_linse", mm(3.0), mm(1.6), pt(0, KAMV, 0.9), LENS, rot=rot, verts=32)
 cyl("kamera_led", mm(1.0), mm(0.8), pt(10, KAMV, 0.4), TEAL, rot=rot, verts=12)
@@ -445,9 +443,12 @@ for side in (-1, 1):
     cyl("kegel", mm(28), mm(8), (side * mm(100), mm(SPK_Y), mm(SPK_Z)), CONE, rot=(0, math.pi / 2, 0), verts=48)
     cyl("magnet", mm(13), mm(14), (side * mm(85), mm(SPK_Y), mm(SPK_Z)), ALU, rot=(0, math.pi / 2, 0), verts=32)
 # Mikrofonplatine hinter der oberen Blende, Kernboard an der Rueckwand, Flachbandkabel
-box("micpcb", (mm(115), mm(15), mm(1.6)), (mm(U0), mm((YF + SL * math.cos(_t) + TIEFE / 2) / 2), mm(TOPZ - 4)), PCB)
+box("micpcb", (mm(115), mm(15), mm(1.6)), (mm(U0), MIKY, mm(HOEHE - 4)), PCB)
+for x in MIKX:
+    cyl("mikro", mm(1.8), mm(0.3), (x, MIKY, mm(HOEHE - 3.1)), SILVER, verts=24)
+    cyl("mikro", mm(0.5), mm(0.4), (x, MIKY, mm(HOEHE - 3.05)), HOLE, verts=16)
 box("kern", (mm(80), mm(3), mm(60)), (0, mm(TIEFE / 2 - 8.5), mm(88)), PCB)
-p1 = Vector((mm(U0), mm((YF + SL * math.cos(_t) + TIEFE / 2) / 2), mm(TOPZ - 5))); p2 = Vector((0, mm(TIEFE / 2 - 10.5), mm(95)))
+p1 = Vector((mm(U0), MIKY, mm(HOEHE - 5))); p2 = Vector((0, mm(TIEFE / 2 - 10.5), mm(95)))
 d = p2 - p1
 q = d.to_track_quat("Y", "Z")
 box("band", (mm(24), d.length, mm(0.4)), (p1 + p2) / 2, RIBBON, rot=tuple(q.to_euler()))
@@ -466,12 +467,23 @@ if mantel:
         for z0, reihen in (OBEN, UNTEN):
             box("lueftung_dunkel", (mm(138), mm(0.3), mm((reihen - 1) * 4.6 + 4)), (0, back - mm(HOLZ / 2), mm(z0 + (reihen - 1) * 2.3)), HOLE)
     durchbrechen(holzteile["mantel_hinten"], stifte, dunkel)
-    glaetten(holzteile["mantel_oben"])
+    loecher = [cyl("schallloch", mm(1.0), mm(8), (x, MIKY, mm(HOEHE)), LOCHWAND, verts=24) for x in MIKX]
+    durchbrechen(holzteile["mantel_oben"], loecher, lambda: [cyl("schallloch", mm(1.3), mm(0.3), (x, MIKY, mm(HOEHE - HOLZ + 0.2)), HOLE, verts=24) for x in MIKX])
+else:
+    for x in MIKX:
+        cyl("schallloch", mm(1.0), mm(0.4), (x, MIKY, mm(HOEHE - 0.15)), HOLE, verts=24)
 box("usbc", (mm(9), mm(1.0), mm(3.4)), (mm(80), back + mm(0.2), mm(28)), BLACK, bevel=mm(1.2), seg=3)
-# Sockel: 4 mm hoch, ringsum zurueckgesetzt, 8 mm breiter Ring
-for name, groesse, ort in (("sockel_vorn", (206, 8), (0, -36)), ("sockel_hinten", (206, 8), (0, 36)),
-                           ("sockel_links", (8, 64), (-99, 0)), ("sockel_rechts", (8, 64), (99, 0))):
-    box(name, (mm(groesse[0]), mm(groesse[1]), mm(4)), (mm(ort[0]), mm(ort[1]), -mm(2)), SOCKEL)
+# Vier Gummifuesse 13 x 13 x 4 mm tragen das Geraet. Der Sockel verdeckt sie, ist 3,5 mm hoch und haengt
+# 0,5 mm ueber der Platte. Hinten sitzen die Fuesse weiter aussen, dort hat er zwei Ausbuchtungen
+# (23.12.2026, #5, Masse aus gehaeuse/aufbau/teile.py).
+SOCKELTEILE = [(-103, 103, -40, -32), (-82, 82, 32, 40)]
+for sx in (-1, 1):
+    for xa, xb, ya, yb in ((95, 103, -32, 20), (97.3, 103, 20, 49), (83.7, 97.3, 47, 49), (82, 83.7, 31, 49)):
+        SOCKELTEILE.append((*sorted((sx * xa, sx * xb)), ya, yb))
+    for x, y in ((88.2, -25.2), (90.5, 40.2)):
+        box("fuss", (mm(13), mm(13), mm(4)), (mm(sx * x), mm(y), -mm(2)), RUBBER)
+for xa, xb, ya, yb in SOCKELTEILE:
+    box("sockel", (mm(xb - xa), mm(yb - ya), mm(3.5)), (mm((xa + xb) / 2), mm((ya + yb) / 2), -mm(1.75)), SOCKEL)
 
 bpy.ops.mesh.primitive_plane_add(size=40, location=(0, 0, -mm(4)))
 put(bpy.context.active_object, FLOOR)
