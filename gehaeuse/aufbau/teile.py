@@ -143,14 +143,35 @@ def fp(x, s, t):
 REIN, RAUS = (0, S, -C), (0, -S, C)  # Richtungen quer zur Front
 
 # ------------------------------------------------------------------ Frontplatte
-FRONT_X = B / 2 - 1.2
+FRONT_X = B / 2  # volle Breite: von vorn keine Holzkante (23.12.2026)
 hohl = prisma(
     [yz((WAND + WAND * C) / S, WAND), yz((H - WAND + WAND * C) / S, WAND), (YH + 9, H - WAND), (YH + 9, WAND)],
     -B,
     B,
 )
 scheibe = fq(-B, B, -20, SCHRAEGE + 20, 0, FRONT_TIEF)
-front = (aussen(-FRONT_X, FRONT_X) & scheibe) - hohl
+BLECH = 1.5  # so dick ist die weiße Kante, von der Seite gesehen
+
+
+def wange(d, x0, x1):
+    """Platz für die Holzseite hinter der weißen Kante, d = Fuge.
+
+    Beide Rundungen haben denselben Mittelpunkt wie die 7-mm-Rundung außen, damit die Kante überall gleich dick ist.
+    Unten läuft die Innenseite längs der Montagerichtung, sonst ginge die Haube nicht auf die Front.
+    """
+    b = BLECH + d
+    r = 7 - b
+    s0 = (7 + 7 * C) / S - r
+    oben_ = yz((H - b + b * C) / S, b)
+    k = prisma([yz(s0, b), oben_, (YH + 9, H - b), (YH + 9, -20), yz(s0, 60)], x0, x1)
+    nah = lambda e, o: math.hypot(e.center().Y - o[0], e.center().Z - o[1]) < 0.5
+    k = fillet([e for e in k.edges().filter_by(Axis.X) if nah(e, oben_)], r)
+    return fillet([e for e in k.edges().filter_by(Axis.X) if nah(e, yz(s0, b))], r)
+
+
+RAND = B / 2 - WAND - 0.2
+front = (aussen(-FRONT_X, FRONT_X) & scheibe) - (hohl & q(-RAND, RAND, -B, B, -B, B))
+front -= wange(0, RAND - 0.001, B) + wange(0, -B, -RAND + 0.001)
 GX0, GX1 = BILD_X - GLAS[0] / 2, BILD_X + GLAS[0] / 2
 GS0, GS1 = BILD_S - GLAS[1] / 2, BILD_S + GLAS[1] / 2
 front -= fq(GX0 - 0.5, GX1 + 0.5, GS0 - 0.5, GS1 + 0.5, 1.0, 3.5)
@@ -168,7 +189,7 @@ front += fq(BILD_X - a, BILD_X - i, GS1 + 1, KAM_S + a, 3, 5.5)
 front += fq(BILD_X + i, BILD_X + a, GS1 + 1, KAM_S + a, 3, 5.5)
 front += fq(BILD_X - a, BILD_X + a, KAM_S + i, KAM_S + a, 3, 5.5)
 # Bedienspalte
-SK_S = 92.0
+SK_S = BILD_S + BILD_H / 2 + 1 - 28.8  # Oberkante auf Höhe des Bildfensters
 front -= fq(SPALTE - 4.3, SPALTE + 4.3, SK_S - 28.8, SK_S + 28.8, -1, 4)
 KNOPF = {"lautstaerke": 47.0, "einaus": 27.0}
 for s in KNOPF.values():
@@ -229,15 +250,11 @@ for n in (0, 3):  # zwei Schrauben diagonal halten (28.11.2026)
     schraube("schr_kamera", fp(BILD_X + KAM_L[n][0], KAM_L[n][1], kh), RAUS, 1.0, 6)
 
 # ------------------------------------------------------------------ Bedienspalte
-rahmen = fq(SPALTE - 5.5, SPALTE + 5.5, SK_S - 30, SK_S + 30, -0.6, 0)
-rahmen += fq(SPALTE - 4.15, SPALTE + 4.15, SK_S - 28.6, SK_S + 28.6, 0, 2)
-rahmen -= fq(SPALTE - 3.35, SPALTE + 3.35, SK_S - 27.8, SK_S + 27.8, -1, 3)
-teil("skalenrahmen", "grau", rahmen)
 diff = fq(SPALTE - 6.5, SPALTE + 6.5, SK_S - 30.5, SK_S + 30.5, 3, 3.8)
-diff += fq(SPALTE - 3.2, SPALTE + 3.2, SK_S - 27.6, SK_S + 27.6, 0.4, 3)
+diff += fq(SPALTE - 4.2, SPALTE + 4.2, SK_S - 28.7, SK_S + 28.7, 0.4, 3)
 for n in range(10):
     lang = 4.6 if n % 3 == 0 else 2.8
-    diff -= fq(SPALTE - 3.3, SPALTE - 3.3 + lang, SK_S - 27.5 + n * 6, SK_S - 26.5 + n * 6, 0, 0.8)
+    diff -= fq(SPALTE - 4.3, SPALTE - 4.3 + lang, SK_S - 27.5 + n * 6, SK_S - 26.5 + n * 6, 0, 0.8)
 teil("diffusor", "diffusor", diff)
 teil("ledstreifen", "platine_blau", fq(SPALTE - 5, SPALTE + 5, SK_S - 29, SK_S + 29, 5.4, 7))
 for n in range(8):
@@ -251,7 +268,7 @@ for name, s in KNOPF.items():
     kn = fz(SPALTE, s, 6, -8, -0.3)
     kn -= VORN * Pos(SPALTE, s, 8 + 14 - 1.4) * Rot(90, 0, 0) * Sphere(14)
     kn -= fz(SPALTE, s, 3.05, -5.7, 1)
-    teil("knopf_" + name, "grau", kn)
+    teil("knopf_" + name, "orange" if name == "einaus" else "grau", kn)
     marke = fq(SPALTE - 0.5, SPALTE + 0.5, s + 2.4, s + 5, -7.9, -7) if name == "lautstaerke" else fz(SPALTE, s + 4, 0.8, -7.9, -7)
     teil("knopf_" + name, "weiss", marke)
 teil("statusled", "led", fz(SPALTE + 11, 27, 1.5, -0.4, 5))
@@ -334,7 +351,7 @@ def seite(sx):
     x0, x1 = (IX, B / 2) if sx > 0 else (-B / 2, -IX)
     n0, n1 = (IX - 11.5, IX + 0.5) if sx > 0 else (-IX - 0.5, -IX + 11.5)
     k = aussen(x0, x1)
-    k -= (aussen(-FRONT_X - 0.2, FRONT_X + 0.2) & fq(-B, B, -20, SCHRAEGE + 20, -5, FRONT_TIEF + 0.1)) - einzug
+    k -= fq(-B, B, -20, SCHRAEGE + 20, -5, FRONT_TIEF + 0.1) - wange(0.1, -B, B)
     for r in range(-6, 7):
         z = r * 4.6
         halb = math.sqrt(max(31.0**2 - z * z, 0)) - 1.0
@@ -401,6 +418,8 @@ for sx, n in ((-1, "l"), (1, "r")):
     teil("lautsprecher_" + n, "schwarz", korb + konus)
     teil("lautsprecher_" + n, "silber", magnet)
     teil("lautsprecher_" + n, "membran", Pos(sx * (x3 + 1.2), LY, LZ) * Rot(0, 90 * sx, 0) * Cone(12, 28, 2.4))
+    # schwarzer Bezug hinter den Langlöchern (22.12.2026, #3), Stoff und Befestigung offen
+    teil("lautsprecher_" + n, "gummi", zx(sx * (IX - 0.5), sx * (IX - 0.05), LY, LZ, 28.9))
     volumen[n] = (luft.volume - (korb + konus + magnet).volume) / 1e6
     for y, z in KAMMER_D:
         schraube("schr_kammer_" + n, (sx * 104, y, z), (sx, 0, 0), 1.5, 8)
@@ -423,9 +442,8 @@ for x in LASCHE_X:
     boden -= zyl(x, 45, -1, 4, 1.7)
     schraube("schr_rueck", (x, 45, 0), (0, 0, 1), 1.5, 8)
 teil("boden", "innen", boden)
-for x in (-95, 95):
-    for y in (-38, 38):
-        teil("fuesse", "gummi", zyl(x, y, -3, -0.01, 8))
+# Sockel: zurückgesetzt, lässt alle Schrauben im Boden frei
+teil("sockel", "schwarz", q(-103, 103, -40, 40, -4, -0.01) - q(-95, 95, -32, 32, -5, 1))
 
 rueck = q(-PX, PX, YH - WAND, YH, 0, ZD - 0.4)
 for z0, reihen in ((H - 32, 5), (10, 2)):
@@ -572,11 +590,12 @@ PLATTEN = {
     "probeseite": [("seite_l", "links", -62, 0), ("kammer_l", "rechts", 60, 0)],
     "chassis": [("chassis", "liegt", 0, 0)],
     "innen1": [("boden", "liegt", 0, 68), ("halter", "frontkopf", 0, -58)],
-    "innen2": [("kammer_l", "rechts", -55, 25), ("kammer_r", "links", 55, 25), ("buegel", "liegt", 0, -60)],
+    "innen2": [("kammer_l", "rechts", -55, 25), ("kammer_r", "links", 55, 25), ("buegel", "liegt", 0, 102), ("sockel", "liegt", 0, -80)],
     "front": [("front", "frontkopf", 0, 0)],
     "holz1": [("seite_l", "links", -58, 0), ("seite_r", "rechts", 58, 0)],
     "holz2": [("rueckdeckel", "ruecken", 0, -42), ("oben", "kopf", 0, 74)],
-    "grau": [("skalenrahmen", "frontkopf", -20, 0), ("knopf_lautstaerke", "frontauf", 10, 12), ("knopf_einaus", "frontauf", 10, -12)],
+    "grau": [("knopf_lautstaerke", "frontauf", 0, 0)],
+    "orange": [("knopf_einaus", "frontauf", 0, 0)],
     "diffusor": [("diffusor", "frontauf", 0, 0)],
 }
 
@@ -647,7 +666,7 @@ SCHRITTE = [
     ("front", [("schr_kammer_r", [-50, 0, 0])]),
     ("front", [("boden", [0, 0, -110])]),
     ("front", [("schr_boden", [0, 0, -45])]),
-    ("front", [("fuesse", [0, 0, -60])]),
+    ("front", [("sockel", [0, 0, -60])]),
     ("chassis", [("stapel", [0, 0, 120])]),
     ("chassis", [("kernplatine", [-70, 0, 0])]),
     ("chassis", [("schr_kern", [-40, 0, 0])]),
@@ -656,7 +675,6 @@ SCHRITTE = [
     ("rueckdeckel", [("usbbuchse", [0, -60, 0])]),
     ("+rueckdeckel>front", [[0, 130, -4, 4], [0, 0, -4, 4], [0, 0, -0.25, 4]]),  # gekippt einhängen, dann anklappen
     ("front", [("schr_rueck", [0, 0, -45])]),
-    ("front", [("skalenrahmen", f_hinein(-70))]),
     ("front", [("knopf_lautstaerke", f_hinein(-70)), ("knopf_einaus", f_hinein(-70))]),
 ]
 # gehören ineinander: Gewinde im Kernloch, Einsätze im Kunststoff, Pressungen
@@ -790,7 +808,7 @@ for name, liste in NETZ.items():
     if name in teile:
         verzeichnis[name]["cm3"] = round(sum(k.volume for _, k in teile[name]) / 1000, 1)
 
-daten = {"teile": verzeichnis, "platten": platten, "kammer_l": {k: round(v, 2) for k, v in volumen.items()}, "mik": {"y": MY, "z": mz0}, "kern": [kx, KY, KZ], "schritte": SCHRITTE, "dreh": DREH, "geprueft": not fehler + funde}
+daten = {"teile": verzeichnis, "platten": platten, "kammer_l": {k: round(v, 2) for k, v in volumen.items()}, "mik": {"y": MY, "z": mz0}, "kern": [kx, KY, KZ], "skala": [SPALTE, round(SK_S, 2)], "schritte": SCHRITTE, "dreh": DREH, "geprueft": not fehler + funde}
 os.makedirs(os.path.dirname(ZIEL), exist_ok=True)
 with open(ZIEL, "w") as aus:
     aus.write("/* erzeugt von gehaeuse/aufbau/teile.py, nicht von Hand ändern */\n")

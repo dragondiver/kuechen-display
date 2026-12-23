@@ -1,11 +1,14 @@
 # Aufbau-Animation erzeugen
 
-Stand 22.12.2026. Die Seite [Küchen-Display Aufbau](entwuerfe/aufbau/index.html) zeigt in 32 Schritten,
+Stand 23.12.2026. Die Seite [Küchen-Display Aufbau](entwuerfe/aufbau/index.html) zeigt in 33 Schritten,
 in welcher Reihenfolge gedruckt wird, wie das Gehäuse zusammengebaut wird und wo es in der Küche steht.
 
 Sie ist ein Schaubild. Festgelegt sind Außenform, Kameraaufnahme und Standort. Aufteilung in Platten,
 Halter, Kammern, Chassis und Schrauben sind ein Vorschlag nach
 [#5](https://github.com/dragondiver/kuechen-display/issues/5). Aus diesen Teilen wird nicht gedruckt.
+
+Vom Zielentwurf vom 22.11. weicht das Modell seit dem 23.12.2026 ab, die Liste steht in der
+[README des Zielentwurfs](https://github.com/dragondiver/kuechen-display/blob/main/gehaeuse/zielentwurf/README.md#änderungen-vom-23122026).
 
 ## Dateien
 
