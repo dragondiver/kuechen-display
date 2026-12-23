@@ -7,7 +7,7 @@
    zeigt:  Baugruppen, die auf dem Tisch liegen */
 window.KD_SCHRITTE = [
   { kapitel: "Überblick", titel: "Alle Teile", art: "zerlegt", dauer: 5, stand: "plan", blick: [-38, 22, 1250, 0, 40, 80],
-    text: "Fünfzehn Druckteile und die Technik. Weiß ist die Front, braun der Mantel aus Holzfilament, rot das Chassis, schwarz der Sockel und alles, was man später nicht sieht. Taster, USB-C-Buchse und M3-Schrauben fehlen noch.",
+    text: "Fünfzehn Druckteile und die Technik. Weiß ist die Front, braun der Mantel aus Holzfilament, rot das Chassis, schwarz der Sockel und alles, was man später nicht sieht. Die USB-C-Buchse fehlt noch, Taster und LEDs sind bestellt.",
     punkte: ["Drücke auf Abspielen oder zieh den Zeiger auf der Skala", "Ziehen dreht das Modell, Mausrad oder zwei Finger zoomen"],
     marken: [["front", "Front"], ["display", "Display"], ["seite_l", "Seite"], ["oben", "Oberseite"], ["stapel", "Pi mit Akku"], ["rueckdeckel", "Rückdeckel"], ["kammer_r", "Lautsprecherkammer"]] },
 
@@ -28,7 +28,7 @@ window.KD_SCHRITTE = [
     punkte: ["Davor messen: Rückseite des Displays", "Sichtseite liegt auf dem Bett: ansehen, wie sauber die 7-mm-Rundung und die 1,5 mm dünne Kante an den Seiten werden"], quelle: [4] },
   { titel: "Probeseite mit Kammer", art: "druck", platte: "probeseite", dauer: 7, stand: "offen", farbe: "probe",
     text: "Eine Seitenwand und eine Lautsprecherkammer in Schwarz. Zum Hören: Die Kammer hat hier nur etwa 0,16 Liter, gewünscht waren 0,3. Klingt sie topfig, muss sie größer werden.",
-    punkte: ["Passen die Teile, kommt der Rest des Gehäuses einmal in Schwarz", "In diesem Probegehäuse eine Stunde Last und Laden, dabei die Temperatur messen"], quelle: [3, 5] },
+    punkte: ["Passen die Teile, kommt der Rest des Gehäuses einmal in Schwarz", "In diesem Probegehäuse eine Stunde Last und Laden, dabei die Temperatur messen: einmal mit und einmal ohne Stoff hinter den oberen Schlitzen"], quelle: [3, 5] },
 
   { kapitel: "Gehäuse drucken", titel: "Chassis", art: "druck", platte: "chassis", dauer: 7, stand: "plan", farbe: "rot",
     text: "Der Schlitten für Akku, Pi und Kernplatine. PETG, weil es am Akku warm wird und PLA dort nachgeben kann.",
@@ -94,7 +94,7 @@ window.KD_SCHRITTE = [
   { titel: "Lautsprecher und Kammern", art: "bau", zeigt: ["front"], dauer: 9, stand: "offen", blick: [-20, 48, 820, 0, 0, 70],
     zuege: [["lautsprecher_l", .02, .42], ["kammer_l", .02, .42], ["lautsprecher_r", .2, .62], ["kammer_r", .2, .62], ["schr_kammer_l", .64, .88], ["schr_kammer_r", .7, .94]],
     text: "Jeder FRS 7 steckt schon in seiner Kammer. Beide gehen zusammen von hinten hinein und das letzte Stück nach außen an die Seitenwand.",
-    punkte: ["6 × M3", "Hinter den Langlöchern sitzt ein schwarzer Bezug. Stoff und Befestigung sind offen", "Offen: wie das Kabel dicht aus der Kammer kommt"], quelle: [3, 5], marken: [["lautsprecher_l", "FRS 7"], ["kammer_l", "Kammer links"], ["kammer_r", "Kammer rechts"]] },
+    punkte: ["6 × M3", "Hinter den Langlöchern sitzt schwarzer Bespannstoff von Dynavox. Wie er hält, ist offen", "Offen: wie das Kabel dicht aus der Kammer kommt"], quelle: [3, 5], marken: [["lautsprecher_l", "FRS 7"], ["kammer_l", "Kammer links"], ["kammer_r", "Kammer rechts"]] },
   { titel: "Boden anschrauben", art: "bau", zeigt: ["front"], dauer: 8, stand: "plan", blick: [-28, 34, 800, 0, -30, 50],
     zuege: [["boden", .05, .5], ["schr_boden", .5, .75], ["sockel", .74, .95]],
     text: "Der Boden kommt von unten dazu, danach der dunkle Sockel. Er ist 4 mm hoch und steht rundum zurück.",
@@ -111,9 +111,9 @@ window.KD_SCHRITTE = [
     text: "Jetzt liegt alles offen vor dir. Alle Verbindungen haben Stecker, damit sich das Chassis wieder lösen lässt. Die Wege sind nur angedeutet.",
     punkte: ["Display an CAM/DISP 0 und 5 V, Kamera an CAM/DISP 1", "Mikrofonleiste und beide Lautsprecher an die Kernplatine", "Kernplatine per USB an den Pi, danach einmal einschalten"], quelle: [8, 18] },
   { titel: "Rückdeckel einhängen", art: "bau", zeigt: ["front"], dauer: 7, stand: "plan", blick: [152, 30, 820, 0, 0, 75],
-    zuege: [["usbbuchse", 0, .02], ["+rueckdeckel", .05, .66], ["schr_rueck", .68, .94]],
-    text: "Leicht gekippt oben mit zwei Haken einhängen, dann anklappen. Die USB-C-Buchse sitzt schon darin. Unten kommt kühle Luft hinein, oben geht warme hinaus.",
-    punkte: ["2 × M3 von unten durch den Boden, die Rückseite bleibt ohne Schrauben", "Ob die Haken aus PLA Wood halten, zeigt erst das Probegehäuse", "Die Buchse ist noch nicht ausgesucht"], quelle: [5], marken: [["rueckdeckel", "Rückdeckel"]] },
+    zuege: [["rueckstoff", 0, .02], ["usbbuchse", 0, .02], ["+rueckdeckel", .05, .66], ["schr_rueck", .68, .94]],
+    text: "Leicht gekippt oben mit zwei Haken einhängen, dann anklappen. Die USB-C-Buchse und der schwarze Stoff hinter den Schlitzen sitzen schon darin. Unten kommt kühle Luft hinein, oben geht warme hinaus.",
+    punkte: ["2 × M3 von unten durch den Boden, die Rückseite bleibt ohne Schrauben", "Ob die Haken aus PLA Wood halten, zeigt erst das Probegehäuse", "Unten fängt der Stoff Fettdunst ab und muss sich wechseln lassen, oben kommt er erst nach der Temperaturmessung hinein", "Die Buchse ist noch nicht ausgesucht"], quelle: [5], marken: [["rueckdeckel", "Rückdeckel"]] },
   { titel: "Aufstellen, Knöpfe drauf", art: "bau", zeigt: ["front"], aufrichten: [.02, .4], dauer: 9, stand: "plan", blick: [26, 20, 640, 10, 0, 72],
     zuege: [["knopf_lautstaerke", .45, .78], ["knopf_einaus", .58, .92]],
     text: "Das Gerät kommt auf den Sockel. Die Knöpfe werden zuletzt von vorn aufgesteckt.",
@@ -136,8 +136,8 @@ window.KD_OFFEN = [
   ["Dach über der Kamera", "Mit 3,4 mm dicker Oberseite blieben der Kamera nur 0,25 mm. Hier ist das Dach an dieser Stelle 1 mm dünner.", 6],
   ["Kante der Front",
    "An den Seiten ist sie nur 1,5 mm dick. Vor der ganzen Front ein kurzes Eckstück aus Front und Seite drucken.", 5],
-  ["Bezug der Lautsprecher", "Schwarz ist entschieden, Stoff und Befestigung fehlen.", 3],
+  ["Stoff hinter den Schlitzen", "Bestellt ist schwarzer Bespannstoff von Dynavox für Seiten und Rückseite. Offen: wie er hält, unten auswechselbar, und ob er oben zu viel Wärme staut.", 5],
   ["Sockel befestigen", "Kleben oder schrauben, dazu etwas gegen Rutschen auf der Arbeitsplatte.", 5],
   ["Farbe der Front", "Probedruck in PLA Elfenbeinweiß und PETG Matte White vergleichen.", 5],
-  ["Teile kaufen", "M3-Schrauben, Taster, oranges PLA und die USB-C-Buchse für den Rückdeckel.", 7]
+  ["Teile kaufen", "Oranges PLA und die USB-C-Buchse für den Rückdeckel. Im Schraubensortiment nachsehen, welche Längen M3 dabei sind.", 7]
 ];
