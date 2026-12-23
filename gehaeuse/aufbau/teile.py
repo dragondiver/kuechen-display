@@ -418,7 +418,7 @@ for sx, n in ((-1, "l"), (1, "r")):
     teil("lautsprecher_" + n, "schwarz", korb + konus)
     teil("lautsprecher_" + n, "silber", magnet)
     teil("lautsprecher_" + n, "membran", Pos(sx * (x3 + 1.2), LY, LZ) * Rot(0, 90 * sx, 0) * Cone(12, 28, 2.4))
-    # schwarzer Bezug hinter den Langlöchern (22.12.2026, #3), Stoff und Befestigung offen
+    # schwarzer Bezug hinter den Langlöchern (22.12.2026, #3): Bespannstoff von Dynavox, Befestigung offen
     teil("lautsprecher_" + n, "gummi", zx(sx * (IX - 0.5), sx * (IX - 0.05), LY, LZ, 28.9))
     volumen[n] = (luft.volume - (korb + konus + magnet).volume) / 1e6
     for y, z in KAMMER_D:
@@ -460,6 +460,9 @@ for x in LASCHE_X:
     rueck -= zyl(x, 45, 2, 10.5, 2.0)
     einsaetze["rueckdeckel"].append(zyl(x, 45, 3.4, 9.1, 2.1))
 teil("rueckdeckel", "holz", rueck)
+# derselbe schwarze Bespannstoff wie an den Seiten, unten vor der Zuluft, oben erst nach der Temperaturmessung (#5)
+RY = YH - WAND
+teil("rueckstoff", "gummi", q(-71, 71, RY - 0.45, RY - 0.05, 6.5, 18.5) + q(-71, 71, RY - 0.45, RY - 0.05, H - 35, H - 11))
 teil("usbbuchse", "schwarz", q(USB[0] - 4.7, USB[0] + 4.7, 24, YH - 0.4, USB[1] - 2, USB[1] + 2) + q(USB[0] - 6, USB[0] + 5.5, 24, YH - WAND - 0.1, USB[1] - 3.5, USB[1] + 3.5))
 teil("usbbuchse", "silber", q(USB[0] - 4.2, USB[0] + 4.2, YH - 3, YH - 0.2, USB[1] - 1.5, USB[1] + 1.5))
 
@@ -672,6 +675,7 @@ SCHRITTE = [
     ("chassis", [("schr_kern", [-40, 0, 0])]),
     ("+chassis>front", [0, 190, 0]),
     ("front", [("schr_chassis", [0, 0, -45])]),
+    ("rueckdeckel", [("rueckstoff", [0, -40, 0])]),
     ("rueckdeckel", [("usbbuchse", [0, -60, 0])]),
     ("+rueckdeckel>front", [[0, 130, -4, 4], [0, 0, -4, 4], [0, 0, -0.25, 4]]),  # gekippt einhängen, dann anklappen
     ("front", [("schr_rueck", [0, 0, -45])]),
