@@ -23,8 +23,7 @@ for o in list(bpy.data.objects):
 for o in drop:
     bpy.data.objects.remove(o, do_unlink=True)
 # Gehaeuse: hohl machen, in Frontplatte und Rest teilen
-sol = body.modifiers.new("hohl", "SOLIDIFY"); sol.thickness = 0.003; sol.offset = -1
-dg = bpy.context.evaluated_depsgraph_get()
+g["aushoehlen"](3)
 def bake(o):
     dg = bpy.context.evaluated_depsgraph_get()
     me = bpy.data.meshes.new_from_object(o.evaluated_get(dg))
@@ -39,6 +38,7 @@ for o in meshes:
 for o in list(bpy.data.objects):
     if o.type == "MESH" and o.hide_viewport:
         bpy.data.objects.remove(o, do_unlink=True)
+g["glaetten"](body)
 TH = g["TH"]; normal = g["normal"]; start = g["start"]
 front = body.copy(); front.data = body.data.copy(); front.name = "front_platte"
 bpy.context.collection.objects.link(front)
@@ -65,7 +65,7 @@ def gruppe(o):
     if n.startswith(("furnier", "schlitz")): return "holz_" + seite
     if n.startswith("mantel_oben"): return "holz_oben"
     if n.startswith(("mantel_hinten", "lueftung", "usbc")): return "holz_hinten"
-    if n.startswith(("schale", "fuss")): return "schale"
+    if n.startswith(("schale", "sockel")): return "schale"
     return None
 gr = {}
 for o in list(bpy.data.objects):

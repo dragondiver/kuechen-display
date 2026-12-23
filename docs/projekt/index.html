@@ -34,7 +34,7 @@
 <div class="lauf">
   <div class="text">
     <section class="block auftakt" id="start" data-az="-34" data-el="17" data-dist="0.74" data-e="0">
-      <p class="etikett"><span lang="de">Bauprojekt · Stand 16. Dezember 2026</span><span lang="en">Build log · as of 16 December 2026</span></p>
+      <p class="etikett"><span lang="de">Bauprojekt · Stand 23. Dezember 2026</span><span lang="en">Build log · as of 23 December 2026</span></p>
       <h1><span lang="de">Küchen-Display</span><span lang="en">Kitchen Display</span></h1>
       <p class="satz"><span lang="de">Ich baue einen Bildschirm für unsere Küche: Uhr, Wetter, Termine und ein Sprachassistent, bedient per Touch, Stimme und Handgeste. Das Gehäuse orientiert sich am Braun RT 20 von 1961, einem Radio, das ich sehr bewundere. Ich beschreibe es als Python-Skript für Blender und drucke es in Teilen. <strong>Das Modell <span class="nur-breit">rechts</span><span class="nur-schmal">oben</span> ist direkt aus diesem Skript exportiert und lässt sich durch Ziehen drehen.</strong></span><span lang="en">I am building a display for our kitchen: clock, weather, calendar and a voice assistant, operated by touch, voice and hand gestures. The enclosure follows the Braun RT 20 from 1961, a radio I greatly admire. I describe it as a Python script for Blender and print it in parts. <strong>The model <span class="nur-breit">on the right</span><span class="nur-schmal">above</span> is exported directly from that script; drag to rotate it.</strong></span></p>
       <div class="massreihe" data-aria-de="Maße" data-aria-en="Dimensions">
@@ -124,12 +124,12 @@
     <section class="block kurz" data-az="-22" data-el="14" data-dist="0.74" data-e="0">
       <p class="etikett"><span lang="de">Zusammengebaut</span><span lang="en">Assembled</span></p>
       <h2><span lang="de">Keine sichtbaren Schrauben an Front, Seiten und Oberseite.</span><span lang="en">No visible screws on the front, sides or top.</span></h2>
-      <p class="satz"><span lang="de">Ich verschraube die Hülle von innen; die Elektronik sitzt auf einem Träger, der von hinten eingeschoben wird. Außen sichtbar sind zwei graue Knöpfe mit Mulde, eine orange Leuchte und eine Leuchtleiste nach dem Vorbild der Senderskala des RT 20. Auf dieser Seite ist sie die Navigation <span class="nur-breit">am rechten Rand</span><span class="nur-schmal">am unteren Rand</span>.</span><span lang="en">I screw the shell together from the inside; the electronics sit on a carrier that slides in from the back. Visible from outside are two grey buttons with a recess, an orange indicator and a light bar modelled on the tuning scale of the RT 20. On this page it is the navigation <span class="nur-breit">along the right edge</span><span class="nur-schmal">along the bottom edge</span>.</span></p>
+      <p class="satz"><span lang="de">Ich verschraube die Hülle von innen; die Elektronik sitzt auf einem Träger, der von hinten eingeschoben wird. Außen sichtbar sind zwei Knöpfe mit Mulde, eine orange Leuchte und eine Leuchtleiste nach dem Vorbild der Senderskala des RT 20. Der Knopf für die Lautstärke ist grau, der für Ein/Aus orange. Auf dieser Seite ist die Leuchtleiste die Navigation <span class="nur-breit">am rechten Rand</span><span class="nur-schmal">am unteren Rand</span>.</span><span lang="en">I screw the shell together from the inside; the electronics sit on a carrier that slides in from the back. Visible from outside are two buttons with a recess, an orange indicator and a light bar modelled on the tuning scale of the RT 20. The volume button is grey, the power button is orange. On this page the light bar is the navigation <span class="nur-breit">along the right edge</span><span class="nur-schmal">along the bottom edge</span>.</span></p>
     </section>
   </div>
 
   <div id="buehne">
-    <img id="bild-ersatz" src="bilder/entwurf-fertig.jpg" data-alt-de="Renderbild des Küchen-Displays: weißer Rahmen um den Bildschirm, Mantel in Holzoptik, zwei graue Knöpfe rechts" data-alt-en="Render of the kitchen display: white bezel around the screen, wood-look shell, two grey buttons on the right" alt="">
+    <img id="bild-ersatz" src="bilder/entwurf-fertig.jpg" data-alt-de="Renderbild des Küchen-Displays: weiße Front über die volle Breite, Mantel in Holzoptik, rechts die Leuchtleiste, ein grauer und ein oranger Knopf" data-alt-en="Render of the kitchen display: white front across the full width, wood-look shell, on the right the light bar, one grey and one orange button" alt="">
     <canvas id="gl" data-aria-de="Drehbares 3D-Modell des Geräts" data-aria-en="Rotatable 3D model of the device"></canvas>
     <canvas id="fx" aria-hidden="true"></canvas>
     <div id="marken" aria-hidden="true"></div>
@@ -346,7 +346,7 @@ var TEILE = [
   { k: "ls_l", n: { de: "Zwei Lautsprecher FRS 7", en: "Two FRS 7 speakers" }, d: { de: "66,5 × 66,5 mm, 32 mm tief, nachgemessen. In Reihe an der Audio-Platine.", en: "66.5 × 66.5 mm, 32 mm deep, measured. Wired in series to the audio board." }, p: 23.88 },
   { k: "front", n: { de: "Kamera und Frontplatte", en: "Camera and front panel" }, d: { de: "Camera Module 3 Wide im weißen Rahmen. Platte aus mattem PLA.", en: "Camera Module 3 Wide in the white bezel. Panel in matte PLA." }, p: 39.90, ca: 20 },
   { k: "holz_l", n: { de: "Holzmantel", en: "Wood shell" }, d: { de: "Seiten, Oberseite und Rückdeckel aus PLA Wood, Lautsprecher hinter Langlöchern.", en: "Sides, top and back cover in PLA Wood, speakers behind slots." }, ca: 28 },
-  { k: "schale", n: { de: "Innere Schale und Füße", en: "Inner tray and feet" }, d: { de: "Trägt die Technik. Probedrucke zuerst in Grau.", en: "Carries the electronics. Test prints in grey first." }, ca: 20 }
+  { k: "schale", n: { de: "Innere Schale und Sockel", en: "Inner tray and base" }, d: { de: "Trägt die Technik. Probedrucke zuerst in Grau.", en: "Carries the electronics. Test prints in grey first." }, ca: 20 }
 ];
 function teilPreis(t) {
   if (t.set) return SPR() === "de" ? "im Set oben" : "in set above";
@@ -378,7 +378,7 @@ var ENTWUERFE = [
   ["m", 13, "230 × 103 × 133", "uebernommen", { de: "Bedienspalte rechts", en: "Control column on the right" }, { de: "Zwei gleiche graue Knöpfe mit Mulde, eine orange Leuchte, die Mikrofonleiste flach auf der Oberseite.", en: "Two identical grey buttons with a recess, an orange indicator, the microphone bar flush on top." }],
   ["n", 13, "230 × 109 × 145", "wahl", { de: "Kameraleiste über dem Glas", en: "Camera strip above the glass" }, { de: "Das Display hat keine Kamera, und sein Glasrand lässt sich nicht bohren. Hier sitzt die Kamera in einer schwarzen Leiste.", en: "The display has no camera and its glass edge cannot be drilled. Here the camera sits in a black strip." }],
   ["o", 15, "230 × 113 × 126", "uebernommen", { de: "Weißer Rahmen, ohne Lippe", en: "White bezel, no lip" }, { de: "Die Frontplatte steigt ohne senkrechte Lippe vom Tisch schräg an, wie beim RT 20. Der weiße Rahmen verdeckt den Displayrand und nimmt die Kamera auf. Noch 7 Zoll, 60° Neigung und ganz in Weiß.", en: "The front panel rises at an angle from the table without a vertical lip, like the RT 20. The white bezel covers the display edge and holds the camera. Still 7 inch, 60° tilt and all white." }],
-  ["fertig", { de: "Stand 29.11.", en: "as of 29 Nov" }, "235 × 105 × 145", "aktuell", { de: "Entwurf O mit Holzmantel, 75° und 8 Zoll", en: "Design O with wood shell, 75° and 8 inch" }, { de: "Am 15.10. habe ich festgelegt: Mantel aus Holzfilament an Seiten, Oberseite und Rückdeckel, Neigung 75° statt 60°, eine Leuchtleiste als Skala über den Knöpfen. Am 16.10. kam das 8-Zoll-Display dazu. Am 27.11. habe ich das Dach um 2 mm angehoben, damit die Kamera im Querformat über das Display passt. Dieser Stand ist das 3D-Modell oben auf der Seite.", en: "On 15 Oct I decided on a wood-filament shell on the sides, top and back, 75° tilt instead of 60°, and a light bar as a scale above the buttons. The 8-inch display followed on 16 Oct. On 27 Nov I raised the top by 2 mm so the camera fits above the display in landscape orientation. This is the 3D model at the top of the page." }, { de: "Heute", en: "Today" }]
+  ["fertig", { de: "Stand 23.12.", en: "as of 23 Dec" }, "235 × 105 × 145", "aktuell", { de: "Entwurf O mit Holzmantel, 75° und 8 Zoll", en: "Design O with wood shell, 75° and 8 inch" }, { de: "Holzmantel, 75° Neigung und das 8-Zoll-Display stehen seit Oktober fest. Am 23.12. habe ich das Gehäuse mit dem RT 20 verglichen und fünf Dinge geändert: Front über die volle Breite, Leuchtleiste ohne Rahmen, Ein/Aus-Knopf in Orange, schwarzer Bezug hinter den Langlöchern, Sockel statt Füßen. Das 3D-Modell oben auf der Seite zeigt diesen Stand.", en: "I settled the wood shell, the 75° tilt and the 8-inch display in October. On 23 Dec I compared the enclosure with the RT 20 and changed five things: front across the full width, light bar without a frame, power button in orange, black fabric behind the slots, a base instead of feet. The 3D model at the top of the page shows this state." }, { de: "Heute", en: "Today" }]
 ];
 function marke(e) { return e[6] ? L(e[6]) : e[0].toUpperCase(); }
 function entwurfDatum(e) { var t = typeof e[1] === "object" ? L(e[1]) : SPR() === "de" ? e[1] + ".10." : e[1] + " Oct"; return e[2] ? t + " · " + e[2] + " mm" : t; }
@@ -660,7 +660,7 @@ function initialisiere3D() {
   var gr = sx.createRadialGradient(128, 128, 8, 128, 128, 128); gr.addColorStop(0, "rgba(0,0,0,.36)"); gr.addColorStop(.5, "rgba(0,0,0,.12)"); gr.addColorStop(1, "rgba(0,0,0,0)");
   sx.fillStyle = gr; sx.fillRect(0, 0, 256, 256);
   schatten = new THREE.Mesh(new THREE.PlaneGeometry(.38, .2), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(sk), transparent: true, depthWrite: false, toneMapped: false }));
-  schatten.rotation.x = -Math.PI / 2; schatten.position.y = -.0035; szene.add(schatten);
+  schatten.rotation.x = -Math.PI / 2; schatten.position.y = -.0045; szene.add(schatten);
 
   if (!window.KD_MODELL) { ersatz(); return; }
   var roh = Uint8Array.from(atob(window.KD_MODELL), function (z) { return z.charCodeAt(0); }).buffer;
