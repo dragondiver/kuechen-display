@@ -4,8 +4,8 @@ Florian hat am 22.11.2026 festgelegt: Das Außendesign ist Entwurf O in der Vari
 `w75 acht mantel skala`. Das ist das drehbare Modell der
 [Projektseite](https://dragondiver.github.io/kuechen-display/projekt/) und das Bild
 `docs/projekt/bilder/entwurf-fertig.jpg`. Über das Aussehen wird nicht neu verhandelt,
-nur über Maße, wenn sie nicht passen. Ausgenommen sind die fünf Änderungen, die Florian am 23.12.2026
-selbst festgelegt hat (siehe unten).
+nur über Maße, wenn sie nicht passen. Am 23.12.2026 hat Florian selbst
+[fünf Dinge geändert](#änderungen-vom-23122026). Modell, Bilder und Projektseite zeigen diesen Stand.
 
 Die Konstruktion A vom 19.11. (`gehaeuse/cad/gehaeuse.py`, PR #98) ist gestrichen.
 
@@ -14,10 +14,8 @@ Die Konstruktion A vom 19.11. (`gehaeuse/cad/gehaeuse.py`, PR #98) ist gestriche
 Maßgeblich ist das drehbare Modell auf der Projektseite:
 <https://dragondiver.github.io/kuechen-display/projekt/>
 
-Dort sieht man Holzmaserung, Bildschirminhalt und Skala so, wie das Gerät aussehen soll. Fünf Einzelheiten
-hat Florian später geändert, siehe [Änderungen vom 23.12.2026](#änderungen-vom-23122026).
-Die Screenshots in `projektseite/` halten den Stand vom 29.11.2026 fest (Dach 2 mm höher), falls sich die
-Seite später ändert. `projektseite/seite_uebersicht.jpg` zeigt alle acht Richtungen auf einem Blatt.
+Dort sieht man Holzmaserung, Bildschirminhalt und Skala so, wie das Gerät aussehen soll.
+Die Screenshots in `projektseite/` halten den Stand vom 23.12.2026 fest, falls sich die Seite später ändert. `projektseite/seite_uebersicht.jpg` zeigt alle acht Richtungen auf einem Blatt.
 
 ![Projektseite aus acht Richtungen](projektseite/seite_uebersicht.jpg)
 
@@ -61,21 +59,23 @@ Nach einem Vergleich mit dem Braun RT 20 hat Florian fünf Dinge am Aussehen ge�
 - Ein dunkler, zurückgesetzter Sockel von 4 mm Höhe ersetzt die vier Füße.
 - Hinter den Langlöchern der Lautsprecher sitzt ein schwarzer Bezug (festgelegt am 22.12., #3).
 
-Diese Änderungen stehen bisher nur in `gehaeuse/aufbau/teile.py` und in der
-[Aufbau-Animation](https://dragondiver.github.io/kuechen-display/entwuerfe/aufbau/). Das Modell der Projektseite,
-`entwurf_o.py` und die Bilder hier zeigen noch den Stand davor.
+Sie stehen in `gehaeuse/blender/entwurf_o.py` und damit im Modell der Projektseite, außerdem in
+`gehaeuse/aufbau/teile.py` und in der
+[Aufbau-Animation](https://dragondiver.github.io/kuechen-display/entwuerfe/aufbau/).
 
 ## Woran der Entwurf zu erkennen ist
 
-Stand 22.11.2026, ohne die Änderungen oben:
+Stand 23.12.2026:
 
 - Holzmantel um Oberseite, Seiten und Rücken, Kanten gerundet
-- weiße Frontplatte, 75° geneigt, Ecken weich
+- weiße Frontplatte über die volle Breite, 75° geneigt, Ecken weich, von der Seite eine 1,5 mm dünne Kante
 - Display hinter dem weißen Rahmen, sichtbar ist nur die Bildfläche
 - Kamera mittig über dem Bild
-- Skala rechts neben dem Bild, darunter zwei Drehknöpfe
-- Lautsprechergitter als Langlöcher im Kreis auf beiden Seiten
-- Mikrofonleiste oben, Lüftungsschlitze oben und unten im Rücken, vier Füße
+- Skala ohne Rahmen rechts neben dem Bild, Oberkante auf Höhe des Bildfensters
+- darunter zwei Drehknöpfe gleicher Form, Lautstärke grau, Ein/Aus orange
+- Lautsprechergitter als Langlöcher im Kreis auf beiden Seiten, dahinter schwarzer Bezug
+- Mikrofonleiste oben, Lüftungsschlitze oben und unten im Rücken
+- dunkler Sockel, ringsum zurückgesetzt
 
 ## Maße
 
@@ -85,7 +85,8 @@ Gemessen am Modell:
 |---|---|
 | Breite | 235 mm |
 | Tiefe | 105 mm |
-| Höhe ohne Füße | 145 mm |
+| Höhe ohne Sockel | 145 mm |
+| Sockel | 4 mm hoch |
 | Länge der Schräge | 150 mm |
 | Oberseite | 66,5 mm |
 | Neigung der Front | 75° |
@@ -96,7 +97,7 @@ Bis 27.11.2026 war das Gehäuse 143 mm hoch, die Schräge 148 mm lang. Florian h
 angehoben, damit die Kamera normal eingebaut über das Display passt, und am 29.11.2026 die Maße der
 Kameraaufnahme am Probestück bestätigt. Die Tabelle dazu steht in
 [#6](https://github.com/dragondiver/kuechen-display/issues/6), das Probestück in `gehaeuse/probe/`.
-Titelbild und Screenshots sind am 29.11.2026 mit den neuen Maßen neu erzeugt.
+Titelbild und Screenshots sind vom 23.12.2026.
 
 Florian hat am 22.11.2026 alle Angaben vom 19.11. gestrichen (Tiefe 120 mm, Höhe 152 mm,
 Schräge 157 mm, Kernplatine auf den Display-Bolzen, Neubau in Code-CAD). Es gilt der Stand

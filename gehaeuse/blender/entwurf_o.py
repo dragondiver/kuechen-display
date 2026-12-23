@@ -1,12 +1,16 @@
 """Entwurf O: Keilgehaeuse im Braun-Stil nach dem RT 20 fuer das Kuechen-Display (#1).
 
-Aktueller Entwurf (seit 15.10.2026). Mit `w75 acht` etwa 235 x 105 x 143 mm:
+Aktueller Entwurf (seit 15.10.2026, Aussehen vom 23.12.2026). Mit `w75 acht` 235 x 105 x 145 mm,
+dazu 4 mm Sockel:
 - keine senkrechte Lippe, die Frontplatte laeuft vom Boden schraeg nach oben (75 Grad)
 - weisser Rahmen ueber dem Displayrand, sichtbar ist nur die Bildflaeche; Kamera mittig im Rahmen
-- Bedienspalte rechts: zwei graue Knoepfe (Ø 12 mm, oben Lautstaerke, unten Ein/Aus),
-  orange LED neben der Ein/Aus-Taste, mit `skala` die Leuchtleiste darueber (#7, #17)
+- die weisse Front laeuft ueber die volle Breite, von der Seite ist sie eine 1,5 mm duenne Kante
+- Bedienspalte rechts: zwei gleiche Knoepfe (Ø 12 mm, oben Lautstaerke grau, unten Ein/Aus orange),
+  orange LED neben der Ein/Aus-Taste, mit `skala` die Leuchtleiste darueber, ohne Rahmen und mit
+  der Oberkante auf Hoehe des Bildfensters (#7, #17)
 - Mikrofonleiste (reSpeaker Flex XVF3800 Linear-4) flach auf der Oberseite, Oeffnungen nach oben (#6)
-- Lautsprecher seitlich hinter Langloechern (#3)
+- Lautsprecher seitlich hinter Langloechern mit schwarzem Bezug (#3)
+- dunkler, zurueckgesetzter Sockel statt Fuessen
 - mit `mantel`: Holzmantel an Seiten, Oberseite und Rueckdeckel
 
 Aufruf:  blender -b -P entwurf_o.py -- w75 acht mantel skala [quick] [ansicht ...]
@@ -21,7 +25,7 @@ Rueckseite und Lochbild des Displays, Kernboard, Pi-Stapel mit UPS HAT, Lautspre
 Lage von Lueftung und Buchsen. Die frueheren Buchstaben (entwurf_c.py bis entwurf_n.py) sind
 die Entwurfsgeschichte.
 """
-import bpy, sys, math, os
+import bpy, bmesh, sys, math, os
 from mathutils import Vector
 
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
@@ -73,6 +77,53 @@ def box(name, size, loc, m, bevel=0.0, seg=4, rot=(0, 0, 0)):
     bpy.ops.object.shade_smooth()
     return put(o, m)
 
+def prisma(name, punkte, x0, x1, m):
+    # Profil aus (y, z) in mm, laengs x von x0 bis x1 (in Metern) gezogen
+    n = len(punkte)
+    ecken = [(x, mm(y), mm(z)) for x in (x0, x1) for y, z in punkte]
+    flaechen = [list(range(n)), list(range(n, 2 * n))] + [[i, (i + 1) % n, n + (i + 1) % n, n + i] for i in range(n)]
+    netz = bpy.data.meshes.new(name)
+    netz.from_pydata(ecken, [], flaechen)
+    bm = bmesh.new()
+    bm.from_mesh(netz)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(netz)
+    bm.free()
+    o = bpy.data.objects.new(name, netz)
+    bpy.context.collection.objects.link(o)
+    return put(o, m)
+
+def rundung(vor, ecke, nach, r, teile=8):
+    # Punkte (y, z) einer Rundung mit Radius r an einer Ecke des Profils
+    e = Vector(ecke)
+    u, w = (Vector(vor) - e).normalized(), (Vector(nach) - e).normalized()
+    halb = u.angle(w) / 2
+    mitte = e + (u + w).normalized() * r / math.sin(halb)
+    a, b = e + u * r / math.tan(halb) - mitte, e + w * r / math.tan(halb) - mitte
+    voll = a.angle(b)
+    return [tuple(mitte + (a * math.sin((1 - i / teile) * voll) + b * math.sin(i / teile * voll)) / math.sin(voll)) for i in range(teile + 1)]
+
+def verstecken(o):
+    o.hide_render = True
+    o.hide_viewport = True
+
+def schneiden(o, werkzeug, art="DIFFERENCE", anwenden=False):
+    b = o.modifiers.new("schnitt", "BOOLEAN")
+    b.object = werkzeug
+    b.operation = art
+    b.solver = "EXACT"
+    b.material_mode = "TRANSFER"
+    if anwenden:
+        bpy.context.view_layer.objects.active = o
+        bpy.ops.object.modifier_apply(modifier=b.name)
+
+def glaetten(o):
+    # weich schattieren, Kanten ab 30 Grad bleiben scharf
+    bpy.ops.object.select_all(action="DESELECT")
+    o.select_set(True)
+    bpy.context.view_layer.objects.active = o
+    bpy.ops.object.shade_smooth_by_angle(angle=math.radians(30))
+
 def cyl(name, r, depth, loc, m, rot=(0, 0, 0), verts=32):
     bpy.ops.mesh.primitive_cylinder_add(radius=r, depth=depth, location=loc, rotation=rot, vertices=verts)
     o = bpy.context.active_object
@@ -84,7 +135,9 @@ CREAM = mat("gehaeuse", (0.62, 0.62, 0.60), 0.55)
 BLACK = mat("glas", (0.01, 0.012, 0.015), 0.12)
 GRILLE = mat("gitter", (0.09, 0.095, 0.105), 0.8)
 HOLE = mat("loch", (0.0, 0.0, 0.0), 1.0)
-RUBBER = mat("gummi", (0.015, 0.015, 0.015), 0.9)
+SOCKEL = mat("sockel", (0.009, 0.010, 0.011), 0.7)
+BEZUG = mat("bezug", (0.006, 0.006, 0.006), 1.0)
+LOCHWAND = mat("lochwand", (0.10, 0.05, 0.02), 0.9)  # Holz im Loch, dunkel, weil die Projektseite keine Schatten rechnet
 SCREEN = mat("screen", (0.01, 0.01, 0.012), 0.35, 0, (0.03, 0.03, 0.035), 1.0)
 TEXT = mat("text", (1, 1, 1), 0.5, 0, (1.0, 1.0, 1.0), 6.0)
 TEXT2 = mat("text2", (0.55, 0.55, 0.57), 0.5, 0, (0.6, 0.6, 0.62), 3.0)
@@ -159,10 +212,24 @@ AW, AH = (172.82, 108.24) if acht else (154.5, 87)
 fenster.scale = (mm(AW + 2), mm(AH + 2), mm(6))
 bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
 fenster.rotation_euler = rot
+put(fenster, CREAM)
 fb = fenster.modifiers.new("rund", "BEVEL"); fb.width = mm(2); fb.segments = 4
 fenster.hide_render = True
 fenster.hide_viewport = True
 bf = body.modifiers.new("fenster", "BOOLEAN"); bf.object = fenster; bf.operation = "DIFFERENCE"; bf.solver = "EXACT"
+
+def yz(s_, t):  # s_ in mm die Schraege hinauf, t von der Frontflaeche nach innen
+    return (YF + s_ * math.cos(TH) + t * math.sin(TH), s_ * math.sin(TH) - t * math.cos(TH))
+def auf_hoehe(z, t):
+    return yz((z + t * math.cos(TH)) / math.sin(TH), t)
+
+def aushoehlen(dicke):
+    # Hohlraum abziehen; die Front bleibt doppelt so dick, weil Bildfenster und Skala 3 bis 5 mm tief eingeschnitten sind
+    x, z1, y1 = W / 2 - mm(dicke), HOEHE - dicke, TIEFE / 2 - dicke
+    innen_ = prisma("hohl_schnitt", [auf_hoehe(dicke, 2 * dicke), auf_hoehe(z1, 2 * dicke), (y1, z1), (y1, dicke)], -x, x, CREAM)
+    verstecken(innen_)
+    schneiden(body, innen_)
+
 NN_UI = -5.4
 box("glasrand", (mm(AW + 5.5), mm(AH + 5), mm(0.2)), pt(0, -2, -2.95), BLACK, rot=rot)
 box("screen", (mm(AW), mm(AH), mm(0.2)), pt(0, -2, -2.8), SCREEN, rot=rot)
@@ -191,7 +258,7 @@ put(bpy.context.active_object, TEAL)
 
 # obere Blende: Mikrofonleiste (4 Ports, 33 mm Abstand) und optionale Kamera
 # Mikrofonleiste flach auf der Oberseite, Oeffnungen nach oben (Kueche und Esstisch)
-TOPZ = HOEHE + (1.1 if mantel else 0)
+TOPZ = HOEHE
 box("mikroleiste", (mm(124), mm(12), mm(0.8)), (mm(U0), mm((YF + SL * math.cos(_t) + TIEFE / 2) / 2), mm(TOPZ + 0.2)), mat("leiste", (0.08, 0.08, 0.09), 0.6), bevel=mm(1), seg=2)
 for u in (-49.5, -16.5, 16.5, 49.5):
     cyl("mikro", mm(1.2), mm(0.6), (mm(U0 + u), mm((YF + SL * math.cos(_t) + TIEFE / 2) / 2), mm(TOPZ + 0.5)), HOLE, verts=16)
@@ -206,9 +273,10 @@ if schwarzfront:
 # Bedienspalte rechts neben dem Display, auf der geneigten Flaeche
 COLX = 93
 TASTE = mat("taste", (0.16, 0.16, 0.17), 0.5)
-def mulde_knopf(name, v, marke):
+TASTE_ORANGE = mat("taste_orange", (0.694, 0.095, 0.012), 0.5)  # wie im Aufbau-Modell, #d9571c
+def mulde_knopf(name, v, marke, m):
     # gleiche Bedienelemente: Zylinder mit nach innen gewoelbter Mulde (Kugel abgezogen)
-    k = cyl(name, mm(6), mm(8), pt(COLX, v, 4.0, abs_x=True), TASTE, rot=rot, verts=64)
+    k = cyl(name, mm(6), mm(8), pt(COLX, v, 4.0, abs_x=True), m, rot=rot, verts=64)
     R, tiefe = 14.0, 1.4
     bpy.ops.mesh.primitive_uv_sphere_add(radius=mm(R), location=pt(COLX, v, 8.0 + R - tiefe, abs_x=True), segments=192, ring_count=96)
     kugel = bpy.context.active_object
@@ -224,17 +292,23 @@ def mulde_knopf(name, v, marke):
         cyl(name + "_marke", mm(0.8), mm(0.4), pt(COLX, v + 4.0, 7.8, abs_x=True), WHITE, rot=rot, verts=16)
     cyl(name + "_fuge", mm(6.7), mm(0.6), pt(COLX, v, 0.2, abs_x=True), HOLE, rot=rot, verts=64)
 
-mulde_knopf("lautstaerke", -24, "strich")
-mulde_knopf("ein_aus", -44, "punkt")
+mulde_knopf("lautstaerke", -24, "strich", TASTE)
+mulde_knopf("ein_aus", -44, "punkt", TASTE_ORANGE)
 if skala:
     # Leuchtleiste wie die Skala beim RT 20: senkrechtes Fenster mit warmem Licht und feinen Strichen
     GLUT = mat("skala_licht", (0.80, 0.50, 0.34), 0.35, 0, (1.0, 0.50, 0.28), 1.1)
-    box("skala_rahmen", (mm(11), mm(60), mm(0.6)), pt(COLX, 21, 0.3, abs_x=True), mat("skala_rand", (0.55, 0.55, 0.56), 0.4), bevel=mm(0.8), seg=3, rot=rot)
-    box("skala", (mm(8.6), mm(57.6), mm(0.4)), pt(COLX, 21, 0.75, abs_x=True), GLUT, rot=rot)
+    # ohne Rahmen: Oeffnung in der Front, das Licht 0,4 mm dahinter; Oberkante auf Hoehe des Bildfensters
+    SKH = 57.6
+    SKV = -2 + AH / 2 + 1 - SKH / 2
+    box("skala_schnitt", (mm(8.6), mm(SKH), mm(7)), pt(COLX, SKV, -1.5, abs_x=True), CREAM, rot=rot)
+    oeffnung = bpy.context.active_object
+    verstecken(oeffnung)
+    schneiden(body, oeffnung)
+    box("skala", (mm(8.5), mm(SKH - 0.1), mm(2.6)), pt(COLX, SKV, -1.7, abs_x=True), GLUT, rot=rot)
     for i in range(10):
         lang = 5.0 if i % 3 == 0 else 3.0
-        box("strich", (mm(lang), mm(0.5), mm(0.2)), pt(COLX - 4.3 + lang / 2, -6 + i * 6, 1.0, abs_x=True), mat("strich_" + str(i), (0.35, 0.33, 0.30), 0.6), rot=rot)
-    box("zeiger", (mm(8.6), mm(0.8), mm(0.25)), pt(COLX, 30, 1.05, abs_x=True), mat("zeiger", (0.75, 0.12, 0.04), 0.5, 0, (0.9, 0.12, 0.03), 0.8), rot=rot)
+        box("strich", (mm(lang), mm(0.5), mm(0.2)), pt(COLX - 4.25 + lang / 2, SKV - 27 + i * 6, -0.4, abs_x=True), mat("strich_" + str(i), (0.35, 0.33, 0.30), 0.6), rot=rot)
+    box("zeiger", (mm(8.5), mm(0.8), mm(0.25)), pt(COLX, SKV + 9, -0.4, abs_x=True), mat("zeiger", (0.75, 0.12, 0.04), 0.5, 0, (0.9, 0.12, 0.03), 0.8), rot=rot)
 cyl("status", mm(1.2), mm(0.8), pt(COLX + 11, -44, 0.4, abs_x=True), TEAL, rot=rot, verts=16)  # orange LED rechts neben der Ein/Aus-Taste
 
 
@@ -276,40 +350,61 @@ if holz:
         crn = [n for n in FURNIER.node_tree.nodes if n.type == "VALTORGB"][0]
         crn.color_ramp.elements[0].color = (0.40, 0.23, 0.11, 1)
         crn.color_ramp.elements[1].color = (0.46, 0.27, 0.13, 1)
-    for side in (-1, 1):
-        # Furnierschicht = Gehaeuse geschnitten mit einer 1 mm duennen Scheibe an der Seite, leicht aufgedickt
-        bpy.ops.mesh.primitive_cube_add(size=1, location=(side * (W / 2 - mm(0.5)), 0, mm(80)))
-        f = bpy.context.active_object
-        f.name = "furnier"
-        f.scale = (mm(1.0), mm(300), mm(300))
-        bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
-        bi = f.modifiers.new("schnitt", "BOOLEAN"); bi.object = body; bi.operation = "INTERSECT"; bi.solver = "EXACT"
-        bpy.ops.object.modifier_apply(modifier="schnitt")
-        f.location.x += side * mm(0.6)
+    # Das Holz liegt buendig in der Aussenform: Jedes Teil ist das Gehaeuse, geschnitten mit einem Profil.
+    # Vorn bleiben 7 mm weiss (die Frontplatte). An den Seiten deckt das Holz auch diese Zone ab, bis auf eine
+    # 1,5 mm duenne weisse Kante. Deren Innenrundung hat denselben Mittelpunkt wie die Rundung aussen.
+    HOLZ, TIEF, KANTE = 2.0, 7.0, 1.5
+    # 7 mm Fase im Bevel ist der Abstand zur Kante, der Radius folgt aus dem Winkel
+    r_unten = bv.width * 1000 * math.tan(TH / 2) - KANTE
+    r_oben = bv.width * 1000 * math.tan((math.pi - TH) / 2) - KANTE
+    s0 = bv.width * 1000 - r_unten
+    hinten, oben, unten = TIEFE / 2 + 10, HOEHE + 10, -10
+    profil = [auf_hoehe(oben, TIEF), auf_hoehe(HOEHE - KANTE, TIEF)]
+    profil += rundung(profil[-1], auf_hoehe(HOEHE - KANTE, KANTE), yz(s0, KANTE), r_oben)
+    profil += rundung(auf_hoehe(HOEHE - KANTE, KANTE), yz(s0, KANTE), yz(s0, TIEF), r_unten)
+    profil += [yz(s0, TIEF), auf_hoehe(unten, TIEF), (hinten, unten), (hinten, oben)]
+    XI = W / 2 - mm(HOLZ)
+    dach = [auf_hoehe(oben, TIEF), auf_hoehe(HOEHE - HOLZ, TIEF), (hinten, HOEHE - HOLZ), (hinten, oben)]
+    wand = [(TIEFE / 2 - HOLZ, unten), (TIEFE / 2 - HOLZ, HOEHE - HOLZ), (hinten, HOEHE - HOLZ), (hinten, unten)]
+    stuecke = {-1: (profil, -W, -XI), 1: (profil, XI, W)}
+    if mantel:
+        # Holzmantel wie beim RT 20: auch Oberseite und Rueckseite, zwischen den Seiten
+        stuecke["mantel_oben"] = (dach, -XI, XI)
+        stuecke["mantel_hinten"] = (wand, -XI, XI)
+    holzteile = {}
+    for k, (punkte, x0, x1) in stuecke.items():
+        f = prisma(k if isinstance(k, str) else "furnier", punkte, x0, x1, FURNIER)
+        schneiden(f, body, "INTERSECT", anwenden=True)
         f.data.materials.clear()
         put(f, FURNIER)
-    if mantel:
-        # Holzmantel wie beim RT 20: auch Oberseite und Rueckseite
-        for name, loc, size, off in (("mantel_oben", (0, 0, mm(HOEHE) - mm(0.5)), (W + mm(2), mm(300), mm(1.0)), (0, 0, mm(0.6))),
-                                     ("mantel_hinten", (0, mm(TIEFE / 2) - mm(0.5), mm(80)), (W + mm(2), mm(1.0), mm(300)), (0, mm(0.6), 0))):
-            bpy.ops.mesh.primitive_cube_add(size=1, location=loc)
-            f = bpy.context.active_object
-            f.name = name
-            f.scale = size
-            bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
-            bi = f.modifiers.new("schnitt", "BOOLEAN"); bi.object = body; bi.operation = "INTERSECT"; bi.solver = "EXACT"
-            bpy.ops.object.modifier_apply(modifier="schnitt")
-            f.location += Vector(off)
-            f.data.materials.clear()
-            put(f, FURNIER)
+        for flaeche in f.data.polygons:
+            flaeche.material_index = 0
+        holzteile[k] = f
+    for punkte, x0, x1 in stuecke.values():
+        w = prisma("holz_schnitt", punkte, x0, x1, CREAM)
+        verstecken(w)
+        schneiden(body, w)
 
-AUSSEN = W / 2 + (mm(1.1) if holz else 0)
+def durchbrechen(f, stifte, ruecken):
+    # Langloecher durch das Holz, dahinter eine schwarze Flaeche
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in stifte:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = stifte[0]
+    bpy.ops.object.convert(target="MESH")
+    bpy.ops.object.join()
+    schneiden(f, stifte[0], anwenden=True)
+    bpy.data.objects.remove(stifte[0], do_unlink=True)
+    glaetten(f)
+    ruecken()
+
 for side in (-1, 1):
     if innen and side == -1:
         continue
     if schlitze:
         # Langloecher wie beim RT 20: waagerechte Schlitze im Kreis, in der Mitte geteilt
         R = 31.0
+        stifte = []
         for k in range(-6, 7):
             z = k * 4.6
             halb = math.sqrt(max(R * R - z * z, 0)) - 1.0
@@ -318,7 +413,10 @@ for side in (-1, 1):
             for seite in (-1, 1):
                 laenge = halb - 2.0
                 y = seite * (2.0 + laenge / 2)
-                box("schlitz", (mm(1.0), mm(laenge), mm(2.0)), (side * AUSSEN, mm(SPK_Y + y), mm(SPK_Z + z)), HOLE, bevel=mm(0.9), seg=4)
+                stifte.append(box("schlitz", (mm(8.0 if holz else 1.0), mm(laenge), mm(2.0)), (side * W / 2, mm(SPK_Y + y), mm(SPK_Z + z)), LOCHWAND if holz else HOLE, bevel=mm(0.9), seg=4))
+        if holz:
+            # schwarzer Bezug hinter den Langloechern (22.12.2026, #3)
+            durchbrechen(holzteile[side], stifte, lambda: cyl("schlitz_bezug", mm(31.5), mm(0.3), (side * (W / 2 - mm(HOLZ / 2)), mm(SPK_Y), mm(SPK_Z)), BEZUG, rot=(0, math.pi / 2, 0), verts=64))
     else:
         for iy in range(-8, 9):
             for iz in range(-8, 9):
@@ -354,29 +452,32 @@ d = p2 - p1
 q = d.to_track_quat("Y", "Z")
 box("band", (mm(24), d.length, mm(0.4)), (p1 + p2) / 2, RIBBON, rot=tuple(q.to_euler()))
 
-# Rueckseite: Lueftung, Buchsen, Fuesse
-back = mm(TIEFE / 2 + (1.1 if mantel else 0))
+# Rueckseite: Lueftung, Buchsen
+back = mm(TIEFE / 2)
 # Rueckseite (Rueckdeckel, weiss): Lueftung als Langloecher wie die Lautsprecher,
 # unten Zuluft, oben Abluft (Kamineffekt fuer den Pi), dazu nur USB-C zum Laden
 def lueftung(z0, reihen):
-    for r in range(reihen):
-        z = z0 + r * 4.6
-        for seite in (-1, 1):
-            box("lueftung", (mm(64), mm(1.0), mm(2.0)), (seite * mm(36), back + mm(0.3), mm(z)), HOLE, bevel=mm(0.9), seg=4)
-lueftung(HOEHE - 32, 5)   # Abluft oben
-lueftung(10, 2)           # Zuluft unten
+    return [box("lueftung", (mm(64), mm(8.0 if mantel else 1.0), mm(2.0)), (seite * mm(36), back, mm(z0 + r * 4.6)), LOCHWAND if mantel else HOLE, bevel=mm(0.9), seg=4)
+            for r in range(reihen) for seite in (-1, 1)]
+OBEN, UNTEN = (HOEHE - 32, 5), (10, 2)  # Abluft, Zuluft: unterste Reihe, Zahl der Reihen
+stifte = lueftung(*OBEN) + lueftung(*UNTEN)
+if mantel:
+    def dunkel():
+        for z0, reihen in (OBEN, UNTEN):
+            box("lueftung_dunkel", (mm(138), mm(0.3), mm((reihen - 1) * 4.6 + 4)), (0, back - mm(HOLZ / 2), mm(z0 + (reihen - 1) * 2.3)), HOLE)
+    durchbrechen(holzteile["mantel_hinten"], stifte, dunkel)
+    glaetten(holzteile["mantel_oben"])
 box("usbc", (mm(9), mm(1.0), mm(3.4)), (mm(80), back + mm(0.2), mm(28)), BLACK, bevel=mm(1.2), seg=3)
-for x in (-95, 95):
-    for y in (-38, 38):
-        cyl("fuss", mm(8), mm(3), (mm(x), mm(y), -mm(1.5)), RUBBER, verts=32)
+# Sockel: 4 mm hoch, ringsum zurueckgesetzt, 8 mm breiter Ring
+for name, groesse, ort in (("sockel_vorn", (206, 8), (0, -36)), ("sockel_hinten", (206, 8), (0, 36)),
+                           ("sockel_links", (8, 64), (-99, 0)), ("sockel_rechts", (8, 64), (99, 0))):
+    box(name, (mm(groesse[0]), mm(groesse[1]), mm(4)), (mm(ort[0]), mm(ort[1]), -mm(2)), SOCKEL)
 
-bpy.ops.mesh.primitive_plane_add(size=40, location=(0, 0, -mm(3)))
+bpy.ops.mesh.primitive_plane_add(size=40, location=(0, 0, -mm(4)))
 put(bpy.context.active_object, FLOOR)
 
 if innen:
-    sol = body.modifiers.new("hohl", "SOLIDIFY")
-    sol.thickness = mm(3)
-    sol.offset = -1
+    aushoehlen(3)
     bpy.ops.mesh.primitive_cube_add(size=1, location=(-0.5, 0, 0.1))
     cut = bpy.context.active_object
     cut.name = "schnitt"
@@ -390,6 +491,13 @@ if innen:
     bm.solver = "EXACT"
 
 world = bpy.data.worlds.new("w")
+bpy.ops.object.select_all(action="DESELECT")
+body.select_set(True)
+bpy.context.view_layer.objects.active = body
+bpy.ops.object.convert(target="MESH")
+glaetten(body)
+# Unter den Lampen hier kippt das Orange der Taste ins Rote, deshalb fuer den Render mehr Gruen
+TASTE_ORANGE.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0.72, 0.17, 0.012, 1)
 scene.world = world
 world.use_nodes = True
 bg = world.node_tree.nodes["Background"]
