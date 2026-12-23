@@ -227,7 +227,7 @@ function zwischen(a, b, t, bogen) {
 }
 const ZERLEGT = { front: [0, -170, 0], knopf_lautstaerke: [0, -250, 0], knopf_einaus: [0, -250, 0], display: [0, -110, 0], halter: [0, -55, 0], kamera: [0, -85, 25], diffusor: [0, -140, 0], ledstreifen: [0, -118, 0], drehgeber: [0, -125, 0], taster: [0, -125, 0], statusled: [0, -125, 0],
   seite_l: [-170, 0, 0], lautsprecher_l: [-120, 0, 0], kammer_l: [-62, 0, 0], seite_r: [170, 0, 0], lautsprecher_r: [120, 0, 0], kammer_r: [62, 0, 0], oben: [0, 0, 150], membranen: [0, 0, 124], dichtungen: [0, 0, 112], mikrofonleiste: [0, 0, 92], buegel: [0, 0, 62],
-  boden: [0, 0, -95], sockel: [0, 0, -125], chassis: [0, 130, 0], stapel: [0, 130, 18], kernplatine: [-45, 130, 0], rueckdeckel: [0, 250, 0], rueckstoff: [0, 234, 0], usbbuchse: [0, 225, 0] };
+  boden: [0, 0, -95], sockel: [0, 0, -125], fuesse: [0, 0, -140], chassis: [0, 130, 0], stapel: [0, 130, 18], kernplatine: [-45, 130, 0], rueckdeckel: [0, 250, 0], rueckstoff: [0, 234, 0], usbbuchse: [0, 225, 0] };
 const HUELLE = new Set(["front", "seite_l", "seite_r", "oben", "rueckdeckel", "boden", "kammer_l", "kammer_r"]);
 
 /* ---------- Zustand zur Zeit T ---------- */
