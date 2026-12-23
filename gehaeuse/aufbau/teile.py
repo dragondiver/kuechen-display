@@ -154,14 +154,19 @@ BLECH = 1.5  # so dick ist die weiße Kante, von der Seite gesehen
 
 
 def wange(d, x0, x1):
-    """Platz für die Holzseite hinter der weißen Kante, d = Fuge."""
+    """Platz für die Holzseite hinter der weißen Kante, d = Fuge.
+
+    Beide Rundungen haben denselben Mittelpunkt wie die 7-mm-Rundung außen, damit die Kante überall gleich dick ist.
+    Unten läuft die Innenseite längs der Montagerichtung, sonst ginge die Haube nicht auf die Front.
+    """
     b = BLECH + d
-    s0 = (BLECH + FRONT_TIEF * C) / S + d  # unten längs der Montagerichtung
+    r = 7 - b
+    s0 = (7 + 7 * C) / S - r
     oben_ = yz((H - b + b * C) / S, b)
     k = prisma([yz(s0, b), oben_, (YH + 9, H - b), (YH + 9, -20), yz(s0, 60)], x0, x1)
     nah = lambda e, o: math.hypot(e.center().Y - o[0], e.center().Z - o[1]) < 0.5
-    k = fillet([e for e in k.edges().filter_by(Axis.X) if nah(e, oben_)], 5.5)
-    return fillet([e for e in k.edges().filter_by(Axis.X) if nah(e, yz(s0, b))], 3)
+    k = fillet([e for e in k.edges().filter_by(Axis.X) if nah(e, oben_)], r)
+    return fillet([e for e in k.edges().filter_by(Axis.X) if nah(e, yz(s0, b))], r)
 
 
 RAND = B / 2 - WAND - 0.2

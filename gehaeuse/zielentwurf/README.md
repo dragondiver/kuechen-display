@@ -4,7 +4,8 @@ Florian hat am 22.11.2026 festgelegt: Das Außendesign ist Entwurf O in der Vari
 `w75 acht mantel skala`. Das ist das drehbare Modell der
 [Projektseite](https://dragondiver.github.io/kuechen-display/projekt/) und das Bild
 `docs/projekt/bilder/entwurf-fertig.jpg`. Über das Aussehen wird nicht neu verhandelt,
-nur über Maße, wenn sie nicht passen.
+nur über Maße, wenn sie nicht passen. Ausgenommen sind die fünf Änderungen, die Florian am 23.12.2026
+selbst festgelegt hat (siehe unten).
 
 Die Konstruktion A vom 19.11. (`gehaeuse/cad/gehaeuse.py`, PR #98) ist gestrichen.
 
@@ -58,7 +59,7 @@ Nach einem Vergleich mit dem Braun RT 20 hat Florian fünf Dinge am Aussehen ge�
   eine 1,5 mm dünne weiße Kante.
 - Die Skala hat keinen Rahmen, ihre Oberkante liegt auf Höhe des Bildfensters.
 - Ein dunkler, zurückgesetzter Sockel von 4 mm Höhe ersetzt die vier Füße.
-- Hinter den Langlöchern der Lautsprecher sitzt ein schwarzer Bezug.
+- Hinter den Langlöchern der Lautsprecher sitzt ein schwarzer Bezug (festgelegt am 22.12., #3).
 
 Diese Änderungen stehen bisher nur in `gehaeuse/aufbau/teile.py` und in der
 [Aufbau-Animation](https://dragondiver.github.io/kuechen-display/entwuerfe/aufbau/). Das Modell der Projektseite,

@@ -55,7 +55,7 @@ window.KD_SCHRITTE = [
     text: "Dieselbe Form in Orange, passend zum Zeiger auf der Skala.",
     punkte: ["Welches orange PLA, ist noch offen", "Bohrung erst festlegen, wenn der Taster da ist"], quelle: [7] },
   { titel: "Diffusor", art: "druck", platte: "diffusor", dauer: 5, stand: "plan", farbe: "diffusor", blick: [-34, 34, 360, 0, 0, 4],
-    text: "Die Skala: Sie sitzt ohne Rahmen im Schlitz der Front und hat 1 mm breite Rillen als Striche. Zuletzt, weil ein Probedruck erst zeigen muss, wie gleichmäßig sie leuchtet.",
+    text: "Die Skala sitzt ohne Rahmen im Schlitz der Front und hat 1 mm breite Rillen als Striche. Zuletzt, weil ein Probedruck erst zeigen muss, wie gleichmäßig sie leuchtet.",
     punkte: ["PETG Translucent, vorher trocknen"], quelle: [17] },
 
   { kapitel: "Zusammenbau", titel: "Gewindeeinsätze einschmelzen", art: "bau", zeigt: ["front", "oben", "seite_l", "seite_r", "chassis", "rueckdeckel"], anordnung: "tisch", dauer: 8, stand: "plan", blick: [-14, 54, 1120, 0, 15, 0],
@@ -97,7 +97,7 @@ window.KD_SCHRITTE = [
     punkte: ["6 × M3", "Hinter den Langlöchern sitzt ein schwarzer Bezug. Stoff und Befestigung sind offen", "Offen: wie das Kabel dicht aus der Kammer kommt"], quelle: [3, 5], marken: [["lautsprecher_l", "FRS 7"], ["kammer_l", "Kammer links"], ["kammer_r", "Kammer rechts"]] },
   { titel: "Boden anschrauben", art: "bau", zeigt: ["front"], dauer: 8, stand: "plan", blick: [-28, 34, 800, 0, -30, 50],
     zuege: [["boden", .05, .5], ["schr_boden", .5, .75], ["sockel", .74, .95]],
-    text: "Der Boden kommt von unten dazu, danach der dunkle Sockel. Er ist 4 mm hoch und steht rundum zurück, dadurch sieht das Gerät aus, als würde es knapp über der Platte schweben.",
+    text: "Der Boden kommt von unten dazu, danach der dunkle Sockel. Er ist 4 mm hoch und steht rundum zurück.",
     punkte: ["4 × M3, der Sockel verdeckt keine Schraube", "Zum Wechseln der Zellen geht der Boden wieder ab", "Offen: wie der Sockel hält und was gegen Rutschen darunter klebt"], quelle: [5, 9], marken: [["boden", "Boden"], ["sockel", "Sockel"]] },
   { titel: "Chassis bestücken", art: "bau", zeigt: ["chassis"], dauer: 8, stand: "offen", blick: [-52, 24, 470, 0, 0, 45],
     zuege: [["stapel", .05, .5], ["kernplatine", .5, .75], ["schr_kern", .72, .95]],
