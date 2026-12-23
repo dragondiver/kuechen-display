@@ -112,7 +112,7 @@ if __name__ == "__main__":
     b = aussen.bounds
     print("Baugruppen:", ", ".join(sorted(teile)))
     print(
-        f"Außenmaße: {b[1] - b[0]:.1f} x {b[3] - b[2]:.1f} x {b[5] - b[4]:.1f} mm (B x T x H, mit Sockel und Knöpfen)"
+        f"Außenmaße: {b[1] - b[0]:.1f} x {b[3] - b[2]:.1f} x {b[5] - b[4]:.1f} mm (B x T x H, mit Füßen und Knöpfen)"
     )
     for name in sorted(teile):
         q = teile[name].bounds
