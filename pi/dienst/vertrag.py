@@ -48,7 +48,7 @@ def kanal(roh: bytes, nummer: int = XVF_KANAL, kanaele: int = XVF_KANAELE) -> by
 class Aktion:
     """Was der Dienst nach einer Nachricht tun soll."""
 
-    art: str  # "anzeige", "senden", "verwerfen", "lautstaerke", "timer"
+    art: str  # "anzeige", "senden", "verwerfen", "lautstaerke", "timer", "musik"
     daten: dict = field(default_factory=dict)
 
 
@@ -148,6 +148,9 @@ class Leitung:
             if not isinstance(liste, list):
                 return []
             return [Aktion("timer", {"liste": liste})]
+        if typ == "musik":
+            answer = music_answer(msg)
+            return [] if answer is None else [Aktion("musik", answer)]
         if typ == "symbole":
             return [
                 Aktion(
@@ -289,6 +292,36 @@ def rezept_nachricht(daten: dict) -> dict:
         "portionen": portionen,
         "stand": stand or None,
     }
+
+
+# Music for the open recipe (kuechen-display#208, contract in rundfunk#366). The bridge answers a
+# "musik" request with "sucht" and then exactly one "laeuft" or "fehler" with a short German sentence.
+MUSIC_TEXT_MAX = 200
+MUSIC_DEFAULT_TEXT = {
+    "sucht": "",
+    "laeuft": "Die Musik läuft.",
+    "fehler": "Die Musik ging nicht.",
+}
+
+
+def music_request(daten: dict) -> dict | None:
+    """From POST /musik of the return bar the message for the bridge, None for an unusable recipe id."""
+    recipe_id = daten.get("id")
+    if not (isinstance(recipe_id, str) and REZEPT_ID.fullmatch(recipe_id)):
+        return None
+    return {"type": "musik", "id": recipe_id}
+
+
+def music_answer(msg: dict) -> dict | None:
+    """A "musik" message of the bridge, checked and shortened. Unknown state: None."""
+    state = msg.get("zustand")
+    if not isinstance(state, str) or state not in MUSIC_DEFAULT_TEXT:
+        return None
+    text = msg.get("text")
+    text = " ".join(text.split())[:MUSIC_TEXT_MAX] if isinstance(text, str) else ""
+    if state == "sucht":
+        text = ""
+    return {"zustand": state, "text": text or MUSIC_DEFAULT_TEXT[state]}
 
 
 def abgelaufene_melden(alt: list[dict]) -> tuple[list[dict], list[str]]:
