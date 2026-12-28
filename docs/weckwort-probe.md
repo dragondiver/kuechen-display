@@ -241,6 +241,8 @@ Gemessen im Studio, je ein Durchgang. Die Rufe sind Florians Stimme. Für die Fe
 - Live am XVF3800 auf Kanal 1, etwa 3 m, Abstand 5 s: „Hey Elektra“ 9 von 10, bloßes „Elektra“ 3 von 10.
 - Fehlauslöser auf Aufnahmen: In zehn deutschen Sätzen (Mac-Stimme Anna) löst „Hey Elektra“ zweimal aus („Der Elektriker kommt morgen um zehn“, „Die Elektrik im Keller ist alt“). Auf „Alexa“ (6 Kanäle mal 10 Rufe) und auf „Hey Jarvis“ (5 Rufe) löst es nicht aus. Auf die 5 Rufe „Electra“ englisch löst es zweimal aus.
 - Im Dienst am 06.12.2026: vier Rufe „Hey Elektra“, jeder mit Gruß.
+- Im Dienst vom 21. bis 28.12.2026 (#211): 35 Treffer, nach 29 davon sprach niemand (Werte 1,51 bis 2,90). Die sechs Treffer mit Gespräch lagen bei 2,80, 3,27, 3,49, 5,50, 5,67 und 7,50. Seitdem gilt im Dienst die Grenze 3,0.
+- Dieselbe Grenze auf den Aufnahmen, einzeln gezählt: aus 3 m auf Kanal 1 bleiben 9 von 10 (ein Ruf mit 2,81 fällt weg), aus 1 m 9 von 10 wie vorher.
 
 Nicht gemessen und in #111 offen:
 

@@ -324,6 +324,10 @@ wertet den Ton selbst aus, es verlässt kein Ton das Gerät. Der Erkenner ist Ha
 Tag `v0.5.0-alpha`, im Skript auf den Commit gepinnt) mit dem Suchwort „Hey Elektra“, Sprache `de`, Stufe `balanced`. Er braucht nur numpy und
 onnxruntime, kein PyTorch.
 
+Der Dienst nimmt einen Treffer erst ab 3,0 an (`MINDESTWERT` in `pi/dienst/aktivierung.py`, seit 28.12.2026, #211).
+Harks eigene Schwelle liegt bei 1,5 und hat in einer Woche 29 Mal bei Stille ausgelöst, auch nachts. Schwächere Treffer
+stehen weiter mit ihrem Wert im Journal. Überhört das Display zu viele Rufe, zeigen diese Zeilen, wie tief die Grenze darf.
+
 | Lage | „Hey Elektra“ |
 |---|---|
 | Elektra aus, Display an | Gespräch beginnt: `{"type":"wort","anlass":"weckwort"}` an die Bridge (der Tipp schickt `{"type":"wort"}` ohne Feld), Anzeige „zuhören“, Mikrofon offen; dazu der Gruß |
@@ -420,8 +424,9 @@ ssh kuechen-display.local 'journalctl -u kuechen-dienst -f | grep -i aktivierung
 | Zeile | Bedeutung |
 |---|---|
 | `Aktivierungswort bereit („Hey Elektra“, Hark, Kanal 1)` | Hark ist geladen, die Erkennung läuft |
-| `Aktivierungswort „Hey Elektra“: Treffer 7.05, Schwelle 1.50` | erkannt, Display war an; das Gespräch beginnt |
-| `… Treffer 7.05, Schwelle 1.50, wecken (Display dunkel), Zähler 3` | erkannt, Display war dunkel oder unbekannt; geweckt und Gespräch begonnen |
+| `Aktivierungswort „Hey Elektra“: Treffer 7.05, Schwelle 3.00` | erkannt, Display war an; das Gespräch beginnt |
+| `… Treffer 7.05, Schwelle 3.00, wecken (Display dunkel), Zähler 3` | erkannt, Display war dunkel oder unbekannt; geweckt und Gespräch begonnen |
+| `Aktivierungswort: Treffer 1.66 verworfen, unter der Schwelle 3.00` | Hark meldet das Wort, aber zu schwach; nichts passiert (#211) |
 | `Aktivierungswort: Treffer … verworfen, ein Gespräch ist dran` | ein Treffer kam an, während Elektra, ein Diktat oder die Wiedergabe dran waren |
 | `Aktivierungswort nicht verfügbar: …` | Paket, Gewichte oder Netz fehlten beim Start; das Aktivierungswort ist aus bis zum Neustart |
 | `Gruß bereit: gruss-hallo.wav, gruss-hey.wav, gruss-hi.wav (…)` | beim Start: diese Dateien sind geladen |

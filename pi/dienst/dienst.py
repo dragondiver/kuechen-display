@@ -37,6 +37,7 @@ from zoneinfo import ZoneInfo
 
 import websockets
 from aktivierung import KANAL as AKTIVIERUNG_KANAL
+from aktivierung import MINDESTWERT as AKTIVIERUNG_MINDESTWERT
 from aktivierung import Aktivierung, hark_laden
 from diktat import (
     MAX_S,
@@ -990,13 +991,21 @@ def aktivierung_hoert() -> bool:
 
 def aktivierung_treffer(treffer: dict) -> None:
     """Läuft im Faden von Hark: „Hey Elektra“ beginnt ein Gespräch, wie der Tipp auf die Figur."""
+    wert = treffer.get("combined_score", 0.0)
+    schwelle = max(treffer.get("threshold", 0.0), AKTIVIERUNG_MINDESTWERT)
+    if wert < schwelle:
+        # Before anything else: a weak hit must not wake the display, greet or open the microphone.
+        log.info(
+            "Aktivierungswort: Treffer %.2f verworfen, unter der Schwelle %.2f",
+            wert,
+            schwelle,
+        )
+        return
     jetzt = time.monotonic()
     with weckwort_sperre:
         dunkel = weckwort.anzeige.stand(jetzt)
     with aktivierung_sperre:
         ruf = aktivierung.ruf(weckwort_belegt(), jetzt, dunkel)
-    wert = treffer.get("combined_score", 0.0)
-    schwelle = treffer.get("threshold", 0.0)
     if ruf is None:
         log.info(
             "Aktivierungswort: Treffer %.2f (Schwelle %.2f) verworfen, ein Gespräch ist dran",

@@ -290,7 +290,38 @@ def test_ohne_leitung_zur_bridge_nur_der_hinweis_und_trotzdem_wecken(
 def test_journal_nennt_wert_und_schwelle(dienst_lage, caplog):
     with caplog.at_level(logging.INFO, logger="dienst"):
         dienst.aktivierung_treffer(treffer(7.05, 1.5))
-    assert "Treffer 7.05, Schwelle 1.50" in caplog.text
+    assert "Treffer 7.05, Schwelle 3.00" in caplog.text
+
+
+@pytest.mark.parametrize("dunkel", [True, False, None])
+@pytest.mark.parametrize("wert", [1.51, 2.72, 2.9])
+def test_weak_hit_neither_wakes_nor_greets_nor_opens_the_microphone(
+    dienst_lage, monkeypatch, caplog, wert, dunkel
+):
+    """Scores from the silent nights in #211: above Hark's own threshold, below ours."""
+    greetings = []
+    monkeypatch.setattr(dienst.gruss, "starten", lambda: greetings.append(1))
+    if dunkel is not None:
+        dienst.weckwort.anzeige.melden(dunkel, __import__("time").monotonic())
+    with caplog.at_level(logging.INFO, logger="dienst"):
+        dienst.aktivierung_treffer(treffer(wert))
+    assert dienst_lage == [] and greetings == []
+    assert dienst.weckwort.wecken_zaehler == 0
+    assert dienst.aktivierung.treffer == 0
+    assert not dienst.leitung.mikro_offen
+    assert f"Treffer {wert:.2f} verworfen, unter der Schwelle 3.00" in caplog.text
+
+
+def test_weak_hit_does_not_block_the_next_real_call(dienst_lage):
+    dienst.aktivierung_treffer(treffer(1.6))
+    dienst.aktivierung_treffer(treffer(3.0))
+    assert dienst.leitung.mikro_offen
+    assert dienst.aktivierung.treffer == 1
+
+
+def test_a_stricter_hark_threshold_still_wins(dienst_lage):
+    dienst.aktivierung_treffer(treffer(3.5, 4.0))
+    assert dienst_lage == []
 
 
 def test_schalter_aus_startet_nichts(monkeypatch, caplog):

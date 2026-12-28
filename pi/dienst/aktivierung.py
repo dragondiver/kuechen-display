@@ -27,6 +27,11 @@ log = logging.getLogger("aktivierung")
 SUCHWORT = "Hey Elektra"
 SPRACHE = "de"
 EMPFINDLICHKEIT = "balanced"
+# Lowest score that counts as a call. Hark's own threshold ("balanced", 1.5) fired 29 times in
+# silence within a week, with scores from 1.51 to 2.90; real calls score 3.1 and up, with few
+# exceptions (2.80, 2.81). Hark stays on "balanced" so that rejected hits still reach the journal
+# with their score. Numbers: #211.
+MINDESTWERT = 3.0
 KANAL = 1  # Kanal 1 des XVF3800; Kanal 0 geht an die Bridge
 HARK_FAEDEN = 2
 # Einrichtung steht in docs/stimme-und-geste.md, Abschnitt „Aktivierungswort“.
