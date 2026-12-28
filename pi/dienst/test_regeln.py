@@ -199,6 +199,64 @@ def test_diktat_posten_ohne_namen_werden_uebergangen():
     assert a["posten"] == []
 
 
+@pytest.mark.parametrize(
+    "amount,unit,shown",
+    [
+        (2, "stueck", "2"),
+        (1, "stueck", "1"),
+        (1, "prise", "1 Prise"),
+        (2, "prise", "2 Prisen"),
+        (1, "dose", "1 Dose"),
+        (2, "dose", "2 Dosen"),
+        (1, "packung", "1 Packung"),
+        (3, "packung", "3 Packungen"),
+        (1, "zweig", "1 Zweig"),
+        (3, "zweig", "3 Zweige"),
+        (1, "stiel", "1 Stiel"),
+        (2, "stiel", "2 Stiele"),
+        (1.5, "dose", "1,5 Dosen"),
+        (0.5, "packung", "0,5 Packungen"),
+        (1.001, "dose", "1 Dose"),  # the shown number decides
+        (1, "el", "1 EL"),
+        (2, "tl", "2 TL"),
+        (1, "bund", "1 Bund"),
+        (2, "bund", "2 Bund"),
+        (1, "handvoll", "1 Handvoll"),
+        (2, "handvoll", "2 Handvoll"),
+        (250, "g", "250 g"),
+        (2, "kg", "2 kg"),
+        (200, "ml", "200 ml"),
+        (1, "l", "1 l"),
+        (2, "becher", "2 becher"),
+        (2, "constructor", "2 constructor"),
+        (None, "dose", "Dose"),
+        (None, "stueck", ""),
+        (2, None, "2"),
+        (None, None, ""),
+    ],
+)
+def test_dictation_shows_readable_units(amount, unit, shown):
+    a = diktat(
+        {
+            "zustand": "laeuft",
+            "posten": [{"name": "Basil", "menge": amount, "einheit": unit}],
+        }
+    )
+    assert a["posten"][0]["menge"] == shown
+
+
+def test_dictation_unclear_amount_wins_over_the_unit():
+    a = diktat(
+        {
+            "zustand": "laeuft",
+            "posten": [
+                {"name": "Basil", "menge": 1, "einheit": "stueck", "unklar": True}
+            ],
+        }
+    )
+    assert a["posten"][0]["menge"] == "Menge unklar"
+
+
 def naechste_seite(index, richtung):
     skript = (
         f"const r = require({json.dumps(str(REGELN))});"

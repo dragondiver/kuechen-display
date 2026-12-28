@@ -44,10 +44,26 @@
     leer: 'Nichts verstanden',
     fehler: 'Das hat nicht geklappt',
   };
+  // Display forms of the mise-en-place unit names (#215): [amount 1 or none, any other amount].
+  // Units not listed here (g, kg, ml, l, unknown ones) stay as they arrive.
+  const DIKTAT_EINHEITEN = {
+    stueck: ['', ''],
+    el: ['EL', 'EL'],
+    tl: ['TL', 'TL'],
+    prise: ['Prise', 'Prisen'],
+    bund: ['Bund', 'Bund'],
+    dose: ['Dose', 'Dosen'],
+    packung: ['Packung', 'Packungen'],
+    handvoll: ['Handvoll', 'Handvoll'],
+    zweig: ['Zweig', 'Zweige'],
+    stiel: ['Stiel', 'Stiele'],
+  };
   function diktatMenge(p) {
     if (p.unklar) return 'Menge unklar';
     const zahl = typeof p.menge === 'number' && isFinite(p.menge) ? String(Math.round(p.menge * 100) / 100).replace('.', ',') : '';
-    return (zahl + ' ' + (typeof p.einheit === 'string' ? p.einheit : '')).trim();
+    let einheit = typeof p.einheit === 'string' ? p.einheit : '';
+    if (Object.hasOwn(DIKTAT_EINHEITEN, einheit)) einheit = DIKTAT_EINHEITEN[einheit][zahl === '' || zahl === '1' ? 0 : 1];
+    return (zahl + ' ' + einheit).trim();
   }
   // msg: die Nachricht des Dienstes; zuvorAnzahl: Zahl der Posten der letzten Liste (für die Zeile nach "zu").
   // Rückgabe: null = nichts anzeigen, sonst {art:'liste'|'ergebnis', kopf, posten:[{name, menge, unklar}],
