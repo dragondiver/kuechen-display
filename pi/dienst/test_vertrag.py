@@ -141,6 +141,16 @@ def test_befehl_geht_an_die_anzeige():
     }
 
 
+def test_seite_zeigen_keeps_the_tab_argument():
+    argumente = {"seite": "anzeige", "reiter": "einkauf"}
+    a = Leitung().nachricht(
+        json.dumps(
+            {"type": "befehl", "id": 6, "name": "seite_zeigen", "argumente": argumente}
+        )
+    )
+    assert a[0].daten["argumente"] == argumente
+
+
 def test_blaettern_geht_unveraendert_an_die_anzeige():
     a = Leitung().nachricht(
         json.dumps(

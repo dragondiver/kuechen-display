@@ -354,8 +354,8 @@ Eine Seite links von Heute, Reihenfolge der Seiten: Apps ← Heute → Morgen/Wo
 | YouTube | `https://www.youtube.com/` |
 | Haus | Home-Assistant-Dashboard `http://raspi-agent.local:8123/haus-uebersicht/haus` |
 
-Elektra öffnet per Stimme („öffne YouTube“) die Kacheln mit Adresse. Der Dienst meldet dafür in `APPS` `spotify`, `rezepte`, `youtube`, `haus` an die Bridge. Timer und Anzeige sind Ansichten in der Seite selbst und stehen nicht darin.
+Elektra öffnet per Stimme („öffne YouTube“) die Kacheln mit Adresse. Der Dienst meldet dafür in `APPS` `spotify`, `rezepte`, `youtube`, `haus` an die Bridge. Timer und Anzeige sind Ansichten in der Seite selbst und stehen nicht darin. Die Anzeige öffnet Elektra mit `seite_zeigen` (`docs/stimme-und-geste.md`).
 
-Anzeige: Ein Tipp wählt den Reiter. „Ergebnis“ zeigt das letzte Ergebnis von Elektra. Dafür gibt es noch keinen Speicher, bis dahin steht dort „Noch kein Ergebnis“. „Einkauf“ öffnet `https://mise-en-place.fhuber.com/de/shopping`, „News“ `https://www.tagesschau.de/`, beide im selben Fenster mit der Rückweg-Leiste. Die Anzeige per Stimme zu öffnen und zu füllen („zeig mir die Einkaufsliste“) braucht die Bridge und ist nicht gebaut.
+Anzeige: Ein Tipp wählt den Reiter. „Ergebnis“ zeigt das letzte Ergebnis von Elektra. Dafür gibt es noch keinen Speicher, bis dahin steht dort „Noch kein Ergebnis“. „Einkauf“ öffnet `https://mise-en-place.fhuber.com/de/shopping`, „News“ `https://www.tagesschau.de/`, beide im selben Fenster mit der Rückweg-Leiste. Per Stimme geht das seit #179 („öffne die Anzeige“, „zeig mir die Einkaufsliste“). Aus einer App heraus führt die Rückweg-Leiste direkt zur Einkaufs- oder News-Adresse; die beiden Adressen stehen deshalb auch in `pi/kiosk-rueckweg/stand.js`. Nach dem Laden der Kiosk-Seite ist der Reiter Ergebnis gewählt. Den Reiter Ergebnis per Stimme zu füllen ist nicht gebaut (#146).
 
 Haus: Die Seite läuft auf `http`. Die Rückweg-Leiste sitzt dort, weil das Manifest genau diesen Ursprung (`http://raspi-agent.local:8123/*`) zusätzlich nennt. Angemeldet ist der Home-Assistant-Benutzer `kueche` (kein Admin); er wird einmal am Display angemeldet und bleibt im Chromium-Profil.

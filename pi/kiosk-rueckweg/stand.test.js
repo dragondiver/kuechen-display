@@ -1,7 +1,7 @@
 // Test für stand.js: node --test pi/kiosk-rueckweg/stand.test.js
 const test = require('node:test');
 const assert = require('node:assert');
-const { kdRezeptInfo, kdStandLesen, kdStandSatz, kdSprung, kdTasteOhneWirkung, kdReiterNummer, kdSchonDa, kdTimerAuftrag } = require('./stand.js');
+const { kdRezeptInfo, kdStandLesen, kdStandSatz, kdSprung, kdTasteOhneWirkung, kdReiterNummer, kdSchonDa, kdTimerAuftrag, kdAnzeigeZiel } = require('./stand.js');
 
 const schritt = (n, m, extra) => Object.assign({ ansicht: 'schritt', schritt: n, schritte: m, seite: 1, seiten: 1, reiter: '', reiterliste: [] }, extra);
 const uebersicht = { ansicht: 'uebersicht', schritt: null, schritte: 6, seite: null, seiten: null, reiter: '', reiterliste: [] };
@@ -229,4 +229,12 @@ test('Timer-Auftrag: fremde Nachrichten sind keine', () => {
   assert.strictEqual(kdTimerAuftrag('x'), null);
   assert.strictEqual(kdTimerAuftrag({ quelle: 'andere', art: 'timer_stellen', sekunden: 60 }), null);
   assert.strictEqual(kdTimerAuftrag({ quelle: 'kd-seite', art: 'anderes', sekunden: 60 }), null);
+});
+
+test('Anzeige tab to address', () => {
+  assert.deepStrictEqual(kdAnzeigeZiel(undefined), { adresse: null });
+  assert.deepStrictEqual(kdAnzeigeZiel('ergebnis'), { adresse: null });
+  assert.deepStrictEqual(kdAnzeigeZiel('einkauf'), { adresse: 'https://mise-en-place.fhuber.com/de/shopping' });
+  assert.deepStrictEqual(kdAnzeigeZiel('news'), { adresse: 'https://www.tagesschau.de/' });
+  for (const bad of ['wetter', 'toString', '', null, 1, ['news']]) assert.ok(kdAnzeigeZiel(bad).fehler, String(bad));
 });

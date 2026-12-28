@@ -698,20 +698,39 @@
   const anzeige = document.getElementById('anzeige');
   document.querySelector('.app[data-anzeige]').addEventListener('click', function () { if (weg < 12) anzeige.classList.add('an'); });
   document.getElementById('anzeige-zu').addEventListener('click', function () { anzeige.classList.remove('an'); });
-  anzeige.querySelectorAll('[data-reiter]').forEach(function (r) {
-    r.addEventListener('click', function () {
-      anzeige.querySelectorAll('[data-reiter]').forEach(function (x) {
-        x.classList.toggle('an', x === r);
-        x.setAttribute('aria-selected', x === r ? 'true' : 'false');
-      });
+  const reiterKnoepfe = Array.from(anzeige.querySelectorAll('[data-reiter]'));
+  function waehleReiter(r) {
+    reiterKnoepfe.forEach(function (x) {
+      x.classList.toggle('an', x === r);
+      x.setAttribute('aria-selected', x === r ? 'true' : 'false');
     });
-  });
+  }
+  reiterKnoepfe.forEach(function (r) { r.addEventListener('click', function () { waehleReiter(r); }); });
+  // Opened by Elektra (#179): go to the apps page first, because setzeSeite closes the view.
+  function oeffneAnzeige() { setzeSeite(SEITEN.apps); anzeige.classList.add('an'); }
+  if (param.get('seite') === 'anzeige') oeffneAnzeige();  // the return bar comes back from an app this way
   // Befehle, die Elektra per Werkzeug schickt (rundfunk: server._oberflaechen_werkzeuge)
   quelle.addEventListener('befehl', function (e) {
     const b = JSON.parse(e.data);
     zeigeDebug('Befehl ' + b.name + ' ' + JSON.stringify(b.argumente));
     let fehler = null;
-    if (b.name === 'seite_zeigen' && Object.hasOwn(SEITEN, b.argumente.seite)) setzeSeite(SEITEN[b.argumente.seite]);
+    if (b.name === 'seite_zeigen' && b.argumente.reiter !== undefined && b.argumente.seite !== 'anzeige') fehler = 'Reiter gibt es nur in der Anzeige.';
+    else if (b.name === 'seite_zeigen' && Object.hasOwn(SEITEN, b.argumente.seite)) setzeSeite(SEITEN[b.argumente.seite]);
+    else if (b.name === 'seite_zeigen' && b.argumente.seite === 'anzeige') {
+      // Anzeige by voice (#179). A tab with an address does what a tap on it does: it opens that address.
+      const gewuenscht = b.argumente.reiter;
+      const reiter = reiterKnoepfe.find(function (r) { return r.dataset.reiter === gewuenscht; });
+      if (gewuenscht !== undefined && !reiter) fehler = 'Diesen Reiter gibt es nicht.';
+      else {
+        oeffneAnzeige();
+        if (reiter) waehleReiter(reiter);
+        if (reiter && reiter.dataset.adresse) {
+          // Acknowledge first, then leave the page, or the acknowledgement gets lost.
+          melde('/quittung', { id: b.id, ok: true }).finally(function () { location.href = reiter.dataset.adresse; });
+          return;
+        }
+      }
+    }
     else if (b.name === 'blaettern') {
       // Per Sprache blättern (rundfunk#238): die Anzeige rechnet die nächste Seite aus, am Rand Fehler.
       const n = Regeln.naechsteSeite(seite, (b.argumente || {}).richtung);

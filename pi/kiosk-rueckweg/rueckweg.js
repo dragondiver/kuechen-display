@@ -246,7 +246,13 @@
   }
   function ausfuehren(b) {
     const arg = b.argumente || {};
-    if (b.name === 'seite_zeigen' && SEITEN.includes(arg.seite)) {
+    if (b.name === 'seite_zeigen' && arg.reiter !== undefined && arg.seite !== 'anzeige') {
+      quittiere(b.id, 'Reiter gibt es nur in der Anzeige.');
+    } else if (b.name === 'seite_zeigen' && arg.seite === 'anzeige') {
+      const z = kdAnzeigeZiel(arg.reiter);
+      if (z.fehler) quittiere(b.id, z.fehler);
+      else quittiere(b.id, null, function () { location.href = z.adresse || RUHE + '?seite=anzeige'; });
+    } else if (b.name === 'seite_zeigen' && SEITEN.includes(arg.seite)) {
       quittiere(b.id, null, function () { location.href = RUHE + (arg.seite === 'heute' ? '' : '?seite=' + arg.seite); });
     } else if (b.name === 'app_oeffnen' && typeof arg.name === 'string' && Object.hasOwn(APPS, arg.name)) {
       const ziel = APPS[arg.name];
