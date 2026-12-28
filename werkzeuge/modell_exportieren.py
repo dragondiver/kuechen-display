@@ -80,6 +80,9 @@ for k, obs in gr.items():
     bpy.context.view_layer.objects.active = obs[0]
     if len(obs) > 1: bpy.ops.object.join()
     a = bpy.context.view_layer.objects.active
+    # Ausnahme zur Regel in CLAUDE.md, mit Absicht: Die Netze müssen in Weltkoordinaten ins GLB. Die
+    # Projektseite setzt für die Explosionsansicht die Position jeder Baugruppe neu und legt die UVs aus
+    # den Netzkoordinaten an (docs/projekt/index.html).
     bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
     a.name = k
     a.data.name = k

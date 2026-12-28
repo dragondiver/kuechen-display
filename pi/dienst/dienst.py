@@ -142,6 +142,8 @@ TERMINE_TAKT_S = 120
 # Terminzyklus sofort an (kuechen-display#107).
 SPERRE_TAKT_S = 3
 WETTER_TAKT_S = 600
+WETTER_WIEDERHOLEN_S = 60  # so oft in den ersten WETTER_SCHNELL_S einer Störung (#204)
+WETTER_SCHNELL_S = 300  # ein Neustart von Home Assistant dauert 1 bis 2 Minuten
 NETZ_TAKT_S = 5
 WPCTL_TIMEOUT_S = 2
 
@@ -354,9 +356,21 @@ def timer_anzeigen() -> None:
 
 def timer_von_bridge(liste: list) -> None:
     """Nachricht "timer" der Bridge: der ganze Stand."""
-    timer_stand.von_bridge(liste, time.monotonic())
+    begonnen = timer_stand.von_bridge(liste, time.monotonic())
     log.info("Timer: %d von der Bridge", len(timer_stand.eintraege))
+    timer_laeuten(begonnen)
     timer_anzeigen()
+
+
+def timer_laeuten(begonnen: list[int]) -> None:
+    """Beginnt ein Alarm, wird ein dunkles Display geweckt (#172): derselbe Weckzähler wie beim Weckwort,
+    den der Schlafwächter über GET /wach liest. Wach gehalten wird es dann über den Grund `timer`
+    (wach.gruende), solange der Ton läutet."""
+    for tid in begonnen:
+        log.info("Timer %d läutet", tid)
+    if begonnen:
+        with weckwort_sperre:
+            weckwort.wecken()
 
 
 def timer_ruhe_senden(ids: list[int]) -> None:
@@ -370,15 +384,8 @@ def timer_ruhe_senden(ids: list[int]) -> None:
 
 
 def timer_takt(jetzt: float) -> None:
-    """Ein Takt: läutet, was abgelaufen ist. Beginnt ein Alarm, wird ein dunkles Display geweckt (#172):
-    derselbe Weckzähler wie beim Weckwort, den der Schlafwächter über GET /wach liest. Wach gehalten wird
-    es dann über den Grund `timer` (wach.gruende), solange der Ton läutet."""
-    begonnen = timer_stand.takt(jetzt)
-    for tid in begonnen:
-        log.info("Timer %d läutet", tid)
-    if begonnen:
-        with weckwort_sperre:
-            weckwort.wecken()
+    """Ein Takt: läutet, was abgelaufen ist."""
+    timer_laeuten(timer_stand.takt(jetzt))
     timer_anzeigen()
 
 
@@ -1303,7 +1310,8 @@ class Abruf:
 
 def daten_schleife() -> None:
     """Holt alle zwei Minuten (bei einem Wechsel der Sperre sofort) die Termine und alle zehn Minuten das Wetter und schickt beides
-    der Seite."""
+    der Seite. Scheitert das Wetter oder kennt Home Assistant die Entität noch nicht, folgt in den ersten fünf
+    Minuten jede Minute ein Versuch, danach wieder alle zehn Minuten."""
     token = geheimnis("HA_TOKEN", HA_TOKEN_DATEI)
     if token is None:
         log.warning(
@@ -1315,7 +1323,8 @@ def daten_schleife() -> None:
     wetter_abruf, termine_abruf = Abruf("Wetter"), Abruf("Termine")
     gemeldet = None
     fehlt_gemeldet: list[str] = []
-    wetter_zuletzt = None
+    wetter_faellig = time.monotonic()
+    wetter_stoerung_seit = None
     if sperre.aktiv:
         thread_starten(
             sperre.beobachten,
@@ -1326,13 +1335,23 @@ def daten_schleife() -> None:
         )
     while True:
         karte = None
-        if wetter_zuletzt is None or time.monotonic() - wetter_zuletzt >= WETTER_TAKT_S:
-            wetter_zuletzt = time.monotonic()
+        jetzt = time.monotonic()
+        if jetzt >= wetter_faellig:
             karte = wetter_abruf(
                 lambda: wetter_karte(
                     ha, WETTER_ENTITAET, TEMPERATUR_SENSOR, ORT, WARNUNG_SENSOR, ZONE
                 )
             )
+            pause = WETTER_TAKT_S
+            fehlt = karte.pop("fehlt") if karte is not None else True
+            if not fehlt:
+                wetter_stoerung_seit = None
+            else:
+                if wetter_stoerung_seit is None:
+                    wetter_stoerung_seit = jetzt
+                if jetzt - wetter_stoerung_seit < WETTER_SCHNELL_S:
+                    pause = WETTER_WIEDERHOLEN_S
+            wetter_faellig = jetzt + pause
         if karte is not None:
             if karte["unbekannt"] and karte["zustand"] != gemeldet:
                 log.warning(
@@ -1380,8 +1399,10 @@ def daten_schleife() -> None:
                 len(termine["morgen"]),
                 sum(len(t["termine"]) for t in termine["woche"]),
             )
-        # Wartet höchstens einen Takt, bei einem Wechsel des Sperr-Helfers kürzer.
-        termine_wecker.wait(TERMINE_TAKT_S)
+        # Wartet höchstens einen Takt, bei einem Wechsel des Sperr-Helfers oder fälligem Wetter kürzer.
+        termine_wecker.wait(
+            max(0, min(TERMINE_TAKT_S, wetter_faellig - time.monotonic()))
+        )
         termine_wecker.clear()
 
 

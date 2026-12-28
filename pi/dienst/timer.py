@@ -113,12 +113,14 @@ class Timerstand:
             )
 
     # --- von der Bridge ---------------------------------------------------------------------
-    def von_bridge(self, liste: list, jetzt: float) -> None:
+    def von_bridge(self, liste: list, jetzt: float) -> list[int]:
         """Nachricht "timer": der ganze Stand ersetzt den alten. Was ein Timer lokal schon erlebt hat
-        (läutet, Ton vorbei), bleibt ihm. Unbrauchbare Einträge fallen einzeln weg."""
+        (läutet, Ton vorbei), bleibt ihm. Unbrauchbare Einträge fallen einzeln weg. Gibt die Ids zurück, die
+        mit dieser Nachricht zu läuten anfangen (die Bridge meldet das Ende vor dem eigenen Takt)."""
         with self.sperre:
             neu: dict[int, Eintrag] = {}
             unbrauchbar = 0
+            begonnen = []
             for roh in liste[:TIMER_MAX] if isinstance(liste, list) else []:
                 e = _eintrag(roh, jetzt)
                 if e is None:
@@ -129,6 +131,8 @@ class Timerstand:
                 alt = self.eintraege.get(e.id)
                 if alt is not None and alt.klingelt_seit is not None:
                     e.klingelt_seit, e.ton_aus = alt.klingelt_seit, alt.ton_aus
+                elif e.klingelt_seit is not None:
+                    begonnen.append(e.id)
                 neu[e.id] = e
             # Was die Bridge nicht mehr führt, muss auch nicht mehr nachgeschickt werden.
             gefuehrt = (
@@ -149,6 +153,7 @@ class Timerstand:
                 )
             self.befund = befund
             self.eintraege = neu
+            return begonnen
 
     # --- Takt ---------------------------------------------------------------------------------
     def takt(self, jetzt: float) -> list[int]:

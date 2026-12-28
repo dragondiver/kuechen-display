@@ -386,6 +386,15 @@ def test_weckzaehler_neuer_start_des_dienstes_weckt_nicht_von_selbst():
     assert z.neu(2, 1) is True  # und das nächste Wort kommt trotzdem an
 
 
+def test_weckzaehler_neuer_start_mit_wecken_weckt_den_laufenden_waechter():
+    from ruhe import WeckZaehler
+
+    z = WeckZaehler()
+    z.neu(1, 0)
+    assert z.neu(2, 1) is True  # schon geweckt, bevor der Wächter fragte (#204)
+    assert z.neu(2, 1) is False
+
+
 @pytest.mark.parametrize("start,zaehler", [(None, None), ("x", 1), (1, None), (1, "2")])
 def test_weckzaehler_unlesbare_antwort_weckt_nicht(start, zaehler):
     from ruhe import WeckZaehler

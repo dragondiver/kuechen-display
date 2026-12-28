@@ -175,9 +175,10 @@ class WeckZaehler:
     """Erkennt an der Antwort von GET /wach, ob der Küchen-Dienst ein neues Weckwort meldet.
 
     Die Antwort trägt `start` (ändert sich bei jedem Start des Küchen-Dienstes) und `wecken` (Zähler
-    seit diesem Start). Beim ersten Mal und nach einem neuen `start` wird nur der Stand gemerkt:
-    Ein Wecken, das vor dem Start des Wächters oder des Dienstes lag, soll nicht nachträglich
-    das Display einschalten. Steigt der Zähler danach, ist es ein neues Wort.
+    seit diesem Start). Beim ersten Mal wird nur der Stand gemerkt: Ein Wecken, das vor dem Start
+    des Wächters lag, soll nicht nachträglich das Display einschalten. Steigt der Zähler danach, ist
+    es ein neues Wecken. Nach einem neuen `start` zählt der Dienst wieder von 0: Steht der Zähler schon
+    höher, kam das Wecken seit dem Neustart, etwa von einem läutenden Timer (#204).
     """
 
     def __init__(self) -> None:
@@ -187,9 +188,11 @@ class WeckZaehler:
     def neu(self, start, zaehler) -> bool:
         if not isinstance(start, int) or not isinstance(zaehler, int):
             return False  # alter Dienst oder unlesbare Antwort: nichts zu wecken
-        if start != self.start:
+        if self.start is None:
             self.start, self.zaehler = start, zaehler
             return False
+        if start != self.start:
+            self.start, self.zaehler = start, 0
         gestiegen = zaehler > self.zaehler
         self.zaehler = zaehler
         return gestiegen
