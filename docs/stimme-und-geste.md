@@ -324,9 +324,9 @@ wertet den Ton selbst aus, es verlässt kein Ton das Gerät. Der Erkenner ist Ha
 Tag `v0.5.0-alpha`, im Skript auf den Commit gepinnt) mit dem Suchwort „Hey Elektra“, Sprache `de`, Stufe `balanced`. Er braucht nur numpy und
 onnxruntime, kein PyTorch.
 
-Der Dienst nimmt einen Treffer erst ab 3,0 an (`MINDESTWERT` in `pi/dienst/aktivierung.py`, seit 28.12.2026, #211).
-Harks eigene Schwelle liegt bei 1,5 und hat in einer Woche 29 Mal bei Stille ausgelöst, auch nachts. Schwächere Treffer
-stehen weiter mit ihrem Wert im Journal. Überhört das Display zu viele Rufe, zeigen diese Zeilen, wie tief die Grenze darf.
+Hark meldet einen Treffer erst ab der Schwelle 3,0 (`MINDESTWERT` in `pi/dienst/aktivierung.py`, seit 28.12.2026, #211).
+Mit der Schwelle der Stufe `balanced` (1,5) ging das Display in einer Woche 30 Mal an, ohne dass danach jemand sprach,
+auch nachts. Kandidaten zwischen 1,5 und 3,0 stehen mit ihrem Wert im Journal. Mit diesen Werten lässt sich die Schwelle nachstellen.
 
 | Lage | „Hey Elektra“ |
 |---|---|

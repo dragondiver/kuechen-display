@@ -6,7 +6,7 @@ from array import array
 import aktivierung
 import dienst
 import pytest
-from aktivierung import Aktivierung, HarkErkenner, hark_laden
+from aktivierung import Aktivierung, HarkErkenner, hark_laden, zu_schwach
 from vertrag import RAHMEN_PROBEN, ROH_BYTES, XVF_KANAELE
 from weckwort import NACHLAUF_S, Lauscher
 
@@ -149,8 +149,9 @@ class FalscheMaschine:
         self.aufrufe.append(("enroll", wort, kw))
         return "ziel"
 
-    def create_stream(self, ziele):
+    def create_stream(self, ziele, on_near_miss=None):
         self.aufrufe.append(("stream", ziele))
+        self.on_near_miss = on_near_miss
         return self.strom
 
 
@@ -174,9 +175,30 @@ def test_laden_nimmt_suchwort_sprache_und_stufe_aus_der_festlegung():
     assert (
         "enroll",
         "Hey Elektra",
-        {"language": "de", "sensitivity": "balanced"},
+        {"language": "de", "sensitivity": "balanced", "threshold_override": 3.0},
     ) in m.aufrufe
     assert ("stream", ["ziel"]) in m.aufrufe
+
+
+def test_weak_candidate_reaches_the_journal_but_neither_resets_nor_fires(caplog):
+    """Hark often reports a call twice, first weak and then strong. A reset in between loses it."""
+    m = FalscheMaschine()
+    erkenner, _ = hark_laden(lambda name: m, lambda: FalschesNumpy)
+    erkenner.zu_float = lambda daten: daten
+    m.strom.antworten = [[], [treffer(4.66, 3.0)]]
+    with caplog.at_level(logging.INFO, logger="aktivierung"):
+        m.on_near_miss(treffer(1.7, 3.0))
+        assert erkenner.ton(b"x") is None
+        assert m.strom.zurueckgesetzt == 0
+        assert erkenner.ton(b"x")["combined_score"] == 4.66
+    assert "Treffer 1.70 verworfen, unter der Schwelle 3.00" in caplog.text
+
+
+@pytest.mark.parametrize("wert", [-0.8, 1.49])
+def test_hopeless_candidate_stays_out_of_the_journal(caplog, wert):
+    with caplog.at_level(logging.INFO, logger="aktivierung"):
+        zu_schwach(treffer(wert, 3.0))
+    assert caplog.text == ""
 
 
 def test_fehlendes_paket_ist_ein_satz_kein_absturz():
@@ -289,39 +311,8 @@ def test_ohne_leitung_zur_bridge_nur_der_hinweis_und_trotzdem_wecken(
 
 def test_journal_nennt_wert_und_schwelle(dienst_lage, caplog):
     with caplog.at_level(logging.INFO, logger="dienst"):
-        dienst.aktivierung_treffer(treffer(7.05, 1.5))
+        dienst.aktivierung_treffer(treffer(7.05, 3.0))
     assert "Treffer 7.05, Schwelle 3.00" in caplog.text
-
-
-@pytest.mark.parametrize("dunkel", [True, False, None])
-@pytest.mark.parametrize("wert", [1.51, 2.72, 2.9])
-def test_weak_hit_neither_wakes_nor_greets_nor_opens_the_microphone(
-    dienst_lage, monkeypatch, caplog, wert, dunkel
-):
-    """Scores from the silent nights in #211: above Hark's own threshold, below ours."""
-    greetings = []
-    monkeypatch.setattr(dienst.gruss, "starten", lambda: greetings.append(1))
-    if dunkel is not None:
-        dienst.weckwort.anzeige.melden(dunkel, __import__("time").monotonic())
-    with caplog.at_level(logging.INFO, logger="dienst"):
-        dienst.aktivierung_treffer(treffer(wert))
-    assert dienst_lage == [] and greetings == []
-    assert dienst.weckwort.wecken_zaehler == 0
-    assert dienst.aktivierung.treffer == 0
-    assert not dienst.leitung.mikro_offen
-    assert f"Treffer {wert:.2f} verworfen, unter der Schwelle 3.00" in caplog.text
-
-
-def test_weak_hit_does_not_block_the_next_real_call(dienst_lage):
-    dienst.aktivierung_treffer(treffer(1.6))
-    dienst.aktivierung_treffer(treffer(3.0))
-    assert dienst.leitung.mikro_offen
-    assert dienst.aktivierung.treffer == 1
-
-
-def test_a_stricter_hark_threshold_still_wins(dienst_lage):
-    dienst.aktivierung_treffer(treffer(3.5, 4.0))
-    assert dienst_lage == []
 
 
 def test_schalter_aus_startet_nichts(monkeypatch, caplog):
