@@ -208,4 +208,19 @@ function kdTimerAuftrag(nachricht) {
   return { daten: daten };
 }
 
-if (typeof module !== 'undefined') module.exports = { kdRezeptInfo, kdReiterNummer, kdSchonDa, kdStandLesen, kdStandSchluessel, kdStandSatz, kdSprung, kdTasteOhneWirkung, kdTimerAuftrag };
+// Elektra opens the Anzeige while an app is in front (kuechen-display#179). Einkauf and News go straight to their
+// address (the same as data-adresse in pi/kiosk/index.html, checked by test_kacheln.py); without a tab or with
+// Ergebnis the way leads back to the kiosk page with the view open. Result: { adresse } (null = kiosk page)
+// or { fehler }.
+const KD_ANZEIGE_ADRESSEN = {
+  ergebnis: null,
+  einkauf: 'https://mise-en-place.fhuber.com/de/shopping',
+  news: 'https://www.tagesschau.de/',
+};
+function kdAnzeigeZiel(reiter) {
+  if (reiter === undefined) return { adresse: null };
+  if (typeof reiter !== 'string' || !Object.hasOwn(KD_ANZEIGE_ADRESSEN, reiter)) return { fehler: 'Diesen Reiter gibt es nicht.' };
+  return { adresse: KD_ANZEIGE_ADRESSEN[reiter] };
+}
+
+if (typeof module !== 'undefined') module.exports = { kdAnzeigeZiel,  kdRezeptInfo, kdReiterNummer, kdSchonDa, kdStandLesen, kdStandSchluessel, kdStandSatz, kdSprung, kdTasteOhneWirkung, kdTimerAuftrag };

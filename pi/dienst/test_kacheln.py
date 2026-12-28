@@ -75,6 +75,14 @@ def test_anzeige_hat_drei_reiter():
     assert "Noch kein Ergebnis" in HTML
 
 
+def test_return_bar_uses_the_same_addresses_for_the_anzeige_tabs():
+    stand = (PI / "kiosk-rueckweg" / "stand.js").read_text(encoding="utf-8")
+    tabs = re.findall(r'data-reiter="([^"]+)" data-adresse="([^"]+)"', HTML)
+    assert [name for name, _ in tabs] == ["einkauf", "news"]
+    for name, address in tabs:
+        assert f"{name}: '{address}'" in stand
+
+
 def test_dienst_meldet_die_kacheln_mit_adresse():
     assert dienst.APPS == ["spotify", "rezepte", "youtube", "haus"]
     for name in dienst.APPS:

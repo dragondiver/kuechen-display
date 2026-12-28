@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Küchen-Display: Rückweg",
-  "version": "31",
-  "description": "Kleine Leiste oben links auf fremden Seiten (Spotify, später YouTube, Browser): zurück zu den Apps oder zu Heute, Mikro-Knopf für Elektra. Dazu fester Zoom für Spotify, die Meldung „Video läuft“ ans Schlafen und die Meldung „Rezept offen“ fürs Weckwort. Schieber für die Lautstärke (Übergang bis zum Drehregler). Timer aus der Koch-Ansicht stellen und ablesen (kuechen-display#49). Knopf für Musik zum offenen Rezept (kuechen-display#208). kuechen-display#10 (Apps-Seite mit sechs Kacheln, Leiste auch auf dem Haus-Dashboard), #70, #48, #75, #89, #99, #141, #144, #149, #142, #154, ki-telefon#71, mise-en-place#223, rundfunk#246, rundfunk#238",
+  "version": "32",
+  "description": "Kleine Leiste oben links auf fremden Seiten (Spotify, später YouTube, Browser): zurück zu den Apps oder zu Heute, Mikro-Knopf für Elektra. Dazu fester Zoom für Spotify, die Meldung „Video läuft“ ans Schlafen und die Meldung „Rezept offen“ fürs Weckwort. Schieber für die Lautstärke (Übergang bis zum Drehregler). Timer aus der Koch-Ansicht stellen und ablesen (kuechen-display#49). Knopf für Musik zum offenen Rezept (kuechen-display#208). kuechen-display#10 (Apps-Seite mit sechs Kacheln, Leiste auch auf dem Haus-Dashboard), #70, #48, #75, #89, #99, #141, #144, #149, #142, #154, ki-telefon#71, mise-en-place#223, rundfunk#246, rundfunk#238, kuechen-display#179",
   "content_scripts": [
     {
       "matches": [
