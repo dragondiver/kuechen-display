@@ -241,6 +241,9 @@ Gemessen im Studio, je ein Durchgang. Die Rufe sind Florians Stimme. Für die Fe
 - Live am XVF3800 auf Kanal 1, etwa 3 m, Abstand 5 s: „Hey Elektra“ 9 von 10, bloßes „Elektra“ 3 von 10.
 - Fehlauslöser auf Aufnahmen: In zehn deutschen Sätzen (Mac-Stimme Anna) löst „Hey Elektra“ zweimal aus („Der Elektriker kommt morgen um zehn“, „Die Elektrik im Keller ist alt“). Auf „Alexa“ (6 Kanäle mal 10 Rufe) und auf „Hey Jarvis“ (5 Rufe) löst es nicht aus. Auf die 5 Rufe „Electra“ englisch löst es zweimal aus.
 - Im Dienst am 06.12.2026: vier Rufe „Hey Elektra“, jeder mit Gruß.
+- Im Dienst vom 21.12.2026, 18 Uhr, bis 28.12.2026 (#211): 36 Treffer mit der Schwelle 1,5. Nach 30 davon sprach niemand (Werte 1,51 bis 2,90). Die sechs Treffer mit Gespräch lagen bei 2,80, 3,27, 3,49, 5,50, 5,67 und 7,50. Seitdem gilt im Dienst die Schwelle 3,0.
+- Beide Schwellen auf dem Pi, mit der Hülle aus `pi/dienst/aktivierung.py` (Rahmen zu 60 ms, Zurücksetzen nach jedem Treffer): zehn Rufe hintereinander, dazwischen 3 s und 4,6 s Raumrauschen. Aus 3 m auf Kanal 1 bei beiden Schwellen 9 und 9 von 10, aus 1 m 9 und 10 mit 1,5 gegen 9 und 9 mit 3,0.
+- Hark meldet manche Rufe erst schwach und kurz danach stark, etwa 1,70 und dann 4,66. Die Schwelle muss deshalb in Hark stehen. Ein Filter nach dem Treffer verliert solche Rufe, weil der Strom dann schon zurückgesetzt ist.
 
 Nicht gemessen und in #111 offen:
 

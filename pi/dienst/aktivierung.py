@@ -27,6 +27,12 @@ log = logging.getLogger("aktivierung")
 SUCHWORT = "Hey Elektra"
 SPRACHE = "de"
 EMPFINDLICHKEIT = "balanced"
+# Lowest score that counts as a call. With its own threshold ("balanced", 1.5) Hark reported the
+# word 30 times within a week without anybody talking afterwards, with scores from 1.51 to 2.90
+# (#211). The value has to go into Hark itself: Hark reports some calls twice, first weak and then
+# strong. Filtering afterwards would lose the call, because the first hit resets the stream.
+MINDESTWERT = 3.0
+JOURNAL_AB = 1.5  # weaker candidates do not even reach the journal
 KANAL = 1  # Kanal 1 des XVF3800; Kanal 0 geht an die Bridge
 HARK_FAEDEN = 2
 # Einrichtung steht in docs/stimme-und-geste.md, Abschnitt „Aktivierungswort“.
@@ -100,6 +106,17 @@ class HarkErkenner:
         self.strom.reset()
 
 
+def zu_schwach(info: dict) -> None:
+    """Candidate below MINDESTWERT: only a line in the journal, to adjust the value later (#211)."""
+    wert = info.get("combined_score", 0.0)
+    if wert >= JOURNAL_AB:
+        log.info(
+            "Aktivierungswort: Treffer %.2f verworfen, unter der Schwelle %.2f",
+            wert,
+            MINDESTWERT,
+        )
+
+
 def hark_laden(
     importieren=None, numpy_laden=None
 ) -> tuple[HarkErkenner | None, str | None]:
@@ -124,8 +141,13 @@ def hark_laden(
         )
     try:
         maschine = streaming.HarkEngine(threads=HARK_FAEDEN)
-        ziel = maschine.enroll(SUCHWORT, language=SPRACHE, sensitivity=EMPFINDLICHKEIT)
-        strom = maschine.create_stream([ziel])
+        ziel = maschine.enroll(
+            SUCHWORT,
+            language=SPRACHE,
+            sensitivity=EMPFINDLICHKEIT,
+            threshold_override=MINDESTWERT,
+        )
+        strom = maschine.create_stream([ziel], on_near_miss=zu_schwach)
     except Exception as fehler:  # noqa: BLE001 - Hark wirft je nach Ursache viele Arten (Netz, Prüfsumme, Datei)
         return None, (
             f"Hark startet nicht ({type(fehler).__name__}: {fehler}); beim ersten Start "
