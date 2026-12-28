@@ -120,11 +120,15 @@ Grenzen: höchstens 8 Timer je Gerät, höchstens 24 Stunden, ganze Sekunden, Na
 
 Nicht gebaut: Leuchtleiste (#17). Plus/Minus, Ziffernfeld und Namenswahl beim Stellen von Hand (kuechen-display#174: nur feste Knöpfe, wenn sie nicht reichen).
 
-### Abnahme am Gerät (noch nicht gemacht)
+### Abnahme am Gerät (zum Teil gemacht)
+
+Bestanden sind Punkt 1 bis 3 (16.12.2026, #49) und die Knöpfe aus Punkt 4 (20.12.2026, #174). Ein Timer weckt auch das
+dunkle Display (16.12.2026, #172). Zu Punkt 5, zu Punkt 6 und zum Satz bei gestoppter Bridge steht in den Issues kein
+Ergebnis.
 
 1. „Hey Elektra, stell einen Timer auf eine Minute.“ Karte unter dem Wetter, „noch 1 min“, dann Sekunden.
 2. Zum Ende: Ton, weißer Rand, „fertig“, Elektra sagt den Timer an. Tippen beendet, die Karte verschwindet.
-3. Dasselbe mit der flachen Hand und mit „Timer aus“ ohne Weckwort, während der Ton läutet. Offen: ob der XVF3800 den eigenen Alarmton auf Kanal 0 genug herausrechnet, damit die Erkennung „timer aus“ versteht (`journalctl -u kuechen-dienst | grep "Timer aus"`).
+3. Dasselbe mit der flachen Hand und mit „Timer aus“ ohne Weckwort, während der Ton läutet. „Timer aus“ versteht die Erkennung trotz des eigenen Alarmtons (`journalctl -u kuechen-dienst | grep "Timer aus"`).
 4. Timer-Kachel öffnen, jeden der sechs Knöpfe einmal tippen (nasse Finger): Karte unter dem Wetter und Eintrag in der Liste, „Löschen“ wirkt. Bridge stoppen, Knopf tippen: Satz „Elektra ist gerade nicht erreichbar“ unter den Knöpfen.
 5. Netzwerk am Pi trennen, Timer stellen ist dann nicht möglich, ein laufender läutet trotzdem.
 6. `sudo systemctl restart kuechen-dienst` mit laufendem Timer: der Stand kommt nach dem `hallo` zurück.
@@ -582,7 +586,7 @@ ein Rezept von mise-en-place offen (die Rückweg-Erweiterung meldet es alle 2 s 
 Dienst stattdessen den Befehl `rezeptschritt` mit `vor` (nach links gewischt) oder `zurueck` (nach rechts) ab.
 Die Erweiterung holt ihn über `/lage` und schickt `ArrowRight` oder `ArrowLeft` an die Koch-Ansicht: derselbe
 Weg wie beim Weckwort. Bei dunklem Display geschieht nichts. Die Stopp-Geste geht dagegen immer weiter.
-Am Display noch nicht geprüft.
+Am Display geprüft am 16.12.2026 (#2).
 
 Die Kamera ist nicht pausiert, während das Display schläft. Der Dienst kennt den Zustand (`/wach?dunkel=`).
 Seit #172 weckt ein läutender Timer das Display und hält es wach (siehe „Timer“), die flache Hand
