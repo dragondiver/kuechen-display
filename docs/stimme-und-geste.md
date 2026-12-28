@@ -325,7 +325,7 @@ Tag `v0.5.0-alpha`, im Skript auf den Commit gepinnt) mit dem Suchwort „Hey El
 onnxruntime, kein PyTorch.
 
 Hark meldet einen Treffer erst ab der Schwelle 3,0 (`MINDESTWERT` in `pi/dienst/aktivierung.py`, seit 28.12.2026, #211).
-Mit der Schwelle der Stufe `balanced` (1,5) ging das Display in einer Woche 30 Mal an, ohne dass danach jemand sprach,
+Mit der Schwelle der Stufe `balanced` (1,5) meldete Hark in einer Woche 30 Mal das Wort, ohne dass danach jemand sprach,
 auch nachts. Kandidaten zwischen 1,5 und 3,0 stehen mit ihrem Wert im Journal. Mit diesen Werten lässt sich die Schwelle nachstellen.
 
 | Lage | „Hey Elektra“ |
