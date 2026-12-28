@@ -126,7 +126,8 @@ def wetter_karte(
     zone: ZoneInfo | None = None,
 ) -> dict:
     """Vier Abrufe, fünf mit Warnsensor, eine Wetterkarte. Netzfehler gehen als Ausnahme an
-    den Aufrufer, außer beim Warnsensor: Ist er unbekannt oder nicht lesbar, fehlt nur die Warnzeile."""
+    den Aufrufer, außer beim Warnsensor: Ist er unbekannt oder nicht lesbar, fehlt nur die Warnzeile.
+    `fehlt` in der Antwort: Home Assistant kennt die weather-Entität nicht (404)."""
     wetter = ha.entitaet(entitaet)
     stand = int(time.time())
     warnung = None
@@ -139,7 +140,7 @@ def wetter_karte(
             log.warning(
                 "Wetter: Warnung von %s nicht lesbar: %s", warnung_sensor, fehler
             )
-    return wetter_aufbereiten(
+    karte = wetter_aufbereiten(
         wetter,
         ha.vorhersage(entitaet) if wetter else [],
         temperatur=ha.zustand(sensor) if sensor else None,
@@ -148,6 +149,7 @@ def wetter_karte(
         stand=stand,
         warnung=warnung,
     )
+    return {**karte, "fehlt": wetter is None}
 
 
 def termine_karte(ha, kalender: list[str], jetzt: datetime, tage: int = 7) -> dict:

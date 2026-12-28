@@ -37,12 +37,14 @@ dem Küchen-Dienst. Er setzt sich aus drei Quellen zusammen.
 - Weckwort (#89): Der Küchen-Dienst hört bei offenem Rezept auf „Weiter“ und „Zurück“
   (`docs/stimme-und-geste.md`). Bei dunklem Display weckt das Wort nur und blättert nicht. Dafür melden sich
   Wächter und Dienst gegenseitig: Der Wächter hängt an jede Frage `?dunkel=0` oder `?dunkel=1` an (dann mit dem Header `X-Kuechen: 1`, sonst antwortet der Dienst 403), der Dienst
-  antwortet zusätzlich mit `start` (ändert sich bei jedem Start des Dienstes) und `wecken` (Zähler der Wörter,
-  die das Display wecken sollen). Steigt der Zähler bei gleichem `start`, schaltet der Wächter das Display ein
+  antwortet zusätzlich mit `start` (ändert sich bei jedem Start des Dienstes) und `wecken` (Zähler der Wörter
+  und läutenden Timer, die das Display wecken sollen). Steigt der Zähler bei gleichem `start`, schaltet der Wächter das Display ein
   und die 5 Minuten beginnen neu. Bei dunklem Display fragt er jede Sekunde statt alle 5, damit das Wecken
   nicht bis zu 5 Sekunden dauert. Vor dem Ausschalten meldet er „dunkel“ und erst dann schaltet er ab; nach
   dem Einschalten meldet er „hell“. Schlägt das Einschalten fehl, gilt das Display weiter als dunkel.
-  Erster Stand nach dem Start des Wächters oder des Dienstes wird nur gemerkt, er weckt nichts nachträglich.
+  Der erste Stand nach dem Start des Wächters wird nur gemerkt, er weckt nichts nachträglich. Ein neu
+  gestarteter Dienst zählt wieder von 0: Steht der Zähler beim laufenden Wächter schon höher, weckt das
+  (zum Beispiel ein Timer, der nach dem Neustart läutet).
 - Entscheidung: `pi/schlafen/ruhe.py` ist reine Logik ohne Hardware und Uhr, mit Tests in `test_ruhe.py`.
 
 Beim Ausschalten merkt sich der Wächter die Helligkeit (`/sys/class/backlight/10-0045/brightness`), setzt sie

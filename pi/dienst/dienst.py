@@ -142,7 +142,8 @@ TERMINE_TAKT_S = 120
 # Terminzyklus sofort an (kuechen-display#107).
 SPERRE_TAKT_S = 3
 WETTER_TAKT_S = 600
-WETTER_WIEDERHOLEN_S = 60  # nach dem ersten Fehlschlag (#204)
+WETTER_WIEDERHOLEN_S = 60  # so oft in den ersten WETTER_SCHNELL_S einer Störung (#204)
+WETTER_SCHNELL_S = 300  # ein Neustart von Home Assistant dauert 1 bis 2 Minuten
 NETZ_TAKT_S = 5
 WPCTL_TIMEOUT_S = 2
 
@@ -1309,7 +1310,8 @@ class Abruf:
 
 def daten_schleife() -> None:
     """Holt alle zwei Minuten (bei einem Wechsel der Sperre sofort) die Termine und alle zehn Minuten das Wetter und schickt beides
-    der Seite. Scheitert das Wetter, folgt nach einer Minute ein zweiter Versuch, danach wieder der Zehn-Minuten-Takt."""
+    der Seite. Scheitert das Wetter oder kennt Home Assistant die Entität noch nicht, folgt in den ersten fünf
+    Minuten jede Minute ein Versuch, danach wieder alle zehn Minuten."""
     token = geheimnis("HA_TOKEN", HA_TOKEN_DATEI)
     if token is None:
         log.warning(
@@ -1322,7 +1324,7 @@ def daten_schleife() -> None:
     gemeldet = None
     fehlt_gemeldet: list[str] = []
     wetter_faellig = time.monotonic()
-    wetter_fehlte = False
+    wetter_stoerung_seit = None
     if sperre.aktiv:
         thread_starten(
             sperre.beobachten,
@@ -1340,11 +1342,16 @@ def daten_schleife() -> None:
                     ha, WETTER_ENTITAET, TEMPERATUR_SENSOR, ORT, WARNUNG_SENSOR, ZONE
                 )
             )
-            erster_fehlschlag = karte is None and not wetter_fehlte
-            wetter_fehlte = karte is None
-            wetter_faellig = jetzt + (
-                WETTER_WIEDERHOLEN_S if erster_fehlschlag else WETTER_TAKT_S
-            )
+            pause = WETTER_TAKT_S
+            fehlt = karte.pop("fehlt") if karte is not None else True
+            if not fehlt:
+                wetter_stoerung_seit = None
+            else:
+                if wetter_stoerung_seit is None:
+                    wetter_stoerung_seit = jetzt
+                if jetzt - wetter_stoerung_seit < WETTER_SCHNELL_S:
+                    pause = WETTER_WIEDERHOLEN_S
+            wetter_faellig = jetzt + pause
         if karte is not None:
             if karte["unbekannt"] and karte["zustand"] != gemeldet:
                 log.warning(

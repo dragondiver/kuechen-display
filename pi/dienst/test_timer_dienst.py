@@ -5,14 +5,19 @@ import asyncio
 import http.client
 import json
 import queue
+import sys
 import threading
 import time
 from http.server import ThreadingHTTPServer
+from pathlib import Path
 
 import dienst
 import pytest
 from timer import ALARM_S, Timerstand, Weckerton, standardname
 from vertrag import RAHMEN_BYTES, Leitung
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "schlafen"))
+from ruhe import WeckZaehler
 
 HEADER = {"X-Kuechen": "1"}
 
@@ -530,3 +535,57 @@ def test_quittierter_timer_weckt_nicht_wieder(zaehler, frisch):
     von_der_bridge(eintrag(rest=0, klingelt=True))  # die Bridge führt ihn noch
     assert zaehler() == 1
     assert dienst.timer_stand.anzeige(time.monotonic()) == []
+
+
+def test_zwei_timer_in_einer_nachricht_beginnen_beide_und_wecken_einmal(
+    zaehler, caplog
+):
+    caplog.set_level("INFO", "dienst")
+    von_der_bridge(
+        eintrag(1, rest=0, klingelt=True), eintrag(2, "Reis", rest=0, klingelt=True)
+    )
+    assert [m for m in caplog.messages if "läutet" in m] == [
+        "Timer 1 läutet",
+        "Timer 2 läutet",
+    ]
+    assert zaehler() == 1
+
+
+# --- Neustart des Dienstes: kommt das Wecken beim Schlafwächter an? (#204) -----------------------
+def waechter_fragt(server, waechter):
+    """Eine Frage des Schlafwächters an den echten GET /wach; True heißt: Display einschalten."""
+    _, antwort = anfrage(server, "GET", "/wach?dunkel=1")
+    return waechter.neu(antwort["start"], antwort["wecken"])
+
+
+def dienst_neu_starten(monkeypatch, start):
+    monkeypatch.setattr(dienst.weckwort, "start", start)
+    monkeypatch.setattr(dienst.weckwort, "wecken_zaehler", 0)
+    monkeypatch.setattr(dienst, "timer_stand", Timerstand())
+
+
+@pytest.mark.parametrize("frage_zuerst", [False, True])
+def test_nach_dem_neustart_des_dienstes_weckt_der_waechter(
+    server, monkeypatch, frage_zuerst
+):
+    waechter = WeckZaehler()
+    dienst_neu_starten(monkeypatch, 1)
+    assert waechter_fragt(server, waechter) is False  # läuft schon eine Weile
+
+    dienst_neu_starten(monkeypatch, 2)
+    antworten = []
+    if frage_zuerst:
+        antworten.append(waechter_fragt(server, waechter))
+    von_der_bridge(eintrag(rest=0, klingelt=True))
+    anfrage(server, "GET", "/wach")  # ein anderer Leser (curl) nimmt nichts weg
+    antworten.append(waechter_fragt(server, waechter))
+    antworten.append(waechter_fragt(server, waechter))
+    assert antworten.count(True) == 1
+
+
+def test_ein_neu_gestarteter_waechter_weckt_nicht_nachtraeglich(server, monkeypatch):
+    dienst_neu_starten(monkeypatch, 1)
+    von_der_bridge(eintrag(rest=0, klingelt=True))
+    waechter = WeckZaehler()
+    assert waechter_fragt(server, waechter) is False
+    assert waechter_fragt(server, waechter) is False
