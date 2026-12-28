@@ -108,3 +108,9 @@ def test_stopp_geht_weiter_an_die_seite_auch_bei_offenem_rezept(server, seite):
     assert geste(server, {"art": "stopp"}) == 204
     assert befehle() == []
     assert ("geste", {"art": "stopp"}) in seiten_ereignisse(seite)
+
+
+@pytest.mark.parametrize("richtung", [[1], {"a": 1}, 5])
+def test_richtung_ohne_text_bekommt_400_statt_abbruch(server, seite, richtung):
+    assert geste(server, {"art": "wischen", "richtung": richtung}) == 400
+    assert seiten_ereignisse(seite) == []

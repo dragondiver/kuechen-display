@@ -766,6 +766,9 @@ class Handler(StatischOhneCache):
                 log.info("%s", zeile)
         elif self.path == "/geste":
             # Vom Kameradienst: an die Seite (Blättern, Rückmeldung) und Stopp an die Bridge.
+            if "richtung" in daten and not isinstance(daten["richtung"], str):
+                self.antworte(400, {"fehler": "richtung muss ein Text sein"})
+                return
             log.info("Geste: %s", daten)
             if daten.get("art") == "wischen" and geste_blaettert_rezept(daten):
                 pass  # Rezept offen: die Kiosk-Seite ist nicht vorn und bekommt das Wischen nicht
