@@ -6,7 +6,7 @@ Stand 18.11.2026, zu #15. Wetter und Termine kommen aus Home Assistant.
 
 ```
 Home Assistant (raspi-agent:8123)
-   │  alle 10 Minuten, nur lesen
+   │  alle 10 Minuten, nur lesen (nach einem Fehlschlag einmal schon nach 1 Minute)
    ▼
 Küchen-Dienst  pi/dienst/hass.py   holt Entität, Vorhersage, Temperatur, Sonnenstand
                pi/dienst/daten.py  macht daraus die Wetterkarte (reine Funktion, getestet)

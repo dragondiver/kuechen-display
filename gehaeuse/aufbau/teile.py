@@ -766,7 +766,8 @@ WERKZEUG_R, WERKZEUG_FREI = 4.0, 100.0  # Schaft 8 mm, so weit muss er mindesten
 WEGPUNKTE = [(n / 24) ** 1.5 for n in range(25)]  # dichter kurz vor dem Ziel
 gruppen = {g: [g] for g in ("front", "oben", "seite_l", "seite_r", "chassis", "rueckdeckel")}
 funde, engste = [], (999.0, "", "")
-if "--ohne-pruefung" not in sys.argv:
+ohne_pruefung = "--ohne-pruefung" in sys.argv  # dann ist über Wege und Werkzeug nichts bekannt
+if not ohne_pruefung:
     print("Montagewege und Werkzeug …", flush=True)
     for ziel, zug in SCHRITTE:
         if ziel.startswith("+"):
@@ -823,7 +824,7 @@ for name, liste in NETZ.items():
     if name in teile:
         verzeichnis[name]["cm3"] = round(sum(k.volume for _, k in teile[name]) / 1000, 1)
 
-daten = {"teile": verzeichnis, "platten": platten, "kammer_l": {k: round(v, 2) for k, v in volumen.items()}, "mik": {"y": MY, "z": mz0}, "kern": [kx, KY, KZ], "skala": [SPALTE, round(SK_S, 2)], "schritte": SCHRITTE, "dreh": DREH, "geprueft": not fehler + funde}
+daten = {"teile": verzeichnis, "platten": platten, "kammer_l": {k: round(v, 2) for k, v in volumen.items()}, "mik": {"y": MY, "z": mz0}, "kern": [kx, KY, KZ], "skala": [SPALTE, round(SK_S, 2)], "schritte": SCHRITTE, "dreh": DREH, "geprueft": False if fehler + funde else None if ohne_pruefung else True}
 os.makedirs(os.path.dirname(ZIEL), exist_ok=True)
 with open(ZIEL, "w") as aus:
     aus.write("/* erzeugt von gehaeuse/aufbau/teile.py, nicht von Hand ändern */\n")
@@ -847,5 +848,10 @@ if undicht:
     print("  nicht geprüft, Netz nicht dicht:", ", ".join(undicht))
 for x in fehler + funde:
     print("  FEHLER", x)
-print("keine Kollision auf den Montagewegen, alle Schrauben erreichbar" if not fehler + funde else f"{len(fehler + funde)} Befunde")
+if ohne_pruefung:
+    print("Prüfung übersprungen: Montagewege und Werkzeug (--ohne-pruefung)")
+if fehler + funde:
+    print(f"{len(fehler + funde)} Befunde")
+elif not ohne_pruefung:
+    print("keine Kollision auf den Montagewegen, alle Schrauben erreichbar")
 sys.exit(1 if fehler + funde else 0)

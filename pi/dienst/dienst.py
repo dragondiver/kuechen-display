@@ -142,6 +142,7 @@ TERMINE_TAKT_S = 120
 # Terminzyklus sofort an (kuechen-display#107).
 SPERRE_TAKT_S = 3
 WETTER_TAKT_S = 600
+WETTER_WIEDERHOLEN_S = 60  # nach dem ersten Fehlschlag (#204)
 NETZ_TAKT_S = 5
 WPCTL_TIMEOUT_S = 2
 
@@ -354,9 +355,21 @@ def timer_anzeigen() -> None:
 
 def timer_von_bridge(liste: list) -> None:
     """Nachricht "timer" der Bridge: der ganze Stand."""
-    timer_stand.von_bridge(liste, time.monotonic())
+    begonnen = timer_stand.von_bridge(liste, time.monotonic())
     log.info("Timer: %d von der Bridge", len(timer_stand.eintraege))
+    timer_laeuten(begonnen)
     timer_anzeigen()
+
+
+def timer_laeuten(begonnen: list[int]) -> None:
+    """Beginnt ein Alarm, wird ein dunkles Display geweckt (#172): derselbe Weckzähler wie beim Weckwort,
+    den der Schlafwächter über GET /wach liest. Wach gehalten wird es dann über den Grund `timer`
+    (wach.gruende), solange der Ton läutet."""
+    for tid in begonnen:
+        log.info("Timer %d läutet", tid)
+    if begonnen:
+        with weckwort_sperre:
+            weckwort.wecken()
 
 
 def timer_ruhe_senden(ids: list[int]) -> None:
@@ -370,15 +383,8 @@ def timer_ruhe_senden(ids: list[int]) -> None:
 
 
 def timer_takt(jetzt: float) -> None:
-    """Ein Takt: läutet, was abgelaufen ist. Beginnt ein Alarm, wird ein dunkles Display geweckt (#172):
-    derselbe Weckzähler wie beim Weckwort, den der Schlafwächter über GET /wach liest. Wach gehalten wird
-    es dann über den Grund `timer` (wach.gruende), solange der Ton läutet."""
-    begonnen = timer_stand.takt(jetzt)
-    for tid in begonnen:
-        log.info("Timer %d läutet", tid)
-    if begonnen:
-        with weckwort_sperre:
-            weckwort.wecken()
+    """Ein Takt: läutet, was abgelaufen ist."""
+    timer_laeuten(timer_stand.takt(jetzt))
     timer_anzeigen()
 
 
@@ -1300,7 +1306,7 @@ class Abruf:
 
 def daten_schleife() -> None:
     """Holt alle zwei Minuten (bei einem Wechsel der Sperre sofort) die Termine und alle zehn Minuten das Wetter und schickt beides
-    der Seite."""
+    der Seite. Scheitert das Wetter, folgt nach einer Minute ein zweiter Versuch, danach wieder der Zehn-Minuten-Takt."""
     token = geheimnis("HA_TOKEN", HA_TOKEN_DATEI)
     if token is None:
         log.warning(
@@ -1312,7 +1318,8 @@ def daten_schleife() -> None:
     wetter_abruf, termine_abruf = Abruf("Wetter"), Abruf("Termine")
     gemeldet = None
     fehlt_gemeldet: list[str] = []
-    wetter_zuletzt = None
+    wetter_faellig = time.monotonic()
+    wetter_fehlte = False
     if sperre.aktiv:
         thread_starten(
             sperre.beobachten,
@@ -1323,12 +1330,17 @@ def daten_schleife() -> None:
         )
     while True:
         karte = None
-        if wetter_zuletzt is None or time.monotonic() - wetter_zuletzt >= WETTER_TAKT_S:
-            wetter_zuletzt = time.monotonic()
+        jetzt = time.monotonic()
+        if jetzt >= wetter_faellig:
             karte = wetter_abruf(
                 lambda: wetter_karte(
                     ha, WETTER_ENTITAET, TEMPERATUR_SENSOR, ORT, WARNUNG_SENSOR, ZONE
                 )
+            )
+            erster_fehlschlag = karte is None and not wetter_fehlte
+            wetter_fehlte = karte is None
+            wetter_faellig = jetzt + (
+                WETTER_WIEDERHOLEN_S if erster_fehlschlag else WETTER_TAKT_S
             )
         if karte is not None:
             if karte["unbekannt"] and karte["zustand"] != gemeldet:
@@ -1377,8 +1389,10 @@ def daten_schleife() -> None:
                 len(termine["morgen"]),
                 sum(len(t["termine"]) for t in termine["woche"]),
             )
-        # Wartet höchstens einen Takt, bei einem Wechsel des Sperr-Helfers kürzer.
-        termine_wecker.wait(TERMINE_TAKT_S)
+        # Wartet höchstens einen Takt, bei einem Wechsel des Sperr-Helfers oder fälligem Wetter kürzer.
+        termine_wecker.wait(
+            max(0, min(TERMINE_TAKT_S, wetter_faellig - time.monotonic()))
+        )
         termine_wecker.clear()
 
 

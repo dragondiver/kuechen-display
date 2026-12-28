@@ -483,3 +483,50 @@ def test_knopf_der_timer_kachel_stellt_ohne_namen(server, frisch, minuten):
     status, _ = anfrage(server, "POST", "/timer", {"sekunden": minuten * 60})
     assert status == 200
     assert frisch == [{"type": "timer_stellen", "sekunden": minuten * 60}]
+
+
+# --- die Bridge meldet das Ende zuerst (#204) ---------------------------------------------------
+@pytest.fixture
+def zaehler(monkeypatch):
+    monkeypatch.setattr(dienst.weckwort, "wecken_zaehler", 0)
+    return lambda: dienst.weckwort.wecken_zaehler
+
+
+def von_der_bridge(*eintraege):
+    dienst.nachricht_verarbeiten(
+        json.dumps({"type": "timer", "timer": list(eintraege)})
+    )
+
+
+def test_bridge_meldet_das_ende_vor_dem_takt_weckt_einmal(zaehler, caplog):
+    caplog.set_level("INFO", "dienst")
+    von_der_bridge(eintrag(rest=30))
+    assert zaehler() == 0
+    von_der_bridge(eintrag(rest=0, klingelt=True))
+    assert zaehler() == 1
+    assert "Timer 1 läutet" in caplog.messages
+    dienst.timer_takt(time.monotonic() + 31)  # der eigene Takt weckt nicht noch einmal
+    von_der_bridge(eintrag(rest=0, klingelt=True))  # die Wiederholung auch nicht
+    assert zaehler() == 1
+
+
+def test_nach_dem_neustart_weckt_ein_schon_laeutender_timer(zaehler):
+    von_der_bridge(eintrag(rest=0, klingelt=True))
+    assert zaehler() == 1
+
+
+def test_laeutet_er_hier_schon_weckt_die_bridge_nicht_noch_einmal(zaehler):
+    t0 = time.monotonic()
+    dienst.timer_stand.von_bridge([eintrag(rest=5)], t0)
+    dienst.timer_takt(t0 + 6)
+    von_der_bridge(eintrag(rest=0, klingelt=True))
+    assert zaehler() == 1
+
+
+def test_quittierter_timer_weckt_nicht_wieder(zaehler, frisch):
+    von_der_bridge(eintrag(rest=0, klingelt=True))
+    frisch.verbunden["ja"] = False
+    dienst.timer_ruhe_senden(dienst.timer_stand.quittieren(False))
+    von_der_bridge(eintrag(rest=0, klingelt=True))  # die Bridge führt ihn noch
+    assert zaehler() == 1
+    assert dienst.timer_stand.anzeige(time.monotonic()) == []

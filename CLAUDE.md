@@ -10,6 +10,8 @@ Siehe README.de.md (Deutsch) und README.md (Englisch). Ergänzend für die Arbei
   das Aussehen folgt dem gewählten Design (C · Glaskarten).
 - **Keine dauernde Bewegung** auf dem Bildschirm (Küche). Bewegung nur bei Erinnerung und beim Blättern.
 - **Blender:** `transform_apply` immer mit `location=False, rotation=False`; Area-Lights 10–30 W.
+  Ausnahme: `werkzeuge/modell_exportieren.py` wendet auch Lage und Drehung an, weil die Projektseite
+  Netze in Weltkoordinaten erwartet.
   Renders gehören nicht ins Git.
 - **Sprache** gehört nach rundfunk (rundfunk#128). Hier nur, was auf dem Pi 5 läuft.
 - **Drucker:** Bambu Lab A1 ohne AMS, eine Farbe pro Teil, Bett ca. 256 mm.
