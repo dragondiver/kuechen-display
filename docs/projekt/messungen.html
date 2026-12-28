@@ -32,15 +32,15 @@
 <main class="unterseite">
   <div class="kopf">
     <a class="zurueck" href="index.html#labor">‹ <span lang="de">Zurück zur Projektseite</span><span lang="en">Back to the project page</span></a>
-    <p class="etikett"><span lang="de">Tischtest · Stand 7. November 2026</span><span lang="en">Bench test · as of 7 November 2026</span></p>
+    <p class="etikett"><span lang="de">Tischtest · Stand 12. Dezember 2026</span><span lang="en">Bench test · as of 12 December 2026</span></p>
     <h1><span lang="de">Messprotokoll</span><span lang="en">Measurement log</span></h1>
-    <p class="satz"><span lang="de">Mein Aufbau: Raspberry Pi 5 auf dem Akku-Board UPS HAT (E), 8-Zoll-Display, Audio-Platine reSpeaker Flex XVF3800 mit der linearen Mikrofonleiste (vier Mikrofone). Die Lautsprecher sind noch nicht angeschlossen, die Kabel kommen am 9. November. Das laufende Protokoll führe ich in Issue #18 des Repositorys.</span><span lang="en">My setup: Raspberry Pi 5 on the UPS HAT (E) battery board, 8-inch display, reSpeaker Flex XVF3800 audio board with the linear microphone bar (four microphones). The speakers are not connected yet; the cables arrive on 9 November. I keep the running log in issue #18 of the repository.</span></p>
+    <p class="satz"><span lang="de">Mein Aufbau: Raspberry Pi 5 auf dem Akku-Board UPS HAT (E), 8-Zoll-Display, Audio-Platine reSpeaker Flex XVF3800 mit der linearen Mikrofonleiste (vier Mikrofone). Die Lautsprecher sind seit dem 22. November angeschlossen. Das laufende Protokoll führe ich in Issue #18 des Repositorys.</span><span lang="en">My setup: Raspberry Pi 5 on the UPS HAT (E) battery board, 8-inch display, reSpeaker Flex XVF3800 audio board with the linear microphone bar (four microphones). The speakers have been connected since 22 November. I keep the running log in issue #18 of the repository.</span></p>
   </div>
 
   <figure class="foto"><img src="bilder/tisch-04-aufbau-schraeg.jpg" data-alt-de="Offener Aufbau auf dem Schreibtisch: Pi auf dem Akku-Board, Display von hinten, Audio-Board, Kabel dazwischen" data-alt-en="Open bench setup: Pi on the battery board, display from behind, audio board, cables in between" alt=""><figcaption><span><i lang="de">Offener Aufbau: Pi auf dem Akku-Board, Display von hinten, vorn die Audio-Platine.</i><i lang="en">Open setup: Pi on the battery board, display from behind, audio board in front.</i></span></figcaption></figure>
 
   <section>
-    <h2><span lang="de">Audio-Platine am Pi, ohne Lautsprecher</span><span lang="en">Audio board on the Pi, without speakers</span></h2>
+    <h2><span lang="de">Audio-Platine am Pi, 7. November, ohne Lautsprecher</span><span lang="en">Audio board on the Pi, 7 November, without speakers</span></h2>
     <ul class="fakten">
       <li><b><span lang="de">Anschluss</span><span lang="en">Connection</span></b><span><span lang="de">USB-A am Pi. An der USB-C-Buchse leuchtet zwar die LED, der Pi erkennt aber kein Gerät.</span><span lang="en">USB-A on the Pi. On the USB-C socket the LED lights up, but the Pi does not detect a device.</span></span></li>
       <li><b><span lang="de">Erkennung</span><span lang="en">Detection</span></b><span><code>2886:0022 reSpeaker Flex XVF3800 L16K6Ch</code>, USB 2.0 High Speed, <span lang="de">angemeldeter Strombedarf 400 mA</span><span lang="en">declared current 400 mA</span></span></li>
@@ -72,21 +72,31 @@
   </section>
 
   <section>
+    <h2><span lang="de">Lautsprecher und Echo, 22. November</span><span lang="en">Speakers and echo, 22 November</span></h2>
+    <ul class="fakten">
+      <li><b><span lang="de">Strom an USB</span><span lang="en">Current on USB</span></b><span><span lang="de">In Ruhe rund 0,17 A. Spitze 0,635 A bei vier Sekunden Ton mit 0 dB, dabei <code>EXT5V_V</code> 5,20 V und <code>throttled=0x0</code></span><span lang="en">About 0.17 A at idle. Peak 0.635 A during a four-second tone at 0 dB, with <code>EXT5V_V</code> 5.20 V and <code>throttled=0x0</code></span></span></li>
+      <li><b><span lang="de">Lautstärke</span><span lang="en">Volume</span></b><span><span lang="de">Bei 0 dB verzerrt der Ton hörbar. Gewählt habe ich −10 dB: sauber und laut genug</span><span lang="en">At 0 dB the tone distorts audibly. I chose −10 dB: clean and loud enough</span></span></li>
+      <li><b><span lang="de">Gespräch</span><span lang="en">Conversation</span></b><span><span lang="de">Vom Tisch bis 5 m hat Elektra mich verstanden und sich selbst nicht gehört</span><span lang="en">From the table up to 5 m, Elektra understood me and did not hear herself</span></span></li>
+      <li><b><span lang="de">Musik und Podcast</span><span lang="en">Music and podcast</span></b><span><span lang="de">Aus der Musik im Raum schrieb Elektra nichts mit. Sprache aus einem Podcast hielt sie für meine</span><span lang="en">Elektra wrote down nothing from music in the room. She took speech from a podcast for mine</span></span></li>
+    </ul>
+  </section>
+
+  <section>
     <h2><span lang="de">Befunde</span><span lang="en">Findings</span></h2>
     <div class="pannen" style="margin-top:0">
       <div><h3><span lang="de">USB-Anschluss</span><span lang="en">USB connection</span></h3><p><span lang="de">Der Pi hat die Audio-Platine erst erkannt, als ich sie von der USB-C-Buchse an einen USB-A-Port umgesteckt habe. Die USB-C-Buchse liefert hier nur Strom.</span><span lang="en">The Pi only detected the audio board after I moved it from the USB-C socket to a USB-A port. The USB-C socket only supplies power here.</span></p></div>
-      <div><h3><span lang="de">Lautsprecherstecker</span><span lang="en">Speaker connector</span></h3><p><span lang="de">Die Buchse SPEAKER hat 2,0 mm Stiftabstand, vermutlich JST PH; der Typ steht nicht in den Unterlagen. Dupont-Stecker passen nicht nebeneinander hinein. Passende Kabel habe ich bestellt.</span><span lang="en">The SPEAKER socket has a 2.0 mm pitch, probably JST PH; the type is not documented. Dupont connectors do not fit side by side. I have ordered matching cables.</span></p></div>
-      <div><h3><span lang="de">12-V-Eingang</span><span lang="en">12 V input</span></h3><p><span lang="de">Die Platine hat eine Schraubklemme für 12 V, die ich nicht eingeplant hatte. Der Verstärker (TPA3139D2) ist für 3,5 bis 14,4 V spezifiziert; ob er an USB allein laut genug ist, steht nicht in den Unterlagen. Das messe ich ab 9. November.</span><span lang="en">The board has a 12 V screw terminal I had not planned for. The amplifier (TPA3139D2) is specified for 3.5 to 14.4 V; whether it is loud enough on USB power alone is not documented. I will measure that from 9 November.</span></p></div>
+      <div><h3><span lang="de">Lautsprecherstecker</span><span lang="en">Speaker connector</span></h3><p><span lang="de">Die Buchse SPEAKER hat 2,0 mm Stiftabstand, vermutlich JST PH; der Typ steht nicht in den Unterlagen. Dupont-Stecker passen nicht nebeneinander hinein. Die bestellten JST-PH-Kabel passen.</span><span lang="en">The SPEAKER socket has a 2.0 mm pitch, probably JST PH; the type is not documented. Dupont connectors do not fit side by side. The JST PH cables that I ordered fit.</span></p></div>
+      <div><h3><span lang="de">12-V-Eingang</span><span lang="en">12 V input</span></h3><p><span lang="de">Die Platine hat eine Schraubklemme für 12 V, die ich nicht eingeplant hatte. Der Verstärker (TPA3139D2) ist für 3,5 bis 14,4 V spezifiziert; ob er an USB allein laut genug ist, steht nicht in den Unterlagen. Am 22. November hat USB allein gereicht. Den Vergleich an 12 V mache ich deshalb nicht.</span><span lang="en">The board has a 12 V screw terminal I had not planned for. The amplifier (TPA3139D2) is specified for 3.5 to 14.4 V; whether it is loud enough on USB power alone is not documented. On 22 November, USB power alone was sufficient. As a result, I do not compare it with 12 V.</span></p></div>
     </div>
   </section>
 
   <section>
     <h2><span lang="de">Was ich als Nächstes messe</span><span lang="en">What I measure next</span></h2>
     <ul class="fakten">
-      <li><b><span lang="de">Lautsprecher</span><span lang="en">Speakers</span></b><span><span lang="de">Betrieb an USB, mit USB-Messgerät; danach Vergleich an 12 V</span><span lang="en">Operation on USB with a USB power meter; then comparison on 12 V</span></span></li>
-      <li><b><span lang="de">Echounterdrückung</span><span lang="en">Echo cancellation</span></b><span><span lang="de">Aufnahme bei voller Lautstärke</span><span lang="en">Recording at full volume</span></span></li>
+      <li><b><span lang="de">Dauerlast</span><span lang="en">Sustained load</span></b><span><span lang="de">Zehn Minuten laute Musik, danach ein Neustart: Bleibt −10 dB eingestellt?</span><span lang="en">Ten minutes of loud music, then a restart: does the −10 dB setting stay?</span></span></li>
+      <li><b><span lang="de">Unterbrechen</span><span lang="en">Interrupting</span></b><span><span lang="de">Elektra mitten in einer langen Antwort unterbrechen</span><span lang="en">Interrupt Elektra in the middle of a long answer</span></span></li>
       <li><b><span lang="de">Gesamtstrom und Akku</span><span lang="en">Total current and battery</span></b><span><span lang="de">Unter Volllast mit Gestenerkennung, grobe Laufzeit</span><span lang="en">Under full load with gesture recognition, rough runtime</span></span></li>
-      <li><b><span lang="de">Kamera und Sprachweg</span><span lang="en">Camera and voice path</span></b><span><span lang="de">Küchenlicht, Anbindung an Elektra</span><span lang="en">Kitchen lighting, connection to Elektra</span></span></li>
+      <li><b><span lang="de">Kamera</span><span lang="en">Camera</span></b><span><span lang="de">Testbild bei Küchenlicht</span><span lang="en">Test image under kitchen lighting</span></span></li>
       <li><b><span lang="de">Maße</span><span lang="en">Dimensions</span></b><span><span lang="de">Alle Teile vermessen, Werte ins Gehäuse-Skript</span><span lang="en">Measure all parts, values into the enclosure script</span></span></li>
     </ul>
   </section>
