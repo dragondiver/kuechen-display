@@ -51,6 +51,7 @@ from gruss import Gruss
 from hass import HomeAssistant, termine_karte, wetter_karte
 from konfig import geheimnis
 from lautstaerke import Lautstaerke, pipewire_anteil, pruefen
+from music import MusicState
 from netz import Netz, hat_route
 from rueckstand import Rueckstand, fuellstand
 from sperre import HINWEIS_FEHLER, Sperre
@@ -75,6 +76,7 @@ from vertrag import (
     Leitung,
     abgelaufene_melden,
     kanal,
+    music_request,
     quittung_leiten,
     rezept_nachricht,
 )
@@ -184,10 +186,13 @@ GESCHUETZT = {
     "/hand",
     "/messung",
     "/weg",
+    "/musik",
 }
 # Obergrenze für POST-Bodies. Die größten echten (Videoliste der Rückweg-Erweiterung, /messung)
 # liegen unter 2 KiB.
 POST_MAX_BYTES = 64 * 1024
+# The music search started from the return bar (#208, music.py).
+music_state = MusicState()
 # Was das Display wach hält (#48): Elektra und Video; der Schlafwächter fragt über GET /wach.
 wach = Wach()
 wach_sperre = threading.Lock()
@@ -298,6 +303,11 @@ def ausfuehren(aktionen: list[Aktion]) -> None:
             lautstaerke(a.daten["wert"])
         elif a.art == "timer":
             timer_von_bridge(a.daten["liste"])
+        elif a.art == "musik":
+            log.info("Music: %s from the bridge", a.daten["zustand"])
+            music_state.from_bridge(
+                a.daten["zustand"], a.daten["text"], time.monotonic()
+            )
         elif a.art == "anzeige":
             daten = dict(a.daten)
             art = daten.pop("ereignis")
@@ -515,6 +525,7 @@ class Handler(StatischOhneCache):
                 "wort": weckwort.gehoert,
                 "lautstaerke": lautstaerke_stand.stellung,
                 "timer": timer_stand.anzeige(jetzt),
+                "musik": music_state.poll(jetzt),
             },
             ensure_ascii=False,
         ).encode()
@@ -601,6 +612,22 @@ class Handler(StatischOhneCache):
             return self.antworte(200, {})
         if not an_bruecke({"type": "timer_loeschen", "id": tid}):
             return self.antworte(503, {"fehler": NICHT_ERREICHBAR})
+        self.antworte(200, {})
+
+    def music(self, daten: dict) -> None:
+        """Music for the open recipe (#208): pass the tap on to the bridge. Without a connection the bar
+        gets the sentence to show; while a search runs, another tap does nothing."""
+        request = music_request(daten)
+        if request is None:
+            return self.antworte(400, {"fehler": "id ist keine gültige Rezept-ID"})
+        if not bruecke_steht():
+            return self.antworte(503, {"fehler": NICHT_ERREICHBAR})
+        if not music_state.start(time.monotonic()):
+            return self.antworte(200, {})
+        if not an_bruecke(request):
+            music_state.cancel()
+            return self.antworte(503, {"fehler": NICHT_ERREICHBAR})
+        log.info("Music: requested for recipe %s", request["id"])
         self.antworte(200, {})
 
     def diktat(self, schritt: str, daten: dict) -> None:
@@ -753,6 +780,8 @@ class Handler(StatischOhneCache):
             self.send_response(204)
             self.end_headers()
             return
+        if self.path == "/musik":
+            return self.music(daten)
         if self.path in ("/timer", "/timer/loeschen", "/timer/ruhe"):
             return self.timer(self.path, daten)
         if self.path in ("/diktat/start", "/diktat/stopp", "/diktat/ergebnis"):
@@ -1507,6 +1536,7 @@ async def bruecke_schleife() -> None:
         except (OSError, websockets.WebSocketException) as fehler:
             log.warning("Bridge nicht erreichbar oder getrennt: %s", fehler)
         ws = None
+        music_state.disconnected(NICHT_ERREICHBAR, time.monotonic())
         with leitung_sperre:
             ausfuehren(leitung.getrennt())
         an_seite("verbindung", {"da": False})

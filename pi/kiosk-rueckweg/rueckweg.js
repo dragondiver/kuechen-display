@@ -7,6 +7,7 @@
 // Leiste jede Sekunde über den Hintergrund (hintergrund.js) beim Küchen-Dienst ab.
 // Ist ein Rezept offen, hört der Küchen-Dienst auf „Weiter“ und „Zurück“ (#89); die Leiste meldet ihm
 // das Rezept (meldeRezept) und zeigt einen Punkt am Mikro-Knopf, solange er mithört.
+// With a recipe open there is also a music button right of the microphone (#208, music.js).
 (function () {
   if (window.top !== window || document.getElementById('kuechen-rueckweg')) return;
   const RUHE = 'http://localhost:8080/';
@@ -102,29 +103,31 @@
       a, button { all: unset; width: 44px; height: 44px; border-radius: 22px; display: grid; place-items: center;
           -webkit-tap-highlight-color: transparent; transition: background .15s; }
       a:active, button:active { background: rgba(255,255,255,.18); }
-      button { cursor: pointer; transition: background .2s, opacity .3s; }
+      button { transition: background .2s, opacity .3s; }
+      .mic { cursor: pointer; }
       /* Mikro-Knopf (#149): Ohne Gespräch neutral grau wie die anderen Knöpfe. Im Gespräch voll orange
          gefüllt, das Symbol dunkel, und die ganze Leiste bekommt einen orangen Rand. */
-      button { background: rgba(255,255,255,.1); }
+      .mic { background: rgba(255,255,255,.1); }
       .leiste:not([data-zustand="aus"]) { border-color: #f39a2b; }
-      .leiste:not([data-zustand="aus"]) button { background: #f39a2b; }
-      .leiste:not([data-zustand="aus"]) button svg { stroke: #1b1408; }
-      .leiste[data-zustand="nachdenken"] button { animation: atmen 1.4s ease-in-out infinite; }
-      .leiste[data-verbunden="nein"] button { opacity: .25; }
+      .leiste:not([data-zustand="aus"]) .mic { background: #f39a2b; }
+      .leiste:not([data-zustand="aus"]) .mic svg { stroke: #1b1408; }
+      .leiste[data-zustand="nachdenken"] .mic { animation: atmen 1.4s ease-in-out infinite; }
+      .leiste[data-verbunden="nein"] .mic { opacity: .25; }
       /* Weckwort (#89): ein stiller Punkt am Mikro-Knopf, solange der Dienst auf „Weiter“ und „Zurück“ hört.
          Er steht still. Nur ein erkanntes Wort lässt ihn kurz wachsen. */
-      button { position: relative; }
-      button::after { content: ''; position: absolute; right: 6px; bottom: 6px; width: 7px; height: 7px; border-radius: 50%;
+      .mic { position: relative; }
+      .mic::after { content: ''; position: absolute; right: 6px; bottom: 6px; width: 7px; height: 7px; border-radius: 50%;
                       background: #8fd6c4; opacity: 0; transform: scale(.4); transition: opacity .3s, transform .25s; }
-      .leiste[data-weckwort="ja"] button::after { opacity: .85; transform: scale(1); }
-      .leiste:not([data-zustand="aus"]) button::after { box-shadow: 0 0 0 1.5px #1b1408; }
-      .leiste[data-weckwort="ja"].gehoert button::after { transform: scale(1.9); opacity: 1; }
+      .leiste[data-weckwort="ja"] .mic::after { opacity: .85; transform: scale(1); }
+      .leiste:not([data-zustand="aus"]) .mic::after { box-shadow: 0 0 0 1.5px #1b1408; }
+      .leiste[data-weckwort="ja"].gehoert .mic::after { transform: scale(1.9); opacity: 1; }
       @keyframes atmen { 50% { background: rgba(243,154,43,.35); } }
       svg { width: 26px; height: 26px; }
       .trenner { width: 1px; height: 22px; background: rgba(255,255,255,.18); }
       ${regler.css}
+      ${KD_MUSIC_CSS}
     </style>
-    <div class="leiste" data-zustand="aus" data-verbunden="nein">
+    <div class="leiste" data-zustand="aus" data-verbunden="nein" data-musik="nein">
       <a href="${RUHE}?seite=apps" aria-label="Apps">
         <svg viewBox="0 0 64 64" ${linie}><rect x="12" y="12" width="16" height="16" rx="4"/><rect x="36" y="12" width="16" height="16" rx="4"/><rect x="12" y="36" width="16" height="16" rx="4"/><rect x="36" y="36" width="16" height="16" rx="4"/></svg>
       </a>
@@ -133,11 +136,16 @@
         <svg viewBox="0 0 64 64" ${linie}><circle cx="32" cy="32" r="20"/><path d="M32 20v12l8 6"/></svg>
       </a>
       <i class="trenner"></i>
-      <button aria-label="Mit Elektra sprechen">
+      <button class="mic" aria-label="Mit Elektra sprechen">
         <svg viewBox="0 0 64 64" ${linie}><rect x="24" y="10" width="16" height="28" rx="8"/><path d="M16 32a16 16 0 0 0 32 0M32 48v8M24 56h16"/></svg>
       </button>
+      <i class="trenner music-divider"></i>
+      <button class="music" aria-label="Musik zum Rezept">
+        <svg viewBox="0 0 64 64" ${linie}><path d="M25 46V16l26-6v30"/><circle cx="18" cy="46" r="7"/><circle cx="44" cy="40" r="7"/></svg>
+      </button>
       ${regler.html}
-    </div>`;
+    </div>
+    <div class="music-note" role="status" hidden></div>`;
   document.documentElement.append(wirt);
 
   const leiste = schatten.querySelector('.leiste');
@@ -303,7 +311,7 @@
     if (document.hidden) return;
     try {
       chrome.runtime.sendMessage({ art: 'lage' }, function (lage) {
-        if (chrome.runtime.lastError || !lage) { leiste.dataset.verbunden = 'nein'; leiste.dataset.weckwort = 'nein'; return; }
+        if (chrome.runtime.lastError || !lage) { leiste.dataset.verbunden = 'nein'; leiste.dataset.weckwort = 'nein'; music.refresh(); return; }
         leiste.dataset.zustand = lage.zustand;
         leiste.dataset.verbunden = lage.verbunden ? 'ja' : 'nein';
         leiste.dataset.weckwort = lage.weckwort ? 'ja' : 'nein';
@@ -317,13 +325,26 @@
           letztesWort = lage.wort;
         }
         regler.zeige(lage.lautstaerke);
+        music.update(lage.musik);
         timerWeitergeben(lage.timer);
         if (lage.befehl) ausfuehren(lage.befehl);
         diktatLage(!!lage.diktat);
       });
-    } catch (e) { leiste.dataset.verbunden = 'nein'; leiste.dataset.weckwort = 'nein'; }
+    } catch (e) { leiste.dataset.verbunden = 'nein'; leiste.dataset.weckwort = 'nein'; music.refresh(); }
   }
-  schatten.querySelector('button').addEventListener('click', function () { melde('/tipp').then(frage); });
+  schatten.querySelector('.mic').addEventListener('click', function () { melde('/tipp').then(frage); });
+  const music = kdMusicButton({
+    bar: leiste,
+    button: schatten.querySelector('.music'),
+    note: schatten.querySelector('.music-note'),
+    recipeId: function () { return kdMusicRecipeId(location); },
+    send: function (id) { return melde('/musik', { id: id }); },
+    font: function () {  // the recipe page's own typeface
+      const page = document.querySelector('[data-kd-root] > div');
+      return page ? getComputedStyle(page).fontFamily : '';
+    },
+  });
+  setInterval(music.refresh, 250);
   regler.start(schatten, melde);
   frage();
   setInterval(frage, 1000);

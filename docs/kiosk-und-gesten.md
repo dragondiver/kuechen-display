@@ -136,6 +136,38 @@ Karte, Alarmton und Bedienung stehen in `stimme-und-geste.md`, Abschnitt „Time
 - `pi/kiosk/index.html`: Unter dem Wetter auf „Heute“ steht eine Karte, solange ein Timer läuft (bis zu drei Zeilen, dann „+n weitere“). Im Ablauf bekommt sie den weißen Rand und „fertig“; ein Tipp beendet den Alarm. Es gibt keine Animation. Die Kachel „Timer“ auf der Apps-Seite öffnet eine einfache Liste mit „Löschen“ (bei einem läutenden „Aus“).
 - Rückweg-Leiste (Manifest 30): `/timer` steht in `ERLAUBT` in `hintergrund.js`. In der Koch-Ansicht von mise-en-place stellt die Seite einen Timer per `window.postMessage({quelle:'kd-seite', art:'timer_stellen', id, name?, sekunden})` an sich selbst; `rueckweg.js` prüft ihn (`kdTimerAuftrag` in `stand.js`, mit Test) und ruft `POST /timer` auf. Zurück kommen Nachrichten mit `quelle:'kd-rueckweg'`: `bereit` (die Erweiterung ist da; auf `{quelle:'kd-seite', art:'hallo'}` kommt sie nochmal), `timer` (Stand aus `/lage`, bei jeder Änderung) und `timer_antwort` (`ok`, `fehler`). Die Seite zeigt ihren Knopf erst nach `bereit`. Die Seite von mise-en-place ist seit mise-en-place#347 gebaut: Jeder Schritt mit einer Zeit im Text bekommt einen Knopf „18 min starten“. Der Timer heißt „Schritt n“, mit Reitern „<Reiter> · Schritt n“, eine zweite Zeit im selben Schritt „Schritt n (2)“.
 
+### Music for the open recipe (#208)
+
+On the overview and the cooking view of a recipe the return bar has a button with a note, between the
+microphone and the volume slider. One tap starts music that fits the dish on the Evoke (rundfunk#366). No
+conversation with Elektra opens; the bridge says in one sentence what plays first.
+
+- While the search runs the button pulses orange and another tap does nothing.
+- Then the bar shows the sentence, or the reason why it did not work, below itself for 6 seconds. It covers
+  the back link and at most the title, not the ingredients or the step. If no recipe is open by then, the
+  bar shows nothing.
+- During a conversation and without a connection the button is dimmed and does nothing.
+- If no result has arrived 60 seconds after the tap, the bar shows „Elektra antwortet nicht.“
+- If the connection to the bridge drops during a search, the search ends at once with „Elektra ist gerade
+  nicht erreichbar“.
+
+Contract: the bar sends `POST /musik` `{"id": "42"}` (header `X-Kuechen: 1`) to the service. The service
+sends `{"type":"musik","id":"42"}` to the bridge. It answers the bar with 400 for an unusable id, and with
+503 and a sentence without a connection. The bridge answers
+`{"type":"musik","zustand":"sucht"|"laeuft"|"fehler","text":"…"}`.
+
+The service keeps the state of the search (`pi/dienst/music.py`) and passes it on as `musik` in
+`GET /lage`. It reports `sucht` as long as the search runs. It hands out a result exactly once, and drops a
+result that nobody fetched within 6 seconds. A page change therefore keeps the search, and a reload does
+not bring back an old sentence. The button itself is in `pi/kiosk-rueckweg/music.js`.
+
+Check after a deploy (`pi/push.sh`, [deploy.md](deploy.md); the bridge goes first): open a recipe, tap the
+note, wait for the music and the sentence. The journal of the service shows both steps:
+
+```
+ssh kuechen-display.local "journalctl -u kuechen-dienst -n 50 --no-pager | grep Music"
+```
+
 ### Rezeptschritt: Sprung und Stand (#142)
 
 Elektras Werkzeug `rezeptschritt` kennt zusätzlich `nummer` (Sprung zu Schritt n) und `anzahl` mit `richtung`
