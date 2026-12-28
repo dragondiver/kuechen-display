@@ -47,6 +47,17 @@ class MusicState:
         with self._lock:
             self._since = None
 
+    def disconnected(self, text: str, now: float) -> None:
+        """The line to the bridge dropped: a running search gets no answer any more. A result that is
+        already there stays."""
+        with self._lock:
+            self._expire(now)
+            if self._since is None:
+                return
+            log.warning("Music: lost the bridge while searching")
+            self._since = None
+            self._result = ({"zustand": "fehler", "text": text}, now)
+
     def from_bridge(self, state: str, text: str, now: float) -> None:
         with self._lock:
             if state == "sucht":

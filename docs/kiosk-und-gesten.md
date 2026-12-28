@@ -139,22 +139,27 @@ Karte, Alarmton und Bedienung stehen in `stimme-und-geste.md`, Abschnitt „Time
 ### Music for the open recipe (#208)
 
 On the overview and the cooking view of a recipe the return bar has a button with a note, between the
-microphone and the volume slider. One tap starts music that fits the dish on the speaker the bridge picks
-(rundfunk#366). No conversation with Elektra opens; the bridge says in one sentence what plays first.
+microphone and the volume slider. One tap starts music that fits the dish on the Evoke (rundfunk#366). No
+conversation with Elektra opens; the bridge says in one sentence what plays first.
 
-- While the search runs the button breathes and another tap does nothing.
-- Then the sentence, or the reason why it did not work, shows below the bar for 6 seconds. It covers the
-  back link and at most the title, not the ingredients or the step.
+- While the search runs the button pulses orange and another tap does nothing.
+- Then the bar shows the sentence, or the reason why it did not work, below itself for 6 seconds. It covers
+  the back link and at most the title, not the ingredients or the step. If no recipe is open by then, the
+  bar shows nothing.
 - During a conversation and without a connection the button is dimmed and does nothing.
-- If the bridge sends nothing for 60 seconds, the display says „Elektra antwortet nicht.“
+- If no result has arrived 60 seconds after the tap, the bar shows „Elektra antwortet nicht.“
+- If the connection to the bridge drops during a search, the search ends at once with „Elektra ist gerade
+  nicht erreichbar“.
 
 Contract: the bar sends `POST /musik` `{"id": "42"}` (header `X-Kuechen: 1`) to the service. The service
-sends `{"type":"musik","id":"42"}` to the bridge (400 for an unusable id, 503 with a sentence without a
-connection). The bridge answers `{"type":"musik","zustand":"sucht"|"laeuft"|"fehler","text":"…"}`. The
-service keeps that state (`pi/dienst/music.py`) and passes it on as `musik` in `GET /lage`: `sucht` for as
-long as it runs, a result exactly once, and not at all if nobody fetched it within 6 seconds. So it
-survives a page change and an old sentence does not come back after a reload. The button itself is in
-`pi/kiosk-rueckweg/music.js`.
+sends `{"type":"musik","id":"42"}` to the bridge. It answers the bar with 400 for an unusable id, and with
+503 and a sentence without a connection. The bridge answers
+`{"type":"musik","zustand":"sucht"|"laeuft"|"fehler","text":"…"}`.
+
+The service keeps the state of the search (`pi/dienst/music.py`) and passes it on as `musik` in
+`GET /lage`. It reports `sucht` as long as the search runs. It hands out a result exactly once, and drops a
+result that nobody fetched within 6 seconds. A page change therefore keeps the search, and a reload does
+not bring back an old sentence. The button itself is in `pi/kiosk-rueckweg/music.js`.
 
 Check after a deploy (`pi/push.sh`, [deploy.md](deploy.md); the bridge goes first): open a recipe, tap the
 note, wait for the music and the sentence. The journal of the service shows both steps:

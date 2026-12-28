@@ -57,6 +57,8 @@ function kdMusicButton(deps) {
   }
   function showNote(kind, text) {
     hideNote();
+    // With no recipe open any more (Spotify, YouTube, Haus) there is no sentence; Elektra says it anyway.
+    if (!deps.recipeId()) return;
     const font = deps.font();
     if (font) note.style.fontFamily = font;
     note.dataset.art = kind;

@@ -51,6 +51,22 @@ test('a tap sends the id once and shows the search', async (t) => {
   assert.strictEqual(env.button.attributes['aria-disabled'], 'true');
 });
 
+test('a second tap before the answer sends nothing', (t) => {
+  const env = setup(t);
+  env.button.click();
+  env.button.click();
+  assert.deepStrictEqual(env.sent, ['42']);
+});
+
+test('no sentence when no recipe is open as the result arrives', (t) => {
+  const env = setup(t);
+  env.music.update({ zustand: 'sucht', text: '' });
+  env.id = null;
+  env.music.refresh();
+  env.music.update({ zustand: 'laeuft', text: 'Los.' });
+  assert.strictEqual(env.note.hidden, true);
+});
+
 test('nothing happens during a conversation or without connection', async (t) => {
   const env = setup(t);
   for (const [key, value] of [['zustand', 'sprechen'], ['verbunden', 'nein']]) {
@@ -121,6 +137,40 @@ test('the background passes /musik on to the service', async () => {
 
 test('the manifest loads music.js between stand.js and rueckweg.js', () => {
   assert.deepStrictEqual(JSON.parse(file('manifest.json')).content_scripts[0].js, ['stand.js', 'music.js', 'rueckweg.js']);
+});
+
+// The real content scripts over a stand-in DOM: every selector gives one element that remembers what
+// was set on it.
+function fakeElement() {
+  const found = {};
+  return {
+    dataset: {}, hidden: true, textContent: '', classList: { add() {}, remove() {}, toggle() {} },
+    style: { setProperty() {} }, setAttribute() {}, addEventListener() {}, append() {},
+    querySelector(s) { return (found[s] = found[s] || fakeElement()); },
+    attachShadow() { return (this.shadow = fakeElement()); },
+  };
+}
+
+test('rueckweg.js hands `musik` from /lage to the button', () => {
+  const created = [];
+  const lage = { zustand: 'aus', verbunden: true, musik: { zustand: 'laeuft', text: 'Los.' } };
+  const context = {
+    location: Object.assign(page('/de/kd/recipes/42/overview'), { origin: 'https://mise-en-place.fhuber.com', hash: '' }),
+    document: {
+      hidden: false, documentElement: fakeElement(), addEventListener() {},
+      createElement() { const e = fakeElement(); created.push(e); return e; },
+      getElementById: () => null, querySelector: () => null, querySelectorAll: () => [],
+    },
+    chrome: { runtime: { sendMessage(m, done) { if (m.art === 'lage') done(lage); else done({ ok: true, daten: {} }); } } },
+    sessionStorage: { getItem: () => null }, addEventListener() {}, postMessage() {},
+    setInterval() {}, setTimeout() {}, clearTimeout() {}, URLSearchParams,
+  };
+  context.window = context.top = context;
+  vm.createContext(context);
+  for (const name of ['stand.js', 'music.js', 'rueckweg.js']) vm.runInContext(file(name), context);
+  const note = created[0].shadow.querySelector('.music-note');
+  assert.strictEqual(note.textContent, 'Los.');
+  assert.strictEqual(note.hidden, false);
 });
 
 // Orange, wake word dot and click of the microphone must not reach the music button.

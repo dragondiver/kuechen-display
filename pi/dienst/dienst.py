@@ -1536,6 +1536,7 @@ async def bruecke_schleife() -> None:
         except (OSError, websockets.WebSocketException) as fehler:
             log.warning("Bridge nicht erreichbar oder getrennt: %s", fehler)
         ws = None
+        music_state.disconnected(NICHT_ERREICHBAR, time.monotonic())
         with leitung_sperre:
             ausfuehren(leitung.getrennt())
         an_seite("verbindung", {"da": False})

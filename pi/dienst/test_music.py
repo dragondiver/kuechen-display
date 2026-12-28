@@ -1,5 +1,6 @@
 """Music for the open recipe (kuechen-display#208): contract, state and the way through the service."""
 
+import asyncio
 import http.client
 import json
 import threading
@@ -66,6 +67,29 @@ def test_search_ends_after_a_minute_without_an_answer():
     assert state.poll(SEARCH_TIMEOUT_S) == {"zustand": "fehler", "text": NO_ANSWER}
     assert state.poll(SEARCH_TIMEOUT_S + 1) is None
     assert state.start(SEARCH_TIMEOUT_S + 2)
+
+
+def test_searching_from_the_bridge_counts_from_the_tap():
+    state = MusicState()
+    state.start(0)
+    state.from_bridge("sucht", "", 30)
+    assert state.poll(SEARCH_TIMEOUT_S)["text"] == NO_ANSWER
+
+
+def test_searching_from_the_bridge_without_a_tap_drops_the_old_result():
+    """After a restart of the service the bridge may still be searching."""
+    state = MusicState()
+    state.from_bridge("fehler", "Alt.", 0)
+    state.from_bridge("sucht", "", 1)
+    assert state.poll(2) == SEARCHING
+
+
+def test_a_dropped_line_keeps_a_result_that_is_already_there():
+    state = MusicState()
+    state.start(0)
+    state.from_bridge("laeuft", "Los.", 1)
+    state.disconnected("Weg.", 2)
+    assert state.poll(3) == {"zustand": "laeuft", "text": "Los."}
 
 
 def test_result_nobody_fetched_is_dropped():
@@ -143,3 +167,52 @@ def test_bad_id_is_rejected(server, sent):
 def test_post_without_own_header_is_rejected(server, sent):
     assert call(server, "POST", "/musik", {"id": "42"}, headers={})[0] == 403
     assert sent == []
+
+
+def test_a_request_that_never_left_does_not_block_the_button(server, sent, monkeypatch):
+    monkeypatch.setattr(dienst, "an_bruecke", lambda m: False)
+    assert call(server, "POST", "/musik", {"id": "42"})[0] == 503
+    assert call(server, "GET", "/lage")[1]["musik"] is None
+    monkeypatch.setattr(dienst, "an_bruecke", lambda m: sent.append(m) or True)
+    assert call(server, "POST", "/musik", {"id": "42"})[0] == 200
+    assert sent == [{"type": "musik", "id": "42"}]
+
+
+class Stop(Exception):
+    pass
+
+
+class DroppingLine:
+    """A connection to the bridge that ends right after the hello, during a search."""
+
+    async def __aenter__(self):
+        return self
+
+    async def __aexit__(self, *args):
+        return False
+
+    async def send(self, text):
+        pass
+
+    def __aiter__(self):
+        dienst.music_state.start(dienst.time.monotonic())
+        return self
+
+    async def __anext__(self):
+        raise StopAsyncIteration
+
+
+def test_a_dropped_line_ends_the_search(sent, monkeypatch):
+    async def stop(seconds):
+        raise Stop
+
+    monkeypatch.setattr(dienst, "ws", None)
+    monkeypatch.setattr(dienst, "geheimnis", lambda *a: "token")
+    monkeypatch.setattr(dienst.websockets, "connect", lambda *a, **k: DroppingLine())
+    monkeypatch.setattr(dienst.asyncio, "sleep", stop)
+    with pytest.raises(Stop):
+        asyncio.run(dienst.bruecke_schleife())
+    assert dienst.music_state.poll(dienst.time.monotonic()) == {
+        "zustand": "fehler",
+        "text": "Elektra ist gerade nicht erreichbar",
+    }
