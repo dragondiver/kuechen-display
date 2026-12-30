@@ -284,7 +284,7 @@ function stelle(s, i, u) {
     }
     if (fertig || i >= kabelSchritt && s.zeigt.includes("front")) {
       kabel.visible = true; kabel.matrix.copy(basis("front"));
-      const w = s.kabel ? anteil(u, ...s.kabel) * KABEL.length : KABEL.length;
+      const w = s.kabel ? anteil(u, ...s.kabel) * (KABEL.length - 1) : KABEL.length;
       /* das letzte Kabel hängt am Rückdeckel und kommt erst mit ihm */
       const [ri, , rb] = ANKUNFT["+rueckdeckel"], zu = fertig || i > ri || i === ri && u >= rb;
       KABEL.forEach((k, j) => k.geo.setDrawRange(0, j === KABEL.length - 1 && !zu ? 0 : Math.floor(k.voll * weich(w - j) / 6) * 6));

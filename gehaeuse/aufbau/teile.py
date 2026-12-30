@@ -485,22 +485,23 @@ for z0, reihen in ((H - 32, 5), (10, 2)):
 # Vom Bild geschätzt, nach der Lieferung messen: Kragen 1,3 vor dem Flansch, Körper 11,6 × 9.
 # Der Flansch liegt in einer Tasche, dort ist die Wand nur so dick wie der Kragen lang. So geht der Stecker ganz hinein.
 USB = (61.0, 25.0)
-USB_WAND, USB_KRAGEN = 1.4, 1.3
+USB_WAND, USB_KRAGEN, USB_FLANSCH = 1.4, 1.3, 5.0
+KL_LUFT = 0.5  # Klammer bis Dom: Sie klemmt auch noch, wenn der Flansch bis 0,4 mm dünner ist
 UX, UZ = USB
 UF = YH - USB_WAND  # Vorderseite des Flanschs
 USB_SCHR = (UX - 16.6, UX + 16.6)
 rueck -= q(UX - 5, UX + 5, YH - 5, YH + 1, UZ - 2.2, UZ + 2.2)
 rueck -= q(UX - 12.3, UX + 12.3, YH - WAND - 1, UF, UZ - 5.4, UZ + 5.4)
-KL1 = UF - 5 - 2.0  # Klammer: Platte 3 mm, zwei Füße von 2 mm drücken auf die Ohren des Flanschs
+KL1 = UF - USB_FLANSCH - 2.0  # Klammer: Platte 3 mm, zwei Füße von 2 mm drücken auf die Ohren des Flanschs
 for x in USB_SCHR:
-    dom = zy(KL1 + 0.2, YH - WAND + 0.5, x, UZ, 4)  # 0,2 Luft, damit die Klammer auf dem Flansch aufliegt
+    dom = zy(KL1 + KL_LUFT, YH - WAND + 0.5, x, UZ, 4)
     rueck += dom
     rueck -= zy(KL1, KL1 + 6.4, x, UZ, 2.0)
-    einsaetze["rueckdeckel_usb"].append(zy(KL1 + 0.2, KL1 + 5.9, x, UZ, 2.1))
+    einsaetze["rueckdeckel_usb"].append(zy(KL1 + KL_LUFT, KL1 + KL_LUFT + 5.7, x, UZ, 2.1))
     schraube("schr_usb", (x, KL1 - 3, UZ), (0, 1, 0), 1.5, 8)
 klammer = q(UX - 20.6, UX + 20.6, KL1 - 3, KL1, UZ - 5.5, UZ + 8.5)
 for v in (-1, 1):
-    klammer += q(*sorted((UX + v * 6.4, UX + v * 12)), KL1 - 1, UF - 5.05, UZ - 4.5, UZ + 4.5)
+    klammer += q(*sorted((UX + v * 6.4, UX + v * 12)), KL1 - 1, UF - USB_FLANSCH - 0.05, UZ - 4.5, UZ + 4.5)
 klammer -= q(UX - 6.4, UX + 6.4, KL1 - 4, UF, UZ - 6, UZ + 4.9)  # nach unten offen, geht über das Kabel
 for x in USB_SCHR:
     klammer -= zy(KL1 - 4, KL1 + 1, x, UZ, 1.7)
@@ -515,8 +516,8 @@ teil("rueckdeckel", "holz", rueck)
 # derselbe schwarze Bespannstoff wie an den Seiten, unten vor der Zuluft, oben erst nach der Temperaturmessung (#5)
 RY = YH - WAND
 teil("rueckstoff", "gummi", q(-71, 71, RY - 0.45, RY - 0.05, 6.5, 18.5) + q(-71, 71, RY - 0.45, RY - 0.05, H - 35, H - 11))
-flansch = Pos(UX, UF - 2.5, UZ) * Rot(90, 0, 0) * extrude(SlotOverall(24, 7.8), 2.5, both=True)
-flansch += q(UX - 5.8, UX + 5.8, UF - 5, UF, UZ - 5.1, UZ + 5.1)
+flansch = Pos(UX, UF - USB_FLANSCH / 2, UZ) * Rot(90, 0, 0) * extrude(SlotOverall(24, 7.8), USB_FLANSCH / 2, both=True)
+flansch += q(UX - 5.8, UX + 5.8, UF - USB_FLANSCH, UF, UZ - 5.1, UZ + 5.1)
 teil("usbbuchse", "schwarz", flansch + q(UX - 5.8, UX + 5.8, UF - 28.5, UF - 4, UZ - 4.5, UZ + 4.5) + zy(UF - 35, UF - 28, UX, UZ, 3.5))
 teil("usbbuchse", "silber", q(UX - 4.45, UX + 4.45, UF - 1, UF + USB_KRAGEN, UZ - 1.6, UZ + 1.6) - q(UX - 4.1, UX + 4.1, UF, YH + 1, UZ - 1.25, UZ + 1.25))
 
