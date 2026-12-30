@@ -7,7 +7,7 @@
    zeigt:  Baugruppen, die auf dem Tisch liegen */
 window.KD_SCHRITTE = [
   { kapitel: "Überblick", titel: "Alle Teile", art: "zerlegt", dauer: 5, stand: "plan", blick: [-38, 22, 1250, 0, 40, 80],
-    text: "Sechzehn Druckteile und die Technik. Weiß ist die Front, braun der Mantel aus Holzfilament, rot das Chassis, schwarz der Sockel und alles, was man später nicht sieht. Die USB-C-Buchse ist ausgesucht, Taster und LEDs sind da.",
+    text: "Sechzehn Druckteile und die Technik. Weiß ist die Front, braun der Mantel aus Holzfilament, rot das Chassis, schwarz der Sockel und alles, was man später nicht sieht. Die USB-C-Buchse ist bestellt, Taster und LEDs sind da.",
     punkte: ["Drücke auf Abspielen oder zieh den Zeiger auf der Skala", "Ziehen dreht das Modell, Mausrad oder zwei Finger zoomen"],
     marken: [["front", "Front"], ["display", "Display"], ["seite_l", "Seite"], ["oben", "Oberseite"], ["stapel", "Pi mit Akku"], ["rueckdeckel", "Rückdeckel"], ["kammer_r", "Lautsprecherkammer"]] },
 
@@ -144,5 +144,5 @@ window.KD_OFFEN = [
   ["Stoff hinter den Schlitzen", "Bestellt ist schwarzer Bespannstoff von Dynavox für Seiten und Rückseite. Offen: wie er hält, unten auswechselbar, und ob er oben zu viel Wärme staut.", 5],
   ["Sockel befestigen", "Kleben oder schrauben. Er trägt nichts, das Gewicht steht auf den Gummifüßen.", 5],
   ["Farbe der Front", "Probedruck in PLA Elfenbeinweiß und PETG Matte White vergleichen.", 5],
-  ["Teile kaufen", "Oranges PLA, dazu die ausgesuchte USB-C-Buchse und das M3-Set mit Zylinderkopf für innen: gebraucht werden 15 × M3 × 8 und 4 × M3 × 6. Die Senkkopfschrauben für den Boden sind da.", 7]
+  ["Teile kaufen", "Es fehlt noch oranges PLA. USB-C-Buchse und M3-Set mit Zylinderkopf sind seit dem 30.12. bestellt, die Senkkopfschrauben für den Boden sind da.", 7]
 ];
