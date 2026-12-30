@@ -127,12 +127,32 @@ SCHRAUBEN = []  # für die Werkzeugprüfung
 
 def schraube(name, ort, richtung, r, laenge, stoff="stahl"):
     """Zylinderkopfschraube: ort = Auflage des Kopfs, richtung = wohin das Gewinde zeigt."""
-    SCHRAUBEN.append((name, ort, richtung, r))
+    SCHRAUBEN.append((name, ort, richtung, 2 * r))
     pl = Plane(origin=ort, z_dir=richtung).location
     k = pl * Pos(0, 0, laenge / 2) * Cylinder(r, laenge)
     kopf = pl * Pos(0, 0, -r) * Cylinder(r * 1.83, 2 * r)
     kopf -= pl * Pos(0, 0, -2 * r + 0.6) * Cylinder(r * 0.95, 1.4)
     teil(name, stoff, k + kopf)
+
+
+# Senkkopf M3 unter dem Boden (30.12.2026, #5): Kopf nach Norm, an Florians Schrauben noch nicht gemessen
+SENK_KOPF_R, SENK_LOCH_R = 2.75, 3.0
+SENK_TIEF = SENK_LOCH_R - SENK_KOPF_R  # Kegel 90 Grad: so weit liegt der Kopf unter der Fläche
+
+
+def senkloch(x, y):
+    """Durchgangsloch im Boden mit Senkung von unten."""
+    return zyl(x, y, -1, 4, 1.7) + Pos(x, y, (SENK_LOCH_R - 1.7) / 2) * Cone(SENK_LOCH_R, 1.7, SENK_LOCH_R - 1.7)
+
+
+def senkschraube(name, x, y, laenge=8):
+    """Senkkopfschraube M3 von unten in den Boden. Die Länge zählt mit Kopf."""
+    SCHRAUBEN.append((name, (x, y, SENK_TIEF), (0, 0, 1), 0.0))
+    kegel = SENK_KOPF_R - 1.5
+    k = zyl(x, y, SENK_TIEF, SENK_TIEF + laenge, 1.5) + Pos(x, y, SENK_TIEF + kegel / 2) * Cone(SENK_KOPF_R, 1.5, kegel)
+    for a, b in ((1.4, 0.3), (0.3, 1.4)):  # Kreuzschlitz
+        k -= q(x - a, x + a, y - b, y + b, SENK_TIEF - 1, SENK_TIEF + 0.9)
+    teil(name, "stahl", k)
 
 
 def fp(x, s, t):
@@ -430,17 +450,17 @@ for x, s in FRONT_D:
 boden = q(-PX, PX, -80, YH - WAND - 0.1, 0, WAND) & hinter_front
 for sx in (-1, 1):
     for y in BODEN_D[sx]:
-        boden -= zyl(sx * 108, y, -1, 4, 1.7)
-        schraube("schr_boden", (sx * 108, y, 0), (0, 0, 1), 1.5, 8)
+        boden -= senkloch(sx * 108, y)
+        senkschraube("schr_boden", sx * 108, y)
 CH = (-64.0, 52.0)
 boden += q(CH[0] - 3.5, CH[0] - 0.5, -6, 48, 2.5, 8) + q(CH[1] + 0.5, CH[1] + 3.5, -6, 48, 2.5, 8)
 CH_D = [(-58, 20), (48.5, 20)]
 for x, y in CH_D:
-    boden -= zyl(x, y, -1, 4, 1.7)
-    schraube("schr_chassis", (x, y, 0), (0, 0, 1), 1.5, 8)
+    boden -= senkloch(x, y)
+    senkschraube("schr_chassis", x, y)
 for x in LASCHE_X:
-    boden -= zyl(x, 45, -1, 4, 1.7)
-    schraube("schr_rueck", (x, 45, 0), (0, 0, 1), 1.5, 8)
+    boden -= senkloch(x, 45)
+    senkschraube("schr_rueck", x, 45)
 teil("boden", "innen", boden)
 # Vier Gummifüße 13 × 13 × 4 mm tragen das Gerät, der Sockel verdeckt sie und hängt 0,5 mm über der Platte (#5).
 # Die hinteren sitzen möglichst weit hinten, sonst kippt das Gerät beim Tippen oben aufs Bild leichter.
@@ -743,10 +763,10 @@ def ueberschneidung(a, b, matrix):
     return v
 
 
-def werkzeugweg(ort, richtung, r, da):
+def werkzeugweg(ort, richtung, kopf, da):
     """Freie Länge für einen Schraubendreher hinter dem Schraubenkopf und das Teil, das im Weg ist."""
     d = -np.array(richtung, float) / np.linalg.norm(richtung)
-    o = np.array(ort, float) + d * (2 * r + 0.3)
+    o = np.array(ort, float) + d * (kopf + 0.3)
     m = trimesh.geometry.align_vectors([0, 0, 1], d)
     m[:3, 3] = o + d * 75
     stab = trimesh.creation.cylinder(WERKZEUG_R, 150, sections=24)
@@ -784,10 +804,10 @@ if not ohne_pruefung:
                 if v > (150 if locker else 1):
                     funde.append(f"{n} gegen {o}: {v:.1f} mm³ bei {wo}")
         for n, _ in paare if not isinstance(zug[0], (int, float)) else []:
-            for name, ort, richtung, r in SCHRAUBEN:
+            for name, ort, richtung, kopf in SCHRAUBEN:
                 if name != n:
                     continue
-                frei, wer = werkzeugweg(ort, richtung, r, [x for x in gruppen[ziel] if not x.startswith("eins_")])
+                frei, wer = werkzeugweg(ort, richtung, kopf, [x for x in gruppen[ziel] if not x.startswith("eins_")])
                 engste = min(engste, (frei, n, wer))
                 if frei < WERKZEUG_FREI:
                     funde.append(f"{n} bei {tuple(round(float(x)) for x in ort)}: nur {frei:.0f} mm frei fürs Werkzeug, dann {wer}")
