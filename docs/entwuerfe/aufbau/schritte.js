@@ -53,7 +53,7 @@ window.KD_SCHRITTE = [
     punkte: ["PLA Matte Nardo-Grau", "Bohrung erst festlegen, wenn die Achse des Drehgebers gemessen ist"], quelle: [7] },
   { titel: "Knopf für Ein/Aus", art: "druck", platte: "orange", dauer: 4, stand: "plan", farbe: "orange", blick: [-34, 34, 300, 0, 0, 5],
     text: "Dieselbe Form in Orange, passend zum Zeiger auf der Skala.",
-    punkte: ["Welches orange PLA, ist noch offen", "Bohrung erst festlegen, wenn der Taster da ist"], quelle: [7] },
+    punkte: ["Zuerst ein Probedruck in Grau, danach wird das orange PLA bestellt", "Bohrung erst festlegen, wenn der Taster gemessen ist"], quelle: [7] },
   { titel: "Diffusor", art: "druck", platte: "diffusor", dauer: 5, stand: "plan", farbe: "diffusor", blick: [-34, 34, 360, 0, 0, 4],
     text: "Die Skala sitzt ohne Rahmen im Schlitz der Front und hat 1 mm breite Rillen als Striche. Zuletzt, weil ein Probedruck erst zeigen muss, wie gleichmäßig sie leuchtet.",
     punkte: ["PETG Translucent, vorher trocknen"], quelle: [17] },
@@ -144,5 +144,5 @@ window.KD_OFFEN = [
   ["Stoff hinter den Schlitzen", "Bestellt ist schwarzer Bespannstoff von Dynavox für Seiten und Rückseite. Offen: wie er hält, unten auswechselbar, und ob er oben zu viel Wärme staut.", 5],
   ["Sockel befestigen", "Kleben oder schrauben. Er trägt nichts, das Gewicht steht auf den Gummifüßen.", 5],
   ["Farbe der Front", "Probedruck in PLA Elfenbeinweiß und PETG Matte White vergleichen.", 5],
-  ["Teile kaufen", "Es fehlt noch oranges PLA. USB-C-Buchse und M3-Set mit Zylinderkopf sind seit dem 30.12. bestellt, die Senkkopfschrauben für den Boden sind da.", 7]
+  ["Teile kaufen", "Oranges PLA kommt erst nach einem Probedruck des Knopfs in Grau. USB-C-Buchse und M3-Set mit Zylinderkopf sind seit dem 30.12. bestellt, die Senkkopfschrauben für den Boden sind da.", 7]
 ];
