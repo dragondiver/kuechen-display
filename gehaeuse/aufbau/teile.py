@@ -135,7 +135,7 @@ def schraube(name, ort, richtung, r, laenge, stoff="stahl"):
     teil(name, stoff, k + kopf)
 
 
-# Senkkopf M3 unter dem Boden (30.12.2026, #5): Kopf nach Norm, an Florians Schrauben noch nicht gemessen
+# Senkkopf M3 unter dem Boden (30.12.2026, #5): Kopf nach Norm 5,5 mm, Florians Schrauben haben etwa 5,3 mm
 SENK_KOPF_R, SENK_LOCH_R = 2.75, 3.0
 SENK_TIEF = SENK_LOCH_R - SENK_KOPF_R  # Kegel 90 Grad: so weit liegt der Kopf unter der Fläche
 

@@ -139,5 +139,5 @@ window.KD_OFFEN = [
   ["Stoff hinter den Schlitzen", "Bestellt ist schwarzer Bespannstoff von Dynavox für Seiten und Rückseite. Offen: wie er hält, unten auswechselbar, und ob er oben zu viel Wärme staut.", 5],
   ["Sockel befestigen", "Kleben oder schrauben. Er trägt nichts, das Gewicht steht auf den Gummifüßen.", 5],
   ["Farbe der Front", "Probedruck in PLA Elfenbeinweiß und PETG Matte White vergleichen.", 5],
-  ["Teile kaufen", "Oranges PLA, die USB-C-Buchse für den Rückdeckel und Zylinderkopfschrauben für innen: 13 × M3 × 8 und 4 × M3 × 6. Die Senkkopfschrauben für den Boden sind da.", 7]
+  ["Teile kaufen", "Oranges PLA, die USB-C-Buchse für den Rückdeckel und M3-Zylinderkopfschrauben für innen: 13 × M3 × 8 und 4 × M3 × 6. Die Senkkopfschrauben für den Boden sind da.", 7]
 ];
