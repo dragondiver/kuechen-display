@@ -187,7 +187,7 @@ strang([v(86, 6, 60), v(62, -4, 74), v(52, -6, 101), v(-20, -4, 101), v(-52, -2,
 strang([v(kx - 3, ky + 17, kz), v(-63, 42, 60), v(-60, 43, 92), v(-20, 40, 101), v(40, 34, 104), v(54, 22, 98), v(44, 12, 86)], 2, 0x16181a);
 strang([anFront(dm - 44, 28, 13), v(-60, -24, 60), v(-52, -14, 98), v(-38, 36, 88), v(-34, 43, 82)], 1.1, 0xe0b52c);
 strang([v(SPALTE(), anFront(93, 47, 16).y, anFront(93, 47, 16).z), v(70, -14, 66), v(56, -8, 100), v(10, 42, 98), v(-10, 43, 82)], 1.5, 0x5a7f9c);
-strang([v(75, 27, 28), v(62, 30, 36), v(54, 33, 52), v(45, 33, 59.5)], 2, 0xe8e8e4);
+strang([v(61, 17, 25), v(61, 8, 29), v(58, 6, 44), v(56, 22, 57), v(52, 36, 59.5), v(45, 37.5, 59.5)], 2, 0xe8e8e4);
 function SPALTE() { return 93; }
 
 /* Küche */
@@ -197,7 +197,7 @@ quader(900, 520, 5, -867.5, -388, -1, 0x0c0e10, .12, kueche);
 [[-1110, -260, 90], [-1110, -520, 75], [-867, -390, 120], [-625, -260, 75], [-625, -520, 90]].forEach(([x, y, r]) => { const o = new THREE.Mesh(new THREE.RingGeometry(r - 2, r, 64), new THREE.MeshBasicMaterial({ color: 0x9aa3a8 })); o.position.set(x, y, 2); kueche.add(o); });
 const faecher = new THREE.Mesh(new THREE.CircleGeometry(1500, 64, -Math.PI / 2 - 51 * Math.PI / 180, 102 * Math.PI / 180), new THREE.MeshBasicMaterial({ color: 0xffb257, transparent: true, opacity: .0, side: THREE.DoubleSide, depthWrite: false })); faecher.position.set(-16, -22, 134); kueche.add(faecher);
 const strahlen = [41, 54].map((g, i) => { const w = g * Math.PI / 180, l = 1300, o = new THREE.Line(new THREE.BufferGeometry().setFromPoints([v(-16, -22, 134), v(-16 - Math.sin(w) * l, -22 - Math.cos(w) * l, 134)]), new THREE.LineBasicMaterial({ color: i ? 0x9a2a08 : 0x17693f })); kueche.add(o); return o; });
-{ const o = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([v(80, 50, 31), v(84, 90, 24), v(120, 140, -.5), v(330, 200, -.5), v(700, 215, -.5)]), 60, 2.4, 8), new THREE.MeshStandardMaterial({ color: 0x2a2d30, roughness: .7 })); o.castShadow = true; kueche.add(o); }
+{ const o = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([v(61, 50, 29), v(66, 90, 24), v(120, 140, -.5), v(330, 200, -.5), v(700, 215, -.5)]), 60, 2.4, 8), new THREE.MeshStandardMaterial({ color: 0x2a2d30, roughness: .7 })); o.castShadow = true; kueche.add(o); }
 
 /* ---------- Wege aus der geprüften Montageliste ---------- */
 const WEG = {}, GRUPPE = { front: "front", oben: "oben", seite_l: "seite_l", seite_r: "seite_r", chassis: "chassis", rueckdeckel: "rueckdeckel" }, FUEGT = {};
@@ -227,7 +227,7 @@ function zwischen(a, b, t, bogen) {
 }
 const ZERLEGT = { front: [0, -170, 0], knopf_lautstaerke: [0, -250, 0], knopf_einaus: [0, -250, 0], display: [0, -110, 0], halter: [0, -55, 0], kamera: [0, -85, 25], diffusor: [0, -140, 0], ledstreifen: [0, -118, 0], drehgeber: [0, -125, 0], taster: [0, -125, 0], statusled: [0, -125, 0],
   seite_l: [-170, 0, 0], lautsprecher_l: [-120, 0, 0], kammer_l: [-62, 0, 0], seite_r: [170, 0, 0], lautsprecher_r: [120, 0, 0], kammer_r: [62, 0, 0], oben: [0, 0, 150], membranen: [0, 0, 124], dichtungen: [0, 0, 112], mikrofonleiste: [0, 0, 92], buegel: [0, 0, 62],
-  boden: [0, 0, -95], sockel: [0, 0, -125], fuesse: [0, 0, -140], chassis: [0, 130, 0], stapel: [0, 130, 18], kernplatine: [-45, 130, 0], rueckdeckel: [0, 250, 0], rueckstoff: [0, 234, 0], usbbuchse: [0, 225, 0] };
+  boden: [0, 0, -95], sockel: [0, 0, -125], fuesse: [0, 0, -140], chassis: [0, 130, 0], stapel: [0, 130, 18], kernplatine: [-45, 130, 0], rueckdeckel: [0, 250, 0], rueckstoff: [0, 234, 0], usbbuchse: [0, 218, 0], usbklammer: [0, 196, 0] };
 const HUELLE = new Set(["front", "seite_l", "seite_r", "oben", "rueckdeckel", "boden", "kammer_l", "kammer_r"]);
 
 /* ---------- Zustand zur Zeit T ---------- */
@@ -267,7 +267,7 @@ function stelle(s, i, u) {
     if (u > .06) pl.teile.forEach(t => { const m = new M4().fromArray(t.m); zeige(t.teil, verschub(0, bettY, 0).multiply(m)); teile[t.teil].deckel.forEach(d => d.material.color.setHex(s.farbe === "holz" ? 0x9a6c43 : FILAMENT[s.farbe]).multiplyScalar(.82)); });
   } else if (s.art === "zerlegt") {
     for (const n in ZERLEGT) zeige(n, verschub(...ZERLEGT[n]));
-    ["front", "oben", "chassis", "rueckdeckel"].forEach(h => zeige("eins_" + h, verschub(...ZERLEGT[h]))); ["l", "r"].forEach(q => ["unten", "kammer"].forEach(k => zeige(`eins_seite_${q}_${k}`, verschub(...ZERLEGT["seite_" + q]))));
+    ["front", "oben", "chassis", "rueckdeckel"].forEach(h => zeige("eins_" + h, verschub(...ZERLEGT[h]))); zeige("eins_rueckdeckel_usb", verschub(...ZERLEGT.rueckdeckel)); ["l", "r"].forEach(q => ["unten", "kammer"].forEach(k => zeige(`eins_seite_${q}_${k}`, verschub(...ZERLEGT["seite_" + q]))));
   } else {
     const fertig = s.art !== "bau", basis = g => fertig ? STEHT : s.anordnung === "tisch" ? TISCH[g] : s.aufrichten ? zwischen(LIEGT[g], STEHT, weich(anteil(u, ...s.aufrichten)), 60) : LIEGT[g];
     for (const n in GRUPPE) {
@@ -282,10 +282,12 @@ function stelle(s, i, u) {
       if (roentgen && HUELLE.has(n)) da = Math.min(da, .14);
       zeige(n, basis(g).clone().multiply(m), da);
     }
-    if (fertig || i >= kabelSchritt) {
+    if (fertig || i >= kabelSchritt && s.zeigt.includes("front")) {
       kabel.visible = true; kabel.matrix.copy(basis("front"));
-      const w = s.kabel ? anteil(u, ...s.kabel) * KABEL.length : KABEL.length;
-      KABEL.forEach((k, j) => k.geo.setDrawRange(0, Math.floor(k.voll * weich(w - j) / 6) * 6));
+      const w = s.kabel ? anteil(u, ...s.kabel) * (KABEL.length - 1) : KABEL.length;
+      /* das letzte Kabel hängt am Rückdeckel und kommt erst mit ihm */
+      const [ri, , rb] = ANKUNFT["+rueckdeckel"], zu = fertig || i > ri || i === ri && u >= rb;
+      KABEL.forEach((k, j) => k.geo.setDrawRange(0, j === KABEL.length - 1 && !zu ? 0 : Math.floor(k.voll * weich(w - j) / 6) * 6));
     }
     if (s.art === "fertig") an = weich(anteil(u, .12, .4)); if (s.art === "kueche") an = 1;
     const gross = s.anordnung === "tisch" ? [560, 460, 0, 18] : s.zeigt && s.zeigt[0] === "front" ? [430, 330, 0, 0] : [360, 250, 0, 0]; matte.scale.set(gross[0], gross[1], 1); matte.position.x = gross[2]; matte.position.y = gross[3];

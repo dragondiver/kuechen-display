@@ -219,7 +219,7 @@ front -= fz(SPALTE + 11, 27, 1.6, -1, 4)
 LCD_HINTEN = 1 + GLAS[2] + 4.8
 HALTER_D = [(-75, 137.0), (45, 137.0), (90, 37.0), (90, 12.0)]
 FRONT_D = [(-108, 138.0), (108, 138.0), (108, 12.0)]
-einsaetze = {k: [] for k in ("front", "oben", "chassis", "rueckdeckel", "seite_l_unten", "seite_l_kammer", "seite_r_unten", "seite_r_kammer")}
+einsaetze = {k: [] for k in ("front", "oben", "chassis", "rueckdeckel", "rueckdeckel_usb", "seite_l_unten", "seite_l_kammer", "seite_r_unten", "seite_r_kammer")}
 for x, s in HALTER_D:
     front += fz(x, s, 3.7, 3, LCD_HINTEN)
     front -= fz(x, s, 2.0, 1.4, LCD_HINTEN + 1)
@@ -407,9 +407,9 @@ def kammer(sx):
     i0, i1 = (KX + KW, IX + 5) if sx > 0 else (-IX - 5, -KX - KW)
     innen = Pos(i0, 0, 0) * extrude(offset(Plane.YZ * Polygon(*prof, align=None), -KW), i1 - i0, dir=(1, 0, 0))
     k = prisma(prof, a0, a1)
-    if sx > 0:  # Aussparung für die USB-C-Buchse im Rückdeckel
-        k -= q(60, 87.5, 23.4, 60, 10, 31.8)
-        innen -= q(60, 88.9, 22.0, 60, 10, 33.0)
+    if sx > 0:  # Aussparung für die Klammer der USB-C-Buchse im Rückdeckel
+        k -= q(60, 82.6, 36, 60, 10, 36)
+        innen -= q(60, 82.6 + KW, 36 - KW, 60, 10, 36 + KW)
     k -= innen
     r = LS_RAHMEN / 2 + 0.3
     k -= q(*sorted((sx * (IX - 3.3), sx * (IX + 1))), LY - r, LY + r, LZ - r, LZ + r)
@@ -481,8 +481,31 @@ for z0, reihen in ((H - 32, 5), (10, 2)):
         for v in (-1, 1):
             sl = Plane.XZ * Pos(v * 36, z0 + r * 4.6) * SlotOverall(64, 2.0)
             rueck -= Pos(0, YH + 1, 0) * extrude(sl, 6, dir=(0, -1, 0))
-USB = (80.0, 28.0)
-rueck -= q(USB[0] - 5, USB[0] + 5, YH - 5, YH + 1, USB[1] - 2.2, USB[1] + 2.2)
+# Ladebuchse HuaLiSiJi (30.12.2026, #5). Aus dem Händlerbild: Flansch 24 × 10,2 × 5, mit Knickschutz 35 lang.
+# Vom Bild geschätzt, nach der Lieferung messen: Kragen 1,3 vor dem Flansch, Körper 11,6 × 9.
+# Der Flansch liegt in einer Tasche, dort ist die Wand nur so dick wie der Kragen lang. So geht der Stecker ganz hinein.
+USB = (61.0, 25.0)
+USB_WAND, USB_KRAGEN, USB_FLANSCH = 1.4, 1.3, 5.0
+KL_LUFT = 0.5  # Klammer bis Dom: Sie klemmt auch noch, wenn der Flansch bis 0,4 mm dünner ist
+UX, UZ = USB
+UF = YH - USB_WAND  # Vorderseite des Flanschs
+USB_SCHR = (UX - 16.6, UX + 16.6)
+rueck -= q(UX - 5, UX + 5, YH - 5, YH + 1, UZ - 2.2, UZ + 2.2)
+rueck -= q(UX - 12.3, UX + 12.3, YH - WAND - 1, UF, UZ - 5.4, UZ + 5.4)
+KL1 = UF - USB_FLANSCH - 2.0  # Klammer: Platte 3 mm, zwei Füße von 2 mm drücken auf die Ohren des Flanschs
+for x in USB_SCHR:
+    dom = zy(KL1 + KL_LUFT, YH - WAND + 0.5, x, UZ, 4)
+    rueck += dom
+    rueck -= zy(KL1, KL1 + 6.4, x, UZ, 2.0)
+    einsaetze["rueckdeckel_usb"].append(zy(KL1 + KL_LUFT, KL1 + KL_LUFT + 5.7, x, UZ, 2.1))
+    schraube("schr_usb", (x, KL1 - 3, UZ), (0, 1, 0), 1.5, 8)
+klammer = q(UX - 20.6, UX + 20.6, KL1 - 3, KL1, UZ - 5.5, UZ + 8.5)
+for v in (-1, 1):
+    klammer += q(*sorted((UX + v * 6.4, UX + v * 12)), KL1 - 1, UF - USB_FLANSCH - 0.05, UZ - 4.5, UZ + 4.5)
+klammer -= q(UX - 6.4, UX + 6.4, KL1 - 4, UF, UZ - 6, UZ + 4.9)  # nach unten offen, geht über das Kabel
+for x in USB_SCHR:
+    klammer -= zy(KL1 - 4, KL1 + 1, x, UZ, 1.7)
+teil("usbklammer", "innen", klammer)
 for x in HAKEN_X:
     rueck += q(x - 7, x + 7, 43.4, 50, ZD - 7, ZD - 3.6) + q(x - 7, x + 7, 43.4, 46.2, ZD - 7, ZD - 0.6)
 for x in LASCHE_X:
@@ -493,8 +516,10 @@ teil("rueckdeckel", "holz", rueck)
 # derselbe schwarze Bespannstoff wie an den Seiten, unten vor der Zuluft, oben erst nach der Temperaturmessung (#5)
 RY = YH - WAND
 teil("rueckstoff", "gummi", q(-71, 71, RY - 0.45, RY - 0.05, 6.5, 18.5) + q(-71, 71, RY - 0.45, RY - 0.05, H - 35, H - 11))
-teil("usbbuchse", "schwarz", q(USB[0] - 4.7, USB[0] + 4.7, 24, YH - 0.4, USB[1] - 2, USB[1] + 2) + q(USB[0] - 6, USB[0] + 5.5, 24, YH - WAND - 0.1, USB[1] - 3.5, USB[1] + 3.5))
-teil("usbbuchse", "silber", q(USB[0] - 4.2, USB[0] + 4.2, YH - 3, YH - 0.2, USB[1] - 1.5, USB[1] + 1.5))
+flansch = Pos(UX, UF - USB_FLANSCH / 2, UZ) * Rot(90, 0, 0) * extrude(SlotOverall(24, 7.8), USB_FLANSCH / 2, both=True)
+flansch += q(UX - 5.8, UX + 5.8, UF - USB_FLANSCH, UF, UZ - 5.1, UZ + 5.1)
+teil("usbbuchse", "schwarz", flansch + q(UX - 5.8, UX + 5.8, UF - 28.5, UF - 4, UZ - 4.5, UZ + 4.5) + zy(UF - 35, UF - 28, UX, UZ, 3.5))
+teil("usbbuchse", "silber", q(UX - 4.45, UX + 4.45, UF - 1, UF + USB_KRAGEN, UZ - 1.6, UZ + 1.6) - q(UX - 4.1, UX + 4.1, UF, YH + 1, UZ - 1.25, UZ + 1.25))
 
 # ------------------------------------------------------------------ Chassis, Pi-Stapel, Kernplatine
 ZC = 6.0
@@ -614,6 +639,7 @@ R = {
 }
 R["frontkopf"] = np.diag([1.0, -1.0, -1.0]) @ R["front"]  # Sichtseite aufs Bett
 R["frontauf"] = R["front"]
+R["quer"] = np.array([[0, 0, 1], [1, 0, 0], [0, 1, 0]], float)  # Innenseite aufs Bett, längs zwischen die Kammern
 PLATTEN = {
     "staender": [("fertig_sockel", "liegt", 0, 0)],
     "leiste": [("fertig_leiste", "liegt", 0, 0)],
@@ -623,7 +649,7 @@ PLATTEN = {
     "probeseite": [("seite_l", "links", -62, 0), ("kammer_l", "rechts", 60, 0)],
     "chassis": [("chassis", "liegt", 0, 0)],
     "innen1": [("boden", "liegt", 0, 68), ("halter", "frontkopf", 0, -58)],
-    "innen2": [("kammer_l", "rechts", -55, 25), ("kammer_r", "links", 55, 25), ("buegel", "liegt", 0, 102), ("sockel", "liegt", 0, -80)],
+    "innen2": [("kammer_l", "rechts", -55, 25), ("kammer_r", "links", 55, 25), ("buegel", "liegt", 0, 102), ("usbklammer", "quer", 0, 25), ("sockel", "liegt", 0, -80)],
     "front": [("front", "frontkopf", 0, 0)],
     "holz1": [("seite_l", "links", -58, 0), ("seite_r", "rechts", 58, 0)],
     "holz2": [("rueckdeckel", "ruecken", 0, -42), ("oben", "kopf", 0, 74)],
@@ -673,6 +699,7 @@ SCHRITTE = [
     ("seite_r", [("eins_seite_r_unten", [0, 0, -50]), ("eins_seite_r_kammer", [-70, 0, 0])]),
     ("chassis", [("eins_chassis", [0, 0, -30])]),
     ("rueckdeckel", [("eins_rueckdeckel", [0, 0, -40])]),
+    ("rueckdeckel", [("eins_rueckdeckel_usb", [0, -40, 0])]),
     ("front", [("display", f_hinein(130))]),
     ("front", [("halter", f_hinein(110))]),
     ("front", [("schr_halter", f_hinein(60))]),
@@ -708,6 +735,8 @@ SCHRITTE = [
     ("front", [("schr_chassis", [0, 0, -45])]),
     ("rueckdeckel", [("rueckstoff", [0, -40, 0])]),
     ("rueckdeckel", [("usbbuchse", [0, -60, 0])]),
+    ("rueckdeckel", [("usbklammer", [0, 0, 60])]),  # von oben über das Kabel
+    ("rueckdeckel", [("schr_usb", [0, -45, 0])]),
     ("+rueckdeckel>front", [[0, 130, -4, 4], [0, 0, -4, 4], [0, 0, -0.25, 4]]),  # gekippt einhängen, dann anklappen
     ("front", [("schr_rueck", [0, 0, -45])]),
     ("front", [("knopf_lautstaerke", f_hinein(-70)), ("knopf_einaus", f_hinein(-70))]),
@@ -790,7 +819,8 @@ ohne_pruefung = "--ohne-pruefung" in sys.argv  # dann ist über Wege und Werkzeu
 if not ohne_pruefung:
     print("Montagewege und Werkzeug …", flush=True)
     for ziel, zug in SCHRITTE:
-        if ziel.startswith("+"):
+        baugruppe = ziel.startswith("+")
+        if baugruppe:
             quelle, ziel = ziel[1:].split(">")
             paare = [(n, zug) for n in gruppen.pop(quelle)]
         else:
@@ -803,7 +833,7 @@ if not ohne_pruefung:
                 v, wo = max(((ueberschneidung(n, o, m), wo) for wo, m in stationen(w)), key=lambda x: x[0])
                 if v > (150 if locker else 1):
                     funde.append(f"{n} gegen {o}: {v:.1f} mm³ bei {wo}")
-        for n, _ in paare if not isinstance(zug[0], (int, float)) else []:
+        for n, _ in [] if baugruppe else paare:  # in einer Baugruppe sind die Schrauben schon fest
             for name, ort, richtung, kopf in SCHRAUBEN:
                 if name != n:
                     continue
@@ -852,7 +882,7 @@ with open(ZIEL, "w") as aus:
     aus.write('window.KD_NETZE="' + base64.b64encode(b"".join(puffer)).decode() + '";\n')
 
 print(f"{len(teile)} Teile, {sum(e[2] for t in verzeichnis.values() for e in t['netze']) // 3} Dreiecke, {os.path.getsize(ZIEL) / 1e6:.1f} MB")
-for n in ("front", "oben", "seite_l", "rueckdeckel", "boden", "chassis", "kammer_l", "kammer_r", "halter"):
+for n in ("front", "oben", "seite_l", "rueckdeckel", "boden", "chassis", "kammer_l", "kammer_r", "halter", "usbklammer"):
     print(f"  {n:12s} {verzeichnis[n]['mass']} mm, {verzeichnis[n]['cm3']} cm³")
 print("  Kammervolumen netto:", {k: f"{v:.2f} l" for k, v in volumen.items()})
 _, kam = grenzen("kamera")

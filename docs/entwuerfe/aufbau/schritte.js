@@ -7,7 +7,7 @@
    zeigt:  Baugruppen, die auf dem Tisch liegen */
 window.KD_SCHRITTE = [
   { kapitel: "Überblick", titel: "Alle Teile", art: "zerlegt", dauer: 5, stand: "plan", blick: [-38, 22, 1250, 0, 40, 80],
-    text: "Fünfzehn Druckteile und die Technik. Weiß ist die Front, braun der Mantel aus Holzfilament, rot das Chassis, schwarz der Sockel und alles, was man später nicht sieht. Die USB-C-Buchse fehlt noch, Taster und LEDs sind bestellt.",
+    text: "Sechzehn Druckteile und die Technik. Weiß ist die Front, braun der Mantel aus Holzfilament, rot das Chassis, schwarz der Sockel und alles, was man später nicht sieht. Die USB-C-Buchse ist bestellt, Taster und LEDs sind da.",
     punkte: ["Drücke auf Abspielen oder zieh den Zeiger auf der Skala", "Ziehen dreht das Modell, Mausrad oder zwei Finger zoomen"],
     marken: [["front", "Front"], ["display", "Display"], ["seite_l", "Seite"], ["oben", "Oberseite"], ["stapel", "Pi mit Akku"], ["rueckdeckel", "Rückdeckel"], ["kammer_r", "Lautsprecherkammer"]] },
 
@@ -37,8 +37,8 @@ window.KD_SCHRITTE = [
     text: "Beide flach auf einer Platte. Der Boden trägt die Führungen fürs Chassis, der Halter klemmt das Display von hinten.",
     punkte: ["PLA Basic Schwarz als Vorschlag", "Der Halter lässt die rechte Glaskante frei, dort laufen die Kabel des Panels"], quelle: [4, 5] },
   { titel: "Kammern, Bügel und Sockel", art: "druck", platte: "innen2", dauer: 7, stand: "plan", farbe: "innen",
-    text: "Die Kammern stehen mit der Öffnung nach oben, der Mikrofonbügel liegt dahinter, der Sockel davor. Damit sind alle schwarzen Teile fertig.",
-    punkte: ["PLA Basic Schwarz als Vorschlag", "Die rechte Kammer hat eine Aussparung für die USB-C-Buchse"], quelle: [3, 6] },
+    text: "Die Kammern stehen mit der Öffnung nach oben, der Mikrofonbügel liegt dahinter, der Sockel davor, die kleine Klammer für die USB-C-Buchse zwischen den Kammern. Damit sind alle schwarzen Teile fertig.",
+    punkte: ["PLA Basic Schwarz als Vorschlag", "Die rechte Kammer hat eine Aussparung für die Klammer der USB-C-Buchse"], quelle: [3, 6] },
   { titel: "Front", art: "druck", platte: "front", dauer: 8, stand: "offen", farbe: "weiss_front",
     text: "Das Teil, das man immer sieht, deshalb erst nach den Innenteilen. Es geht über die volle Breite von 235 mm und verdeckt von vorn die Holzseiten. Sichtseite aufs Bett.",
     punkte: ["Farbe noch offen: PLA Matte Elfenbeinweiß oder PETG Matte White", "PETG hält die Wärme neben dem Kochfeld besser aus"], quelle: [4, 5] },
@@ -53,15 +53,15 @@ window.KD_SCHRITTE = [
     punkte: ["PLA Matte Nardo-Grau", "Bohrung erst festlegen, wenn die Achse des Drehgebers gemessen ist"], quelle: [7] },
   { titel: "Knopf für Ein/Aus", art: "druck", platte: "orange", dauer: 4, stand: "plan", farbe: "orange", blick: [-34, 34, 300, 0, 0, 5],
     text: "Dieselbe Form in Orange, passend zum Zeiger auf der Skala.",
-    punkte: ["Welches orange PLA, ist noch offen", "Bohrung erst festlegen, wenn der Taster da ist"], quelle: [7] },
+    punkte: ["Zuerst ein Probedruck in Grau, danach wird das orange PLA bestellt", "Bohrung erst festlegen, wenn der Taster gemessen ist"], quelle: [7] },
   { titel: "Diffusor", art: "druck", platte: "diffusor", dauer: 5, stand: "plan", farbe: "diffusor", blick: [-34, 34, 360, 0, 0, 4],
     text: "Die Skala sitzt ohne Rahmen im Schlitz der Front und hat 1 mm breite Rillen als Striche. Zuletzt, weil ein Probedruck erst zeigen muss, wie gleichmäßig sie leuchtet.",
     punkte: ["PETG Translucent, vorher trocknen"], quelle: [17] },
 
   { kapitel: "Zusammenbau", titel: "Gewindeeinsätze einschmelzen", art: "bau", zeigt: ["front", "oben", "seite_l", "seite_r", "chassis", "rueckdeckel"], anordnung: "tisch", dauer: 8, stand: "plan", blick: [-14, 54, 1120, 0, 15, 0],
-    zuege: [["eins_front", .05, .3], ["eins_oben", .2, .45], ["eins_rueckdeckel", .35, .6], ["eins_seite_l_unten", .4, .65], ["eins_seite_l_kammer", .45, .7], ["eins_seite_r_unten", .55, .8], ["eins_seite_r_kammer", .6, .85], ["eins_chassis", .7, .95]],
+    zuege: [["eins_front", .05, .3], ["eins_oben", .2, .45], ["eins_rueckdeckel", .35, .6], ["eins_rueckdeckel_usb", .38, .63], ["eins_seite_l_unten", .4, .65], ["eins_seite_l_kammer", .45, .7], ["eins_seite_r_unten", .55, .8], ["eins_seite_r_kammer", .6, .85], ["eins_chassis", .7, .95]],
     text: "Alles, was Hitze braucht, zuerst: Danach kommt kein Lötkolben mehr in die Nähe von Display und Platinen.",
-    punkte: ["25 × M3 und 2 × M2,5 in diesem Vorschlag", "Beide Sorten von ruthex am 25.11. bestellt"], quelle: [5],
+    punkte: ["27 × M3 und 2 × M2,5 in diesem Vorschlag", "Beide Sorten von ruthex liegen da"], quelle: [5],
     marken: [["front", "Front"], ["oben", "Oberseite"], ["seite_l", "Seite links"], ["seite_r", "Seite rechts"], ["chassis", "Chassis"], ["rueckdeckel", "Rückdeckel"]] },
   { titel: "Display einlegen", art: "bau", zeigt: ["front"], dauer: 7, stand: "plan", blick: [-28, 38, 620, 0, 0, 25],
     zuege: [["display", .1, .85]],
@@ -78,7 +78,7 @@ window.KD_SCHRITTE = [
   { titel: "Bedienspalte bestücken", art: "bau", zeigt: ["front"], dauer: 8, stand: "offen", blick: [30, 42, 400, 80, 0, 15],
     zuege: [["diffusor", .05, .35], ["ledstreifen", .3, .6], ["drehgeber", .55, .9], ["taster", .6, .92], ["statusled", .65, .95]],
     text: "Der Diffusor kommt von hinten in den Schlitz der Skala, dahinter die LEDs. Darunter sitzen Drehgeber für die Lautstärke, Taster für Ein/Aus und die orange Status-LED.",
-    punkte: ["Drehgeber KY-040 liegen da, der LED-Streifen ist bestellt. Gerechnet ist noch mit angenommenen Maßen", "Wie die LEDs angesteuert werden, ist ungetestet"], quelle: [7, 17], marken: [["ledstreifen", "Leuchtleiste"], ["drehgeber", "Drehgeber"], ["taster", "Taster"]] },
+    punkte: ["Drehgeber KY-040 liegen da, der LED-Streifen auch. Gerechnet ist noch mit angenommenen Maßen", "Wie die LEDs angesteuert werden, ist ungetestet"], quelle: [7, 17], marken: [["ledstreifen", "Leuchtleiste"], ["drehgeber", "Drehgeber"], ["taster", "Taster"]] },
   { titel: "Mikrofonleiste einbauen", art: "bau", zeigt: ["oben"], dauer: 10, stand: "plan", blick: [-24, 38, 420, -10, 0, 15],
     zuege: [["membranen", .02, .2], ["dichtungen", .18, .38], ["mikrofonleiste", .36, .6], ["buegel", .58, .8], ["schr_buegel", .78, .96]],
     text: "Die Oberseite liegt auf dem Kopf. Erst die Membranen gegen Dampf und Fett, dann die Dichtringe, dann die Leiste mit der Schrift nach unten auf die zwei Stifte. Der Bügel presst alles zusammen.",
@@ -110,10 +110,14 @@ window.KD_SCHRITTE = [
   { titel: "Kabel stecken", art: "bau", zeigt: ["front"], kabel: [.05, .92], ghost: ["seite_l", "seite_r", "oben", "boden", "kammer_l", "kammer_r"], dauer: 10, stand: "plan", blick: [-38, 50, 620, 0, 0, 70],
     text: "Jetzt liegt alles offen vor dir. Alle Verbindungen haben Stecker, damit sich das Chassis wieder lösen lässt. Die Wege sind nur angedeutet.",
     punkte: ["Display an CAM/DISP 0 und 5 V, Kamera an CAM/DISP 1", "Mikrofonleiste und beide Lautsprecher an die Kernplatine", "Kernplatine per USB an den Pi, danach einmal einschalten"], quelle: [8, 18] },
+  { titel: "USB-C-Buchse einklemmen", art: "bau", zeigt: ["rueckdeckel"], dauer: 9, stand: "offen", blick: [24, 42, 230, 61, -42, 8],
+    zuege: [["rueckstoff", .02, .2], ["usbbuchse", .18, .42], ["usbklammer", .42, .68], ["schr_usb", .68, .94]],
+    text: "Der Rückdeckel liegt auf der Außenseite. Leg die Buchse in ihre Tasche. Schieb die Klammer von der Oberkante des Deckels her über das Kabel und schraub sie fest, sie drückt auf den Flansch. Außen ist keine Schraube zu sehen.",
+    punkte: ["2 × M3 × 8", "Die Wand ist an der Buchse nur 1,4 mm dick, damit der Stecker ganz hineingeht", "Flansch laut Händler 24 × 10,2 × 5 mm. Kragen und Körper sind vom Bild geschätzt: vor dem Druck messen"], quelle: [5], marken: [["usbbuchse", "USB-C-Buchse"], ["usbklammer", "Klammer"]] },
   { titel: "Rückdeckel einhängen", art: "bau", zeigt: ["front"], dauer: 7, stand: "plan", blick: [152, 30, 820, 0, 0, 75],
-    zuege: [["rueckstoff", 0, .02], ["usbbuchse", 0, .02], ["+rueckdeckel", .05, .66], ["schr_rueck", .68, .94]],
+    zuege: [["+rueckdeckel", .05, .66], ["schr_rueck", .68, .94]],
     text: "Leicht gekippt oben mit zwei Haken einhängen, dann anklappen. Die USB-C-Buchse und der schwarze Stoff hinter den Schlitzen sitzen schon darin. Unten kommt kühle Luft hinein, oben geht warme hinaus.",
-    punkte: ["2 × M3 mit Senkkopf von unten durch den Boden, die Rückseite bleibt ohne Schrauben", "Ob die Haken aus PLA Wood halten, zeigt erst das Probegehäuse", "Unten fängt der Stoff Fettdunst ab und muss sich wechseln lassen, oben kommt er erst nach der Temperaturmessung hinein", "Die Buchse ist noch nicht ausgesucht"], quelle: [5], marken: [["rueckdeckel", "Rückdeckel"]] },
+    punkte: ["2 × M3 mit Senkkopf von unten durch den Boden, die Rückseite bleibt ohne Schrauben", "Ob die Haken aus PLA Wood halten, zeigt erst das Probegehäuse", "Unten fängt der Stoff Fettdunst ab und muss sich wechseln lassen, oben kommt er erst nach der Temperaturmessung hinein", "Vor dem Anklappen das Kabel der Buchse in den UPS HAT stecken"], quelle: [5], marken: [["rueckdeckel", "Rückdeckel"]] },
   { titel: "Aufstellen, Knöpfe drauf", art: "bau", zeigt: ["front"], aufrichten: [.02, .4], dauer: 9, stand: "plan", blick: [26, 20, 640, 10, 0, 72],
     zuege: [["knopf_lautstaerke", .45, .78], ["knopf_einaus", .58, .92]],
     text: "Das Gerät kommt auf die Füße. Die Knöpfe werden zuletzt von vorn aufgesteckt.",
@@ -127,6 +131,7 @@ window.KD_SCHRITTE = [
 ];
 
 window.KD_OFFEN = [
+  ["USB-C-Buchse messen", "Flansch, Kragen und Körper der Buchse nachmessen, bevor der Rückdeckel gedruckt wird. Kragen und Körper sind vom Händlerbild geschätzt.", 5],
   ["Mikrofonleiste erproben", "Druckdatei für das Probestück bauen, drucken, Höhe der Stempel festlegen.", 6],
   ["Höhe des Pi-Stapels messen", "Mit 88 mm vom Foto geschätzt. Schon 5 mm mehr können das Einschieben verhindern.", 18],
   ["Kernplatine messen und Platz festlegen", "Lochbild und Bauhöhe fehlen. Hier steht sie links neben dem Stapel.", 4],
@@ -139,5 +144,5 @@ window.KD_OFFEN = [
   ["Stoff hinter den Schlitzen", "Bestellt ist schwarzer Bespannstoff von Dynavox für Seiten und Rückseite. Offen: wie er hält, unten auswechselbar, und ob er oben zu viel Wärme staut.", 5],
   ["Sockel befestigen", "Kleben oder schrauben. Er trägt nichts, das Gewicht steht auf den Gummifüßen.", 5],
   ["Farbe der Front", "Probedruck in PLA Elfenbeinweiß und PETG Matte White vergleichen.", 5],
-  ["Teile kaufen", "Oranges PLA, die USB-C-Buchse für den Rückdeckel und M3-Zylinderkopfschrauben für innen: 13 × M3 × 8 und 4 × M3 × 6. Die Senkkopfschrauben für den Boden sind da.", 7]
+  ["Teile kaufen", "Oranges PLA kommt erst nach einem Probedruck des Knopfs in Grau. USB-C-Buchse und M3-Set mit Zylinderkopf sind seit dem 30.12. bestellt, die Senkkopfschrauben für den Boden sind da.", 7]
 ];
