@@ -1003,7 +1003,8 @@ def aktivierung_treffer(treffer: dict) -> None:
     schwelle = treffer.get("threshold", 0.0)
     if ruf is None:
         log.info(
-            "Aktivierungswort: Treffer %.2f (Schwelle %.2f) verworfen, ein Gespräch ist dran",
+            "Aktivierungswort „%s“: Treffer %.2f (Schwelle %.2f) verworfen, ein Gespräch ist dran",
+            treffer.get("phrase", "?"),
             wert,
             schwelle,
         )

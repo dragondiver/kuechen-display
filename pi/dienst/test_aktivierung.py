@@ -196,7 +196,7 @@ def test_laden_nimmt_suchwort_sprache_und_stufe_aus_der_festlegung():
 
 
 def test_both_words_share_one_stream_and_each_has_its_own_settings():
-    """One stream: a hit on either word resets both, so one call never counts twice."""
+    """One stream: reset() after a hit clears both words."""
     m = FalscheMaschine()
     hark_laden(lambda name: m, lambda: FalschesNumpy, words=(HEY_ELEKTRA, ELEKTRA))
     assert [a for a in m.aufrufe if a[0] == "stream"] == [

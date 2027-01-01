@@ -11,7 +11,7 @@ der Anzeige wechseln.
 |---|---|---|
 | Küchen-Dienst: Seite, Bridge, Ton | `pi/dienst/dienst.py`, `vertrag.py` | Pi, Dienst `kuechen-dienst`, venv `~/kuechen-venv` |
 | Weckwort „Weiter“/„Zurück“ | `pi/dienst/weckwort.py` | im Küchen-Dienst, Modell unter `~/kuechen-display/modelle/` |
-| Aktivierungswort „Hey Elektra“ | `pi/dienst/aktivierung.py` | im Küchen-Dienst, Hark in `~/kuechen-venv`, Gewichte unter `~/.cache/hark` |
+| Aktivierungswort „Elektra“, mit oder ohne „Hey“ | `pi/dienst/aktivierung.py` | im Küchen-Dienst, Hark in `~/kuechen-venv`, Gewichte unter `~/.cache/hark-v06` |
 | Gerätewerte für die Bridge | `pi/bruecke/geraete.conf` | raspi-agent, `/etc/systemd/system/rundfunk.service.d/` |
 | Geheimnisse | nicht im Repo, 1Password `kuechen-display/.env` | Pi, `~/kuechen-display/.env` (Rechte 600); früher `~/.config/kuechen-display/geraete-token` |
 | Kameradienst | `pi/gesten/` | Pi, Dienst `kuechen-gesten`, läuft dauerhaft und startet mit dem Pi (Entscheidung 16.12.2026) |
@@ -32,7 +32,7 @@ nicht.
 | Was | Wirkung |
 |---|---|
 | Tipp aufs Mikrofon, Elektra ist aus | Gespräch beginnt, sie hört zu |
-| „Hey Elektra“, Elektra ist aus | wie der Tipp, dazu ein kurzer Gruß („Hi“, „Hey“ oder „Hallo“, zufällig); bei dunklem Display geht es zusätzlich an (Abschnitt Aktivierungswort) |
+| „Elektra“ oder „Hey Elektra“, Elektra ist aus | wie der Tipp, dazu ein kurzer Gruß („Hi“, „Hey“ oder „Hallo“, zufällig); bei dunklem Display geht es zusätzlich an (Abschnitt Aktivierungswort) |
 | Tipp, während sie spricht | sie hört sofort auf und hört wieder zu |
 | Tipp, während sie zuhört oder nachdenkt | Gespräch am Display beendet, Mikrofon zu |
 | Tipp, die Bridge ist nicht erreichbar (Mikrofon blass) | vier Sekunden „Elektra ist gerade nicht erreichbar“, es beginnt nichts (#50) |
@@ -323,8 +323,8 @@ Alles hier ist aus Quelltext und Handbuch, nicht aus einem Lauf am Gerät.
 ## Aktivierungswort „Elektra“
 
 Seit #111, Stand 01.01.2027. „Elektra“ beginnt ein Gespräch, so wie der Tipp auf die Figur, und Elektra
-grüßt dazu kurz (Abschnitt „Gruß“). „Hey Elektra“ geht weiter. Der Pi
-wertet den Ton selbst aus, es verlässt kein Ton das Gerät. Der Erkenner ist Hark (Alpha, Paket `hark-ww`,
+grüßt dazu kurz (Abschnitt „Gruß“). „Hey Elektra“ gilt weiterhin. Der Pi
+wertet den Ton selbst aus. Bis zum Treffer verlässt kein Ton das Gerät. Der Erkenner ist Hark (Alpha, Paket `hark-ww`,
 Version 0.6.0-alpha, im Skript auf einen Commit gepinnt) mit den Suchwörtern „Hey Elektra“ und „Elektra“, Sprache `de`, Stufe `balanced`. Er braucht nur numpy und
 onnxruntime, kein PyTorch.
 
@@ -342,8 +342,11 @@ weil v0.5 mit seiner eigenen Schwelle (1,5) in einer Woche 30 Mal das Wort melde
 niedrigere Werte. Kandidaten ab 1,5, die unter der Schwelle bleiben, stehen mit ihrem Wert im Journal. Mit diesen Werten
 lässt sich die Schwelle nachstellen.
 
-Das bloße „Elektra“ fällt auch mitten in Gesprächen. Dann grüßt das Display und hört zu. Spricht niemand, beendet die Bridge das
-Gespräch nach 8 Sekunden (`RUNDFUNK_RUHE_S`, Standard). Solange geht der Ton an die Bridge.
+Das bloße „Elektra“ fällt auch mitten in Gesprächen. Dann grüßt das Display und hört zu, und der Ton aus dem Raum geht an die
+Bridge und von dort an OpenAI. Spricht danach niemand, endet das Gespräch nach 8 Sekunden (`RUNDFUNK_RUHE_S`). Reden die Leute im Raum
+weiter, endet es erst, wenn Elektra 30 Sekunden lang nichts gesagt und nichts erledigt hat (`RUNDFUNK_OHNE_ANTWORT_S`). Antwortet sie,
+läuft es länger, höchstens 600 Sekunden. Der erste Satz nach dem Wecken gilt ihr auch ohne Namen, eine Antwort ist also
+möglich. Die Zeiten sind die Standardwerte der Bridge. Ein Tipp auf die Figur beendet das Gespräch sofort.
 
 | Lage | „Elektra“ oder „Hey Elektra“ |
 |---|---|
@@ -414,7 +417,11 @@ Journal. Die anderen gelten. Woher die Aufnahmen kommen: `docs/stimme-erzeugen.m
 Das Paket gibt es nicht auf PyPI, deshalb braucht der Pi `git` und Netz. Das Skript installiert nur, wenn die
 Version 0.6.0a0 noch nicht da ist, und lädt danach die Gewichte (rund 41 MB) nach `~/.cache/hark-v06` vor. Der Ordner steht
 als `HARK_CACHE_DIR` im Skript und in der Unit. Er ist nötig, weil v0.5 und v0.6 ihren Ordner gleich nennen: Im Standardordner
-`~/.cache/hark` überschreibt die zuletzt gestartete Version die Gewichte der anderen. Lizenz: Der Code steht unter MIT. Die
+`~/.cache/hark` überschreibt die zuletzt gestartete Version die Gewichte der anderen.
+
+Beim Ausrollen braucht der Pi Netz. Kann das Skript v0.6 nicht installieren, bleibt v0.5 im venv. v0.5 kennt die Grenze der
+ersten Stufe als Parameter nicht, und dann fällt auch „Hey Elektra“ aus, bis das Skript mit Netz noch einmal lief. Nach dem Ausrollen muss im Journal
+`Hark 0.6.0a0` stehen. Lizenz: Der Code steht unter MIT. Die
 v0.5-Gewichte sind laut Release-Text auf frei lizenzierten Datensätzen trainiert; eine eigene Lizenzangabe für sie
 fehlt im Repo (CC BY-NC 4.0 nennt die README nur für v0.4).
 
@@ -427,7 +434,7 @@ kein Hark und kein numpy (`pi/requirements-test.txt` bleibt wie es ist).
 ### Abschalten
 
 Nur das bloße „Elektra“ abschalten, „Hey Elektra“ bleibt: in `pi/dienst/kuechen-dienst.service` die Zeile `Environment=BARE_ELEKTRA=an`
-auf `aus` setzen und `pi/push.sh` ausführen. Das gilt auch, wenn die Zeile fehlt oder etwas anderes dort steht. Direkt auf dem Pi,
+auf `aus` setzen und `pi/push.sh` ausführen. Fehlt die Zeile oder steht dort etwas anderes, gilt ebenfalls nur „Hey Elektra“. Direkt auf dem Pi,
 bis der nächste `push.sh` die Datei zurücksetzt:
 
 ```bash
@@ -455,7 +462,8 @@ eine WAV-Datei. In den Dateien können Gespräche aus der Küche zu hören sein.
 
 Der Dateiname nennt Zeit, Wort, Hark-Version, Wert und Ergebnis, zum Beispiel
 `treffer-2027-01-02_18-04-11-250_hey-elektra_hark-0.6.0a0_2.04_verworfen.wav`. Beim bloßen Wort steht dort `elektra`.
-Werte aus v0.5 und v0.6 lassen sich nicht vergleichen. Dateien ohne Wort und Version stammen von v0.5. Das Journal nennt dazu
+Werte aus v0.5 und v0.6 lassen sich nicht vergleichen. Dateien ohne Wort und Version stammen von v0.5.
+Ein Ruf kann zwei Dateien ergeben: „verworfen“ für das eine Wort und kurz danach „erkannt“ für das andere. Beim Auswerten die Zeiten vergleichen. Das Journal nennt dazu
 den Pegel der lautesten und der leisesten Stelle. Zum Vergleich: In den Aufnahmen vom 29.11.2026 hat ein Ruf aus 3 m
 an der lautesten Stelle etwa −45 dBFS. Der ruhige Raum hat etwa −82 dBFS. Die Dateien sind also leise. Zum Anhören die Lautstärke am Mac hochdrehen.
 
@@ -491,7 +499,7 @@ ssh kuechen-display.local 'journalctl -u kuechen-dienst -f | grep -i aktivierung
 | `Aktivierungswort: Ton der Treffer wird gespeichert` | nach „bereit“: `TREFFER_TON` steht auf `an`, sonst „wird nicht gespeichert“ |
 | `Aktivierungswort: Ton gespeichert (treffer-….wav), lauteste Stelle -52 dBFS, leiseste -81 dBFS` | drei Sekunden Ton zu diesem Treffer liegen auf dem Pi (Abschnitt „Ton der Treffer anhören“) |
 | `Aktivierungswort: Ton nicht gespeichert: …` | die Datei ließ sich nicht schreiben, zum Beispiel weil die Karte voll ist; die Erkennung läuft weiter |
-| `Aktivierungswort: Treffer … verworfen, ein Gespräch ist dran` | ein Treffer kam an, während Elektra, ein Diktat oder die Wiedergabe dran waren |
+| `Aktivierungswort „…“: Treffer … verworfen, ein Gespräch ist dran` | ein Treffer kam an, während Elektra, ein Diktat oder die Wiedergabe dran waren |
 | `Aktivierungswort nicht verfügbar: …` | Paket, Gewichte oder Netz fehlten beim Start; das Aktivierungswort ist aus bis zum Neustart |
 | `Gruß bereit: gruss-hallo.wav, gruss-hey.wav, gruss-hi.wav (…)` | beim Start: diese Dateien sind geladen |
 | `Gruß nach „Hey Elektra“: Datei übersprungen: … Hz …` | beim Start: eine Datei hat das falsche Format, die anderen gelten |
