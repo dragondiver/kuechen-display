@@ -55,6 +55,7 @@ from lautstaerke import Lautstaerke, pipewire_anteil, pruefen
 from music import MusicState
 from netz import Netz, hat_route
 from rueckstand import Rueckstand, fuellstand
+from silent_trial import mode_from_environment as trial_mode
 from sperre import HINWEIS_FEHLER, Sperre
 from statisch import StatischOhneCache
 from timer import (
@@ -1052,7 +1053,7 @@ def aktivierung_faden() -> None:
     """Lädt Hark (beim ersten Start mit Netz für die Gewichte) und lässt es dann rechnen. Ein
     Fehler beim Laden kommt ins Journal, der Dienst läuft ohne Aktivierungswort weiter."""
     global aktivierung_lauscher
-    erkenner, fehler = hark_laden(clips=hit_clips)
+    erkenner, fehler = hark_laden(clips=hit_clips, trial_mode=trial_mode())
     if erkenner is None:
         log.error("Aktivierungswort nicht verfügbar: %s", fehler)
         return

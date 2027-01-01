@@ -175,7 +175,7 @@ def test_laden_nimmt_suchwort_sprache_und_stufe_aus_der_festlegung():
     assert (
         "enroll",
         "Hey Elektra",
-        {"language": "de", "sensitivity": "balanced", "threshold_override": 3.0},
+        {"language": "de", "sensitivity": "balanced", "threshold_override": 2.25},
     ) in m.aufrufe
     assert ("stream", ["ziel"]) in m.aufrufe
 
@@ -191,7 +191,7 @@ def test_weak_candidate_reaches_the_journal_but_neither_resets_nor_fires(caplog)
         assert erkenner.ton(b"x") is None
         assert m.strom.zurueckgesetzt == 0
         assert erkenner.ton(b"x")["combined_score"] == 4.66
-    assert "Treffer 1.70 verworfen, unter der Schwelle 3.00" in caplog.text
+    assert "Treffer 1.70 verworfen, unter der Schwelle 2.25" in caplog.text
 
 
 @pytest.mark.parametrize("wert", [-0.8, 1.49])

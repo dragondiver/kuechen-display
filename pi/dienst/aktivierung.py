@@ -20,6 +20,7 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass
 
+import silent_trial
 from weckwort import NACHLAUF_S
 
 log = logging.getLogger("aktivierung")
@@ -27,11 +28,13 @@ log = logging.getLogger("aktivierung")
 SUCHWORT = "Hey Elektra"
 SPRACHE = "de"
 EMPFINDLICHKEIT = "balanced"
-# Lowest score that counts as a call. With its own threshold ("balanced", 1.5) Hark reported the
-# word 30 times within a week without anybody talking afterwards, with scores from 1.51 to 2.90
-# (#211). The value has to go into Hark itself: Hark reports some calls twice, first weak and then
-# strong. Filtering afterwards would lose the call, because the first hit resets the stream.
-MINDESTWERT = 3.0
+# Lowest score that counts as a call. It belongs to Hark v0.6, whose scores are lower than those of
+# v0.5: with 2.25 the recordings give the same number of false hits as v0.5 did with 3.0 (#111,
+# 01.01.2027). The reason for a threshold of our own: with the default of v0.5 Hark reported the
+# word 30 times within a week without anybody talking afterwards (#211). The value has to go into
+# Hark itself: Hark reports some calls twice, first weak and then strong. Filtering afterwards would
+# lose the call, because the first hit resets the stream.
+MINDESTWERT = 2.25
 JOURNAL_AB = 1.5  # weaker candidates do not even reach the journal
 KANAL = 1  # Kanal 1 des XVF3800; Kanal 0 geht an die Bridge
 HARK_FAEDEN = 2
@@ -86,9 +89,10 @@ class HarkErkenner:
     """Dünne Hülle um einen Hark-Strom; nicht Teil der Tests (braucht Paket und Gewichte), dort
     steht ein Stub. Passt zu `Lauscher`: `ton` gibt den Treffer zurück, wenn es einen gab."""
 
-    def __init__(self, strom, zu_float, clips=None) -> None:
+    def __init__(self, strom, zu_float, clips=None, trial=None) -> None:
         self.strom = strom
         self.clips = clips  # HitClips: records what led to a hit (#211), or None
+        self.trial = trial  # SilentTrial: takes notes on the bare „Elektra“, or None
         # PCM16-Bytes -> float32 in [-1, 1]; kommt aus hark_laden (numpy), im Test ein Stub.
         self.zu_float = zu_float
 
@@ -101,17 +105,33 @@ class HarkErkenner:
             self.clips.frame(
                 daten
             )  # before push: Hark reports weak candidates inside it
-        treffer = self.strom.push(self.zu_float(daten))
+        proben = self.zu_float(daten)
+        treffer = self.strom.push(proben)
         if not treffer:
+            self._trial("frame", proben)
             return None
         self.strom.reset()
         bester = max(treffer, key=lambda t: t.get("combined_score", 0.0))
         if self.clips is not None:
             self.clips.save(bester.get("combined_score", 0.0), accepted=True)
+        self._trial("wake_word")
         return bester
+
+    def _trial(self, step: str, *args) -> None:
+        """An exception here would switch the wake word off (Lauscher), so the trial ends instead."""
+        if self.trial is None:
+            return
+        try:
+            getattr(self.trial, step)(*args)
+        except Exception:
+            log.exception(
+                "Aktivierungswort-Probe ausgefallen, sie ist aus bis zum Neustart"
+            )
+            self.trial = None
 
     def zuruecksetzen(self) -> None:
         self.strom.reset()
+        self._trial("reset")  # before clear: a waiting hit still needs its sound
         if self.clips is not None:
             self.clips.clear()
 
@@ -128,7 +148,7 @@ def zu_schwach(info: dict) -> None:
 
 
 def hark_laden(
-    importieren=None, numpy_laden=None, clips=None
+    importieren=None, numpy_laden=None, clips=None, trial_mode="aus"
 ) -> tuple[HarkErkenner | None, str | None]:
     """Lädt Hark und die Gewichte. Gibt (Erkenner, None) oder (None, Fehlertext) zurück.
 
@@ -174,4 +194,5 @@ def hark_laden(
     def zu_float(daten: bytes):
         return np.frombuffer(daten, dtype=np.int16).astype(np.float32) / 32768.0
 
-    return HarkErkenner(strom, zu_float, clips), None
+    trial = silent_trial.load(maschine, trial_mode, clips)
+    return HarkErkenner(strom, zu_float, clips, trial), None

@@ -10,7 +10,14 @@ import dienst
 import hit_clips
 import pytest
 from aktivierung import HarkErkenner, hark_laden
-from hit_clips import FRAMES, MAX_AGE_S, MAX_FILES, HitClips, clips_from_environment
+from hit_clips import (
+    FRAMES,
+    MAX_AGE_S,
+    MAX_FILES,
+    MAX_TRIAL_FILES,
+    HitClips,
+    clips_from_environment,
+)
 from test_aktivierung import FalscheMaschine, FalscherStrom, FalschesNumpy, treffer
 from vertrag import RAHMEN_PROBEN
 
@@ -131,6 +138,31 @@ def test_cleanup_keeps_the_50_newest(clips):
     assert left[-1] == f"treffer-{MAX_FILES - 1:03}.wav"
 
 
+def test_trial_keeps_20_files_and_never_pushes_out_the_wake_word(clips):
+    now = 2_000_000_000.0
+    for i in range(60):  # the newest 60 are all from the trial
+        old_file(clips, f"treffer-t{i:03}_elektra_hark-1_2.00_erkannt.wav", now - i)
+    for i in range(35):
+        name = f"treffer-w{i:03}_hey-elektra_hark-1_2.00_erkannt.wav"
+        old_file(clips, name, now - 100 - i)
+    clips.cleanup(now)
+    left = [p.name for p in files(clips)]
+    assert sum("_elektra_" in n for n in left) == MAX_TRIAL_FILES
+    assert sum("_hey-elektra_" in n for n in left) == MAX_FILES - MAX_TRIAL_FILES
+    assert "treffer-t000_elektra_hark-1_2.00_erkannt.wav" in left
+
+
+def test_file_name_carries_word_and_hark_version(clips, monkeypatch):
+    monkeypatch.setattr(hit_clips.metadata, "version", lambda name: "0.6.0a0")
+    clips.frame(frame(1))
+    assert clips.save(2.5, accepted=True).name.endswith(
+        "_hey-elektra_hark-0.6.0a0_2.50_erkannt.wav"
+    )
+    assert clips.save(1.8, accepted=True, word="elektra").name.endswith(
+        "_elektra_hark-0.6.0a0_1.80_erkannt.wav"
+    )
+
+
 def test_cleanup_leaves_foreign_files_alone(clips):
     foreign = old_file(clips, "notiz.wav", 0.0)
     clips.cleanup(2_000_000_000.0)
@@ -201,8 +233,9 @@ def test_service_hands_the_clips_to_hark(monkeypatch):
     monkeypatch.setattr(
         dienst, "hark_laden", lambda **kw: got.update(kw) or (None, "x")
     )
+    monkeypatch.delenv("ELEKTRA_TRIAL", raising=False)
     dienst.aktivierung_faden()
-    assert got == {"clips": dienst.hit_clips}
+    assert got == {"clips": dienst.hit_clips, "trial_mode": "aus"}
 
 
 def test_service_cleans_up_even_when_recording_is_off(monkeypatch):

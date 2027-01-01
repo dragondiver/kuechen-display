@@ -7,9 +7,9 @@ Diese Seite beschreibt die Werkzeuge, mit denen sich das Aktivierungswort prüfe
 ## Was entschieden ist
 
 - Das Wort ist „Hey Elektra“. Florian hat das am 29.11.2026 festgelegt und am 06.12.2026 bestätigt.
-- Den Erkenner liefert [Hark](https://github.com/pioborgelt/hark), Version v0.5.0-alpha (Commit `4d3b43c709db95c43c8f1d7582c91c6888fc3959`). Suchwort „Hey Elektra“, Sprache `de`, Stufe `balanced`.
+- Den Erkenner liefert [Hark](https://github.com/pioborgelt/hark), Version v0.6.0-alpha (Commit `7c225e92b09c74ee508ae8ef543716b806be3cad`). Suchwort „Hey Elektra“, Sprache `de`, Stufe `balanced`. Die Messungen auf dieser Seite sind von v0.5, soweit nichts anderes dabeisteht.
 - Hark hört auf Kanal 1 des XVF3800. Das Gespräch mit der Bridge bleibt auf Kanal 0.
-- Das bloße Wort „Elektra“ ist aus 3 m auf Kanal 1 zu unsicher. Live trafen 3 von 10 Rufen.
+- Das bloße Wort „Elektra“ war mit v0.5 aus 3 m zu unsicher, live trafen 3 von 10 Rufen. Mit v0.6 waren es am 01.01.2027 zehn von zehn. Ob es bei Gesprächen falsch auslöst, misst die [stille Probe](stimme-und-geste.html#stille-probe-für-elektra-ohne-hey).
 - Vosk bleibt für „Weiter“ und „Zurück“ (#89). openWakeWord mit eigenem Modell und Porcupine sind raus.
 
 Der Schalter im Dienst heißt `AKTIVIERUNG=an|aus`. Er steht in `pi/dienst/kuechen-dienst.service`. Wie er sich umlegen lässt, steht im Abschnitt „Aktivierungswort „Hey Elektra““ von [Stimme auf dem Display](stimme-und-geste.html#aktivierungswort-hey-elektra).
@@ -190,7 +190,7 @@ Hark läuft auf dem Pi in einem eigenen venv neben dem Küchen-Dienst. Der Diens
 ssh kuechen-display.local 'python3 -m venv ~/hark5-venv && ~/hark5-venv/bin/pip install "hark-ww @ git+https://github.com/pioborgelt/hark.git@v0.5.0-alpha"'
 ```
 
-Das Tag `v0.5.0-alpha` ist der Commit, den `pi/install-kiosk.sh` für den Dienst festlegt. Nach `pi/push.sh` liegen die Werkzeuge unter `~/kuechen-display/werkzeuge/`.
+Der Dienst nutzt v0.6 mit eigenem Gewichte-Ordner. Wer v0.6 von Hand startet, setzt davor `HARK_CACHE_DIR=~/.cache/hark-v06`, sonst überschreibt es die Gewichte von v0.5 in `~/.cache/hark`. Nach `pi/push.sh` liegen die Werkzeuge unter `~/kuechen-display/werkzeuge/`.
 
 ### Zählen
 

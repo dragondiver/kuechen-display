@@ -1,11 +1,13 @@
-"""Short recordings of what Hark took for „Hey Elektra“ (kuechen-display#211).
+"""Short recordings of what Hark took for „Hey Elektra“ or „Elektra“ (kuechen-display#211, #111).
 
 The display reported the wake word about 30 times a week without anybody calling, and nobody knew
 what it had heard. For every hit, and for every candidate that reaches the journal, this module
 writes the last three seconds of channel 1 to a WAV file on the Pi, so that somebody can listen.
 
 Florian decided on 01.01.2027: three seconds per hit, on the Pi only, at most 50 files, deleted
-after 14 days. The switch is TREFFER_TON in the unit; without it nothing is recorded.
+after 14 days. The switch is TREFFER_TON in the unit; without it nothing is recorded. The silent
+trial of the bare word (silent_trial.py) shares the 50 files and gets at most 20 of them, so that it
+cannot push out the recordings of „Hey Elektra“.
 
 The last three seconds always sit in memory. They only reach the disk on a hit or a candidate. A
 failing recording must never stop the wake word or the service, so every error ends here as a line
@@ -23,8 +25,10 @@ import wave
 from array import array
 from collections import deque
 from datetime import datetime
+from importlib import metadata
 from pathlib import Path
 
+from silent_trial import FILE_WORD
 from vertrag import RAHMEN_PROBEN
 
 log = logging.getLogger("hit_clips")
@@ -32,9 +36,11 @@ log = logging.getLogger("hit_clips")
 RATE = 16000
 SECONDS = 3.0
 MAX_FILES = 50
+MAX_TRIAL_FILES = 20  # of these 50
 MAX_AGE_S = 14 * 24 * 3600
 CLEANUP_INTERVAL_S = 3600
 PATTERN = "treffer-*.wav"  # cleanup touches nothing else in the folder
+TRIAL_PART = f"_{FILE_WORD}_"  # „_hey-elektra_“ does not contain it
 FRAMES = round(SECONDS * RATE / RAHMEN_PROBEN)
 LOUD_FRAMES = 3  # about 0.2 s, roughly a syllable
 SILENCE_DBFS = -100.0
@@ -60,6 +66,14 @@ def levels(frames: list[bytes]) -> tuple[float, float]:
     return dbfs(loudest), dbfs(min(powers))
 
 
+def hark_version() -> str:
+    """Scores of different versions cannot be compared, so the file name carries the version."""
+    try:
+        return metadata.version("hark-ww")
+    except metadata.PackageNotFoundError:
+        return "unbekannt"
+
+
 class HitClips:
     """Keeps the last seconds in memory and writes them on a hit. `frame`, `clear` and `save` run
     in the Hark thread; `cleanup` also runs in a thread of its own."""
@@ -77,21 +91,24 @@ class HitClips:
         """After a pause the older sound does not belong to the next hit."""
         self.frames.clear()
 
-    def save(self, score: float, accepted: bool) -> Path | None:
+    def save(
+        self, score: float, accepted: bool, word: str = "hey-elektra"
+    ) -> Path | None:
         if not self.enabled or not self.frames:
             return None
         try:
-            return self._write(score, accepted)
+            return self._write(score, accepted, word)
         except Exception:  # an exception here would switch the wake word off (Lauscher)
             log.exception("Aktivierungswort: Ton nicht gespeichert")
             return None
 
-    def _write(self, score: float, accepted: bool) -> Path | None:
+    def _write(self, score: float, accepted: bool, word: str) -> Path | None:
         frames = list(self.frames)
         loudest, quietest = levels(frames)
         stamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S-%f")[:-3]
         kind = "erkannt" if accepted else "verworfen"
-        path = self.folder / f"treffer-{stamp}_{score:.2f}_{kind}.wav"
+        name = f"treffer-{stamp}_{word}_hark-{hark_version()}_{score:.2f}_{kind}.wav"
+        path = self.folder / name
         buffer = io.BytesIO()
         with wave.open(buffer, "wb") as wav:
             wav.setnchannels(1)
@@ -122,8 +139,8 @@ class HitClips:
         return path
 
     def cleanup(self, now: float | None = None) -> None:
-        """Deletes recordings older than 14 days and the oldest ones beyond 50. Also works when
-        recording is switched off, so that old files still go away."""
+        """Deletes recordings older than 14 days and the oldest ones beyond 50 (the trial: 20). Also
+        works when recording is switched off, so that old files still go away."""
         now = time.time() if now is None else now
         try:
             files = []
@@ -133,9 +150,18 @@ class HitClips:
                 except FileNotFoundError:
                     continue  # the other thread was faster
             files.sort(reverse=True)
-            for index, (changed, path) in enumerate(files):
-                if index >= MAX_FILES or now - changed > MAX_AGE_S:
+            kept = trial = 0
+            for changed, path in files:
+                is_trial = TRIAL_PART in path.name
+                if (
+                    kept >= MAX_FILES
+                    or now - changed > MAX_AGE_S
+                    or (is_trial and trial >= MAX_TRIAL_FILES)
+                ):
                     path.unlink(missing_ok=True)
+                    continue
+                kept += 1
+                trial += is_trial
         except Exception:  # in its own thread an exception would end the service
             log.exception("Aktivierungswort: Aufräumen fehlgeschlagen")
 

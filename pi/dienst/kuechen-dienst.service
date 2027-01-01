@@ -15,6 +15,10 @@ Environment=WECKWORT=an
 Environment=AKTIVIERUNG=an
 # Drei Sekunden Ton je Treffer des Aktivierungsworts auf dem Pi speichern (#211): an oder aus. Anleitung: docs/stimme-und-geste.md
 Environment=TREFFER_TON=an
+# Stille Probe für das bloße „Elektra“ (#111): aus, an (nur Journal) oder ton (Journal und Ton). Anleitung: docs/stimme-und-geste.md
+Environment=ELEKTRA_TRIAL=ton
+# Eigener Ordner für die Gewichte von Hark v0.6: v0.5 und v0.6 überschreiben sich sonst gegenseitig. Steht auch in install-kiosk.sh.
+Environment=HARK_CACHE_DIR=/home/florian/.cache/hark-v06
 # Geheimnisse (HA_TOKEN, RUNDFUNK_GERAETE_TOKEN) aus dem 1Password-Environment kuechen-display,
 # auf den Pi gebracht mit heim-agent/deploy/pi-env-push.sh. Das Minus: ohne die Datei startet
 # der Dienst trotzdem und nimmt die alten Token-Dateien unter ~/.config/kuechen-display/.
