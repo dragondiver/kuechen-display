@@ -14,7 +14,7 @@ lädt den Kiosk. Es ersetzt die einzelnen rsync-Zeilen, die vorher in den Anleit
 ## Erst ansehen, was sich ändern würde
 
 ```bash
-NUR_ZEIGEN=1 pi/push.sh
+pi/push.sh --nur-zeigen
 ```
 
 Das ändert nichts auf dem Pi. Zeilen mit `<` würden übertragen, Zeilen mit `*deleting` würden
@@ -86,5 +86,8 @@ Chromium startet.
 ## Anderes Ziel
 
 ```bash
-ZIEL=anderer-pi.local PFAD=kuechen-display pi/push.sh
+pi/push.sh --ziel anderer-pi.local
 ```
+
+Ein unbekanntes Argument bricht ab, bevor etwas auf den Pi geht. Die Variablen `ZIEL` und `NUR_ZEIGEN` vor dem Aufruf
+gehen weiterhin, `PFAD` (Ordner auf dem Pi) gibt es nur als Variable.
