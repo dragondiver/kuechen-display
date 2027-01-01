@@ -30,7 +30,7 @@ Maße und Form stehen in `gehaeuse/aufbau/teile.py`. Nach einer Änderung `teile
 
 Wohin ein Teil beim Zerlegen fährt und wann, steht in `exploded.js` in der Tabelle `OFFSETS`. Ein neues Teil ohne
 Eintrag fährt mit seiner Baugruppe mit. Schrauben zeigt die Projektseite nicht. Farben stehen in `MATERIALS`,
-fehlt eine, bleibt das Teil grau und die Browser-Konsole nennt den Namen.
+fehlt eine, bleibt das Teil grau und die Browser-Konsole nennt das Material.
 
 ## Bevor neue Bilder hineinkommen
 

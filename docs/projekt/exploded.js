@@ -6,7 +6,7 @@ window.kdExploded = (function () {
 
 /* part: [x, y, z offset in mm when fully exploded, start, end]
    Axes as in the CAD file: x to the right, y to the back, z up. Start and end are shares of the
-   whole motion. A part that sits further out starts earlier, so no part passes through the one in front of it. */
+   whole motion. A part that sits further out starts earlier, so the device opens from the outside in. */
 var OFFSETS = {
   knopf_lautstaerke: [0, -215, 0, 0, .5], knopf_einaus: [0, -215, 0, .04, .54],
   rueckdeckel: [0, 250, 0, 0, .56], rueckstoff: [0, 234, 0, .03, .6], usbbuchse: [0, 225, 0, .03, .6],
@@ -69,7 +69,7 @@ function quad(corners, material) {
 }
 
 /* Which part a part without its own offset moves with: a threaded insert with the part it sits in,
-   anything else with its assembly. Returns null for parts that do not belong to the device (test prints). */
+   anything else with its assembly. Returns null if there is none. */
 function carrier(name, groups) {
   if (OFFSETS[name]) return name;
   var insert = /^eins_(.+)$/.exec(name), host = insert && insert[1];
@@ -97,7 +97,9 @@ return function (screenMaterial, woodMaterial) {
 
   Object.keys(data.teile).forEach(function (name) {
     if (/^schr_/.test(name)) return; // screws would hang in the air without their threads
-    var by = carrier(name, groups); if (!by) return;
+    if (/^(probe|fertig)_/.test(name)) return; // test prints and the bench stand are not part of the device
+    var by = carrier(name, groups);
+    if (!by) { console.warn("exploded.js: part " + name + " belongs to no assembly and is not shown"); return; }
     var o = new THREE.Group();
     data.teile[name].netze.forEach(function (m) { o.add(new THREE.Mesh(geometry(raw, m[1], m[2], m[3]), material(m[0]))); });
     parts[name] = { object: o, offset: OFFSETS[by], centre: data.teile[name].mitte };
@@ -113,6 +115,20 @@ return function (screenMaterial, woodMaterial) {
   [["seite_l", -116.5], ["seite_r", 116.5]].forEach(function (s) {
     var disc = new THREE.Mesh(new THREE.CircleGeometry(33, 48), dark);
     disc.rotation.y = Math.PI / 2; disc.position.set(s[1], 10, 52); parts[s[0]].object.add(disc);
+  });
+
+  /* Microphone holes: 2 mm wide, dark for the same reason. Positions as in teile.py (MIK_PORTS). */
+  [-49.55, -16.55, 16.45, 49.45].forEach(function (x) {
+    var disc = new THREE.Mesh(new THREE.CircleGeometry(1.2, 24), dark);
+    disc.position.set(-16.3 + x, data.mik.y - .1, 150 * SIN - .05); parts.oben.object.add(disc);
+  });
+
+  /* Shadow in the gap between knob and front, 0.7 mm wide. It fades as soon as the knob comes off. */
+  var gaps = [["knopf_lautstaerke", 47], ["knopf_einaus", 27]].map(function (k) {
+    var m = dark.clone(); m.transparent = true;
+    var disc = new THREE.Mesh(new THREE.CircleGeometry(6.7, 48), m);
+    disc.rotation.x = TILT; disc.position.copy(onFront(93, k[1], -.1)); parts.front.object.add(disc);
+    return { knob: k[0], disc: disc };
   });
 
   /* Scale: dark ticks in the grooves of the diffuser, and the pointer */
@@ -133,6 +149,10 @@ return function (screenMaterial, woodMaterial) {
         var o = parts[name].offset, t = smooth(clamp((e - o[3]) / (o[4] - o[3])));
         parts[name].object.position.set(o[0] * t, o[1] * t, o[2] * t);
       }
+      gaps.forEach(function (g) {
+        var away = Math.abs(parts[g.knob].object.position.y - parts.front.object.position.y);
+        g.disc.material.opacity = clamp(1 - away / 12); g.disc.visible = away < 12;
+      });
     },
     /* 0 = lights off, 1 = on */
     power: function (p) { glow.forEach(function (g) { g[0].emissiveIntensity = g[1] * p; }); pointer.opacity = p; },

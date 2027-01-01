@@ -308,7 +308,7 @@
 
   <div class="schluss">
     <a class="los" href="https://github.com/dragondiver/kuechen-display"><span lang="de">Repository auf GitHub</span><span lang="en">Repository on GitHub</span> ›</a>
-    <span><span lang="de">MIT-Lizenz · Das 3D-Modell dieser Seite wird direkt aus dem Skript im Repository exportiert.</span><span lang="en">MIT licence · The 3D model on this page is exported directly from the script in the repository.</span></span>
+    <span><span lang="de">MIT-Lizenz · Das 3D-Modell dieser Seite kommt direkt aus einem Python-Skript im Repository.</span><span lang="en">MIT licence · The 3D model on this page comes directly from a Python script in the repository.</span></span>
   </div>
 </section>
 </main>
@@ -349,7 +349,7 @@ var TEILE = [
   { k: "ls_l", n: { de: "Zwei Lautsprecher FRS 7", en: "Two FRS 7 speakers" }, d: { de: "66,5 × 66,5 mm, 32 mm tief, nachgemessen. In Reihe an der Audio-Platine.", en: "66.5 × 66.5 mm, 32 mm deep, measured. Wired in series to the audio board." }, p: 23.88 },
   { k: "front", n: { de: "Kamera und Frontplatte", en: "Camera and front panel" }, d: { de: "Camera Module 3 Wide im weißen Rahmen. Platte aus mattem PLA.", en: "Camera Module 3 Wide in the white bezel. Panel in matte PLA." }, p: 39.90, ca: 20 },
   { k: "holz_l", n: { de: "Holzmantel", en: "Wood shell" }, d: { de: "Seiten, Oberseite und Rückdeckel aus PLA Wood, Lautsprecher hinter Langlöchern.", en: "Sides, top and back cover in PLA Wood, speakers behind slots." }, ca: 28 },
-  { k: "schale", n: { de: "Chassis, Boden und Innenteile", en: "Chassis, floor and inner parts" }, d: { de: "Das rote Chassis trägt Pi und Akku und lässt sich nach hinten herausziehen. Dazu Displayhalter, Lautsprecherkammern und Sockel.", en: "The red chassis carries the Pi and battery and slides out at the back. Plus the display bracket, speaker chambers and base." }, ca: 20 }
+  { k: "schale", n: { de: "Chassis, Boden und Innenteile", en: "Chassis, floor and inner parts" }, d: { de: "Das rote Chassis trägt Pi, Akku und Audio-Platine und lässt sich nach hinten herausziehen. Displayhalter, Lautsprecherkammern und Sockel gehören auch dazu.", en: "The red chassis carries the Pi, battery and audio board and slides out at the back. The display bracket, speaker chambers and base also belong to this group." }, ca: 20 }
 ];
 function teilPreis(t) {
   if (t.set) return SPR() === "de" ? "im Set oben" : "in set above";
@@ -662,7 +662,8 @@ function initialisiere3D() {
     var holzMat = new THREE.MeshStandardMaterial({ map: holzTextur(), roughness: .68, metalness: 0, side: THREE.DoubleSide });
     tex = new THREE.CanvasTexture(bs); tex.encoding = THREE.sRGBEncoding; tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
     screenMat = new THREE.MeshBasicMaterial({ map: tex, toneMapped: false, color: new THREE.Color(startHell, startHell, startHell) });
-    modell = window.kdExploded(screenMat, holzMat); modell.power(startHell); szene.add(modell.group);
+    try { modell = window.kdExploded(screenMat, holzMat); } catch (e) { console.error(e); return ersatz(); }
+    modell.power(startHell); szene.add(modell.group);
     zeichne();
     baueMarken();
     cv.classList.add("bereit"); $("#bild-ersatz").hidden = true;
