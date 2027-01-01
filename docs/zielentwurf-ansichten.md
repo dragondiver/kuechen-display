@@ -32,10 +32,13 @@ uv run --with playwright --with pillow python gehaeuse/zielentwurf/projektseite.
 
 Das Skript öffnet die Projektseite im installierten Google Chrome ohne Fenster, dreht das
 Modell in 45°-Schritten und legt neun Bilder und ein Übersichtsblatt nach
-`gehaeuse/zielentwurf/projektseite/`. Diese Bilder liegen im Repo, weil sie den
-festgelegten Stand zeigen.
+`gehaeuse/zielentwurf/projektseite_aktuell/`. Der Ordner steht in `.gitignore`.
+
+Die Bilder in `gehaeuse/zielentwurf/projektseite/` sind vom 23.12.2026 und zeigen den festgelegten
+Stand. Sie stammen vom Blender-Modell. Die Projektseite zeigt seit #224 die Teile der
+[Aufbau-Animation](aufbau-animation.md), deshalb überschreibt das Skript sie nicht.
 
 ## Wenn sich das Modell ändert
 
 Erst `blender -b -P werkzeuge/modell_exportieren.py` laufen lassen, das schreibt
-`docs/projekt/modell.js` neu. Danach den Befehl aus Schritt 1 wiederholen.
+`docs/projekt/modell.js` neu. Danach den Befehl aus Schritt 1 wiederholen. Die Projektseite ändert sich dadurch nicht.

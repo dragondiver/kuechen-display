@@ -36,7 +36,7 @@
     <section class="block auftakt" id="start" data-az="-34" data-el="17" data-dist="0.74" data-e="0">
       <p class="etikett"><span lang="de">Bauprojekt · Stand 28. Dezember 2026</span><span lang="en">Build log · as of 28 December 2026</span></p>
       <h1><span lang="de">Küchen-Display</span><span lang="en">Kitchen Display</span></h1>
-      <p class="satz"><span lang="de">Ich baue einen Bildschirm für unsere Küche: Uhr, Wetter, Termine und ein Sprachassistent, bedient per Touch, Stimme und Handgeste. Das Gehäuse orientiert sich am Braun RT 20 von 1961, einem Radio, das ich sehr bewundere. Ich beschreibe es als Python-Skript für Blender und drucke es in Teilen. <strong>Das Modell <span class="nur-breit">rechts</span><span class="nur-schmal">oben</span> ist direkt aus diesem Skript exportiert und lässt sich durch Ziehen drehen.</strong></span><span lang="en">I am building a display for our kitchen: clock, weather, calendar and a voice assistant, operated by touch, voice and hand gestures. The enclosure follows the Braun RT 20 from 1961, a radio I greatly admire. I describe it as a Python script for Blender and print it in parts. <strong>The model <span class="nur-breit">on the right</span><span class="nur-schmal">above</span> is exported directly from that script; drag to rotate it.</strong></span></p>
+      <p class="satz"><span lang="de">Ich baue einen Bildschirm für unsere Küche: Uhr, Wetter, Termine und ein Sprachassistent, bedient per Touch, Stimme und Handgeste. Das Gehäuse orientiert sich am Braun RT 20 von 1961, einem Radio, das ich sehr bewundere. Ich beschreibe es in Python-Skripten und drucke es in Teilen. <strong>Das Modell <span class="nur-breit">rechts</span><span class="nur-schmal">oben</span> kommt direkt aus einem dieser Skripte und lässt sich durch Ziehen drehen.</strong></span><span lang="en">I am building a display for our kitchen: clock, weather, calendar and a voice assistant, operated by touch, voice and hand gestures. The enclosure follows the Braun RT 20 from 1961, a radio I greatly admire. I describe it in Python scripts and print it in parts. <strong>The model <span class="nur-breit">on the right</span><span class="nur-schmal">above</span> comes directly from one of these scripts; drag to rotate it.</strong></span></p>
       <div class="massreihe" data-aria-de="Maße" data-aria-en="Dimensions">
         <span><b>235 × 105 × 145</b> mm</span><span><b>75°</b> <i lang="de">Neigung</i><i lang="en">tilt</i></span><span><b>8″</b> · 1280 × 800</span><span><b>4</b> <i lang="de">Mikrofone</i><i lang="en">microphones</i></span>
       </div>
@@ -114,7 +114,7 @@
     <section class="block" id="innen" data-az="-56" data-el="22" data-dist="1.42" data-e="1" data-labels="1">
       <p class="etikett"><span lang="de">Bauteile</span><span lang="en">Components</span></p>
       <h2><span lang="de">Zehn Baugruppen, überwiegend Standardteile.</span><span lang="en">Ten assemblies, mostly off-the-shelf parts.</span></h2>
-      <p class="satz"><span lang="de">Die Explosionsansicht zeigt, wie ich die Teile im Gehäuse anordnen will; die genaue Lage vermesse ich nach dem Tischtest. Eine Zeile der Liste hebt das Teil im Modell hervor.</span><span lang="en">The exploded view shows how I intend to arrange the parts inside the enclosure; I will measure exact positions after the bench test. Each row in the list highlights its part in the model.</span></p>
+      <p class="satz"><span lang="de">Die Explosionsansicht zeigt, wie ich die Teile im Gehäuse anordnen will; die genaue Lage vermesse ich nach dem Tischtest. Schrauben fehlen im Bild. Eine Zeile der Liste hebt das Teil im Modell hervor. Den Zusammenbau Schritt für Schritt zeigt der <a href="../entwuerfe/aufbau/">Aufbau in 3D</a>.</span><span lang="en">The exploded view shows how I intend to arrange the parts inside the enclosure; I will measure exact positions after the bench test. Screws are not shown. Each row in the list highlights its part in the model. The <a href="../entwuerfe/aufbau/">3D assembly</a> shows the build step by step (in German).</span></p>
       <ul class="teile" id="teile"></ul>
       <p class="gedacht"><span lang="de">Preise: was ich tatsächlich bezahlt habe, ohne Versand. „ca.“ heißt: noch nicht gekauft.</span><span lang="en">Prices: what I actually paid, excluding shipping. “approx.” means not yet bought.</span></p>
     </section>
@@ -308,15 +308,14 @@
 
   <div class="schluss">
     <a class="los" href="https://github.com/dragondiver/kuechen-display"><span lang="de">Repository auf GitHub</span><span lang="en">Repository on GitHub</span> ›</a>
-    <span><span lang="de">MIT-Lizenz · Das 3D-Modell dieser Seite wird direkt aus dem Skript im Repository exportiert.</span><span lang="en">MIT licence · The 3D model on this page is exported directly from the script in the repository.</span></span>
+    <span><span lang="de">MIT-Lizenz · Das 3D-Modell dieser Seite kommt direkt aus einem Python-Skript im Repository.</span><span lang="en">MIT licence · The 3D model on this page comes directly from a Python script in the repository.</span></span>
   </div>
 </section>
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js"></script>
-<script src="modell.js"></script>
+<script src="exploded.js"></script>
 <script>
 (function () {
 "use strict";
@@ -350,19 +349,13 @@ var TEILE = [
   { k: "ls_l", n: { de: "Zwei Lautsprecher FRS 7", en: "Two FRS 7 speakers" }, d: { de: "66,5 × 66,5 mm, 32 mm tief, nachgemessen. In Reihe an der Audio-Platine.", en: "66.5 × 66.5 mm, 32 mm deep, measured. Wired in series to the audio board." }, p: 23.88 },
   { k: "front", n: { de: "Kamera und Frontplatte", en: "Camera and front panel" }, d: { de: "Camera Module 3 Wide im weißen Rahmen. Platte aus mattem PLA.", en: "Camera Module 3 Wide in the white bezel. Panel in matte PLA." }, p: 39.90, ca: 20 },
   { k: "holz_l", n: { de: "Holzmantel", en: "Wood shell" }, d: { de: "Seiten, Oberseite und Rückdeckel aus PLA Wood, Lautsprecher hinter Langlöchern.", en: "Sides, top and back cover in PLA Wood, speakers behind slots." }, ca: 28 },
-  { k: "schale", n: { de: "Innere Schale und Sockel", en: "Inner tray and base" }, d: { de: "Trägt die Technik. Probedrucke zuerst in Grau.", en: "Carries the electronics. Test prints in grey first." }, ca: 20 }
+  { k: "schale", n: { de: "Chassis, Boden und Innenteile", en: "Chassis, floor and inner parts" }, d: { de: "Das rote Chassis trägt Pi, Akku und Audio-Platine und lässt sich nach hinten herausziehen. Displayhalter, Lautsprecherkammern und Sockel gehören auch dazu.", en: "The red chassis carries the Pi, battery and audio board and slides out at the back. The display bracket, speaker chambers and base also belong to this group." }, ca: 20 }
 ];
 function teilPreis(t) {
   if (t.set) return SPR() === "de" ? "im Set oben" : "in set above";
   if (t.p != null && t.ca != null) return euro(t.p) + " + " + ca(t.ca);
   return t.p != null ? euro(t.p) : ca(t.ca);
 }
-var EXPLOSION = {
-  front: [0, .05, .17], display: [0, .028, .085], screen: [0, .028, .085],
-  mikro: [0, .205, -.005], kern: [0, .085, -.115], pi: [0, .085, .005], ups: [0, .045, .005], akku: [0, -.01, .01],
-  ls_l: [-.11, .02, 0], ls_r: [.11, .02, 0],
-  holz_l: [-.185, .02, 0], holz_r: [.185, .02, 0], holz_oben: [0, .27, -.02], holz_hinten: [0, .035, -.21], schale: [0, -.21, -.05]
-};
 var STEMPEL = {
   verworfen: { de: "verworfen", en: "discarded" }, grundform: { de: "Grundform", en: "basic shape" }, stil: { de: "Stil gesetzt", en: "style set" },
   uebernommen: { de: "übernommen", en: "adopted" }, zwischen: { de: "Zwischenstand", en: "interim" }, acht: { de: "später 8 Zoll", en: "later 8 inch" },
@@ -416,7 +409,7 @@ var PHASEN = [
   ["p3", { de: "Kabel, Kleinteile", en: "Cables, small parts" }, 105, true], ["p4", { de: "Filament, Probedrucke", en: "Filament, test prints" }, 85, true],
   ["p5", { de: "Oberfläche", en: "Finish" }, 20, true]
 ];
-var MARKEN = [["display", { de: "Display", en: "Display" }], ["mikro", { de: "Mikrofone", en: "Microphones" }], ["kern", { de: "Audio-Platine", en: "Audio board" }], ["pi", { de: "Pi 5", en: "Pi 5" }], ["ups", { de: "Akku-Board", en: "Battery board" }], ["akku", { de: "Zellen", en: "Cells" }], ["ls_l", { de: "Lautsprecher", en: "Speakers" }], ["front", { de: "Frontplatte", en: "Front panel" }], ["holz_l", { de: "Holzmantel", en: "Wood shell" }], ["schale", { de: "Schale", en: "Tray" }]];
+var MARKEN = [["display", { de: "Display", en: "Display" }], ["mikro", { de: "Mikrofone", en: "Microphones" }], ["kern", { de: "Audio-Platine", en: "Audio board" }], ["pi", { de: "Pi 5", en: "Pi 5" }], ["ups", { de: "Akku-Board", en: "Battery board" }], ["akku", { de: "Zellen", en: "Cells" }], ["ls_l", { de: "Lautsprecher", en: "Speakers" }], ["front", { de: "Frontplatte", en: "Front panel" }], ["holz_l", { de: "Holzmantel", en: "Wood shell" }], ["schale", { de: "Boden", en: "Floor" }]];
 var SAETZE = {
   erinnerung: { de: "In 20 Minuten Chorprobe.", en: "Choir practice in 20 minutes." },
   frage: { de: "Hört zu: „Was steht heute noch an?“", en: "Listening: “What's left for today?”" },
@@ -626,7 +619,7 @@ function baueTeile() {
 function heiss(k) { $$(".marke").forEach(function (m) { m.classList.toggle("heiss", m.dataset.k === k); }); }
 
 /* ---------- 3D ---------- */
-var tex = null, renderer, szene, kamera, modell, teile = {}, schatten, startHell = ruhig ? 1 : 0, screenMat = null, skalaMat = null, marken = [];
+var tex = null, renderer, szene, kamera, modell, schatten, startHell = ruhig ? 1 : 0, screenMat = null, marken = [];
 var ziel = { az: -34, el: 17, dist: .74, e: 0, tx: 0, labels: 0 }, ist = { az: -34, el: 17, dist: .74, e: 0, tx: 0, labels: 0 };
 var dreh = { az: 0, el: 0 }, zieht = false, laeuft = false;
 var blocks = $$(".block");
@@ -642,13 +635,8 @@ function holzTextur() {
   }
   var t = new THREE.CanvasTexture(k); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.encoding = THREE.sRGBEncoding; t.anisotropy = 8; return t;
 }
-function uvAus(mesh, fn) {
-  var g = mesh.geometry, p = g.attributes.position, uv = new Float32Array(p.count * 2);
-  for (var i = 0; i < p.count; i++) { var a = fn(p.getX(i), p.getY(i), p.getZ(i)); uv[2 * i] = a[0]; uv[2 * i + 1] = a[1]; }
-  g.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
-}
 function initialisiere3D() {
-  if (!window.THREE || !THREE.GLTFLoader) return ersatz();
+  if (!window.THREE || !window.kdExploded) return ersatz();
   var cv = $("#gl");
   try { renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true }); } catch (e) { return ersatz(); }
   renderer.setClearColor(0, 0);
@@ -666,39 +654,23 @@ function initialisiere3D() {
   schatten = new THREE.Mesh(new THREE.PlaneGeometry(.38, .2), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(sk), transparent: true, depthWrite: false, toneMapped: false }));
   schatten.rotation.x = -Math.PI / 2; schatten.position.y = -.0045; szene.add(schatten);
 
-  if (!window.KD_MODELL) { ersatz(); return; }
-  var roh = Uint8Array.from(atob(window.KD_MODELL), function (z) { return z.charCodeAt(0); }).buffer;
-  new THREE.GLTFLoader().parse(roh, "", function (g) {
-    modell = g.scene; szene.add(modell);
-    var holz = holzTextur(), holzMat = new THREE.MeshStandardMaterial({ map: holz, roughness: .68, metalness: 0 });
+  // 2.6 MB: load after the page is readable, the rendered picture stands in until then
+  var daten = document.createElement("script"); daten.src = "../entwuerfe/aufbau/teile.js";
+  daten.onerror = ersatz;
+  daten.onload = function () {
+    if (!window.KD_AUFBAU || !window.KD_NETZE) return ersatz();
+    var holzMat = new THREE.MeshStandardMaterial({ map: holzTextur(), roughness: .68, metalness: 0, side: THREE.DoubleSide });
     tex = new THREE.CanvasTexture(bs); tex.encoding = THREE.sRGBEncoding; tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
     screenMat = new THREE.MeshBasicMaterial({ map: tex, toneMapped: false, color: new THREE.Color(startHell, startHell, startHell) });
-    var TH = 75 * Math.PI / 180, sy = Math.sin(TH), sz = -Math.cos(TH);
-    modell.traverse(function (o) {
-      if (!o.isMesh) return;
-      var n = o.material && o.material.name || "";
-      var grp = o; while (grp.parent && grp.parent !== modell) grp = grp.parent;
-      teile[grp.name] = grp;
-      if (n === "furnier") {
-        o.material = holzMat;
-        uvAus(o, grp.name === "holz_oben" ? function (x, y, z) { return [x * 4, z * 4]; } : grp.name === "holz_hinten" ? function (x, y) { return [x * 4, y * 4]; } : function (x, y, z) { return [z * 4, y * 4]; });
-      } else if (n === "gehaeuse") {
-        o.material = new THREE.MeshStandardMaterial({ color: 0xf0efe9, roughness: .52 }); o.material.side = THREE.DoubleSide;
-      } else if (n === "screen") {
-        var b = new THREE.Box3().setFromBufferAttribute(o.geometry.attributes.position), mn = Infinity, mx = -Infinity, p = o.geometry.attributes.position;
-        for (var i = 0; i < p.count; i++) { var d = p.getY(i) * sy + p.getZ(i) * sz; mn = Math.min(mn, d); mx = Math.max(mx, d); }
-        uvAus(o, function (x, y, z) { return [(x - b.min.x) / (b.max.x - b.min.x), (y * sy + z * sz - mn) / (mx - mn)]; });
-        o.material = screenMat;
-      } else if (n === "skala_licht") {
-        skalaMat = o.material; skalaMat.emissiveIntensity = ruhig ? 1 : 0;
-      } else if (o.material) { o.material.side = THREE.DoubleSide; }
-    });
+    try { modell = window.kdExploded(screenMat, holzMat); } catch (e) { console.error(e); return ersatz(); }
+    modell.power(startHell); szene.add(modell.group);
     zeichne();
     baueMarken();
     cv.classList.add("bereit"); $("#bild-ersatz").hidden = true;
     if (!ruhig) einschalten();
     bewege();
-  }, function () { ersatz(); });
+  };
+  document.head.appendChild(daten);
 
   /* Ziehen dreht, senkrecht bleibt die Seite scrollbar */
   var lx = 0, ly = 0;
@@ -714,7 +686,7 @@ function einschalten() {
   (function s(now) {
     var t = clamp((now - a - 400) / 1500, 0, 1), h = glatt(t);
     if (screenMat) screenMat.color.setScalar(h);
-    if (skalaMat) skalaMat.emissiveIntensity = h;
+    modell.power(h);
     bewege();
     if (t < 1) requestAnimationFrame(s);
   })(a);
@@ -731,10 +703,9 @@ function groesse() {
 function baueMarken() {
   var box = $("#marken");
   MARKEN.forEach(function (m) {
-    var t = teile[m[0]]; if (!t) return;
+    if (!modell.hasAnchor(m[0])) return;
     var el = document.createElement("div"); el.className = "marke"; el.dataset.k = m[0]; el.innerHTML = "<i></i><b>" + L(m[1]) + "</b>"; box.appendChild(el);
-    var bb = new THREE.Box3(), c0 = new THREE.Vector3(); bb.setFromObject(t); bb.getCenter(c0);
-    marken.push({ el: el, t: t, c: c0, k: m[0] });
+    marken.push({ el: el, k: m[0] });
   });
 }
 function kameraSetzen() {
@@ -747,7 +718,7 @@ function kameraSetzen() {
 function bild() {
   if (!renderer || !modell) return;
   var e = glatt(clamp(ist.e, 0, 1));
-  for (var k in teile) { var v = EXPLOSION[k]; if (v) teile[k].position.set(v[0] * e, v[1] * e, v[2] * e); }
+  modell.explode(clamp(ist.e, 0, 1));
   schatten.material.opacity = 1 - e * .75;
   schatten.scale.setScalar(1 + e * .8);
   kameraSetzen();
@@ -755,7 +726,7 @@ function bild() {
   var box = $("#marken"), bx = box.clientWidth, by = box.clientHeight;
   box.style.opacity = ist.labels > .55 ? 1 : 0;
   if (ist.labels > .01 && bx) marken.forEach(function (m) {
-    var v = m.c.clone(); var o = m.t.position; v.add(o); v.project(kamera);
+    var v = modell.anchor(m.k, new THREE.Vector3()).project(kamera);
     m.el.style.transform = "translate(" + clamp(Math.round((v.x * .5 + .5) * bx), 34, bx - 120) + "px," + Math.round((-v.y * .5 + .5) * by - 7) + "px)";
   });
 }
