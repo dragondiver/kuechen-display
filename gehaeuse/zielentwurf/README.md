@@ -1,33 +1,35 @@
 # Zielentwurf für das Gehäuse
 
 Florian hat am 22.11.2026 festgelegt: Das Außendesign ist Entwurf O in der Variante
-`w75 acht mantel skala`. Das ist das drehbare Modell der
-[Projektseite](https://dragondiver.github.io/kuechen-display/projekt/) und das Bild
+`w75 acht mantel skala`. Das zeigen die Screenshots in `projektseite/` und das Bild
 `docs/projekt/bilder/entwurf-fertig.jpg`. Über das Aussehen wird nicht neu verhandelt,
 nur über Maße, wenn sie nicht passen. Am 23.12.2026 hat Florian selbst
-[fünf Dinge geändert](#änderungen-vom-23122026). Modell, Bilder und Projektseite zeigen diesen Stand.
+[fünf Dinge geändert](#änderungen-vom-23122026). Modell und Bilder zeigen diesen Stand.
 
 Die Konstruktion A vom 19.11. (`gehaeuse/cad/gehaeuse.py`, PR #98) ist gestrichen.
 
 ## Wo das Ziel zu sehen ist
 
-Maßgeblich ist das drehbare Modell auf der Projektseite:
-<https://dragondiver.github.io/kuechen-display/projekt/>
+Maßgeblich ist das Blender-Modell, das bis zum 01.01.2027 auf der Projektseite zu drehen war. Die Screenshots in
+`projektseite/` halten es im Stand vom 23.12.2026 fest, mit Holzmaserung, Bildschirminhalt und Skala.
+`projektseite/seite_uebersicht.jpg` zeigt alle acht Richtungen auf einem Blatt.
 
-Dort sieht man Holzmaserung, Bildschirminhalt und Skala so, wie das Gerät aussehen soll.
-Die Screenshots in `projektseite/` halten den Stand vom 23.12.2026 fest, falls sich die Seite später ändert. `projektseite/seite_uebersicht.jpg` zeigt alle acht Richtungen auf einem Blatt.
+Seit [#224](https://github.com/dragondiver/kuechen-display/pull/224) zeigt die
+[Projektseite](https://dragondiver.github.io/kuechen-display/projekt/) die Teile der Aufbau-Animation aus
+`gehaeuse/aufbau/teile.py`. Außenform und Maße sind gleich. Ein Unterschied ist zu sehen: Um das Bild liegt ein
+schwarzer Rand von 1 mm, weil das Fenster so viel größer ist als die Bildfläche und dahinter das Displayglas sitzt.
 
-![Projektseite aus acht Richtungen](projektseite/seite_uebersicht.jpg)
+![Zielentwurf aus acht Richtungen](projektseite/seite_uebersicht.jpg)
 
 ## Was hier liegt
 
 | Datei | Inhalt |
 |---|---|
 | `ansichten.py` | holt das Modell aus `docs/projekt/modell.js` und rendert die Ansichten |
-| `entwurf_o.glb` | das Modell der Projektseite als GLB (wird vom Skript geschrieben) |
+| `entwurf_o.glb` | dasselbe Modell als GLB (wird vom Skript geschrieben) |
 | `ansichten/` | acht Rundumansichten, vier gerade Ansichten, zwei Übersichtsblätter |
-| `projektseite.py` | nimmt Screenshots des drehbaren Modells der Projektseite auf |
-| `projektseite/` | die Screenshots: acht Richtungen, ein Blick von oben, ein Übersichtsblatt |
+| `projektseite.py` | nimmt Screenshots der heutigen Projektseite auf und legt sie nach `projektseite_aktuell/` (nicht im Git) |
+| `projektseite/` | die Screenshots vom 23.12.2026: acht Richtungen, ein Blick von oben, ein Übersichtsblatt |
 
 Quelle des Modells ist `gehaeuse/blender/entwurf_o.py`; `werkzeuge/modell_exportieren.py`
 macht daraus `docs/projekt/modell.js`.
@@ -38,7 +40,7 @@ macht daraus `docs/projekt/modell.js`.
 uv run --with pyvista --with trimesh --with pillow python gehaeuse/zielentwurf/ansichten.py
 ```
 
-Die Screenshots der Projektseite neu aufnehmen (braucht Google Chrome und Netz):
+Die heutige Projektseite aufnehmen, zum Vergleich mit dem Zielentwurf (braucht Google Chrome und Netz):
 
 ```bash
 uv run --with playwright --with pillow python gehaeuse/zielentwurf/projektseite.py
@@ -61,8 +63,8 @@ Nach einem Vergleich mit dem Braun RT 20 hat Florian fünf Dinge am Aussehen ge�
   ([#5](https://github.com/dragondiver/kuechen-display/issues/5)).
 - Hinter den Langlöchern der Lautsprecher sitzt ein schwarzer Bezug (festgelegt am 22.12., #3).
 
-Sie stehen in `gehaeuse/blender/entwurf_o.py` und damit im Modell der Projektseite, außerdem in
-`gehaeuse/aufbau/teile.py` und in der
+Sie stehen in `gehaeuse/blender/entwurf_o.py`, außerdem in `gehaeuse/aufbau/teile.py` und damit auf der
+Projektseite und in der
 [Aufbau-Animation](https://dragondiver.github.io/kuechen-display/entwuerfe/aufbau/).
 
 ## Änderung vom 29.11.2026

@@ -1,6 +1,6 @@
 """Rundumansichten des Zielentwurfs als PNG, ohne Fenster.
 
-Liest das Modell der Projektseite (docs/projekt/modell.js), legt es als
+Liest das Blender-Modell (docs/projekt/modell.js), legt es als
 entwurf_o.glb neben dieses Skript und rendert die Ansichten nach ansichten/.
 
 Aufruf aus dem Repo:

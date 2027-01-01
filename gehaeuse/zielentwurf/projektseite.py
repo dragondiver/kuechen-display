@@ -1,7 +1,8 @@
 """Screenshots des drehbaren Modells der Projektseite aus acht Richtungen.
 
 Öffnet die Seite im installierten Chrome ohne Fenster, dreht das Modell mit der Maus
-in 45°-Schritten und legt die Bilder nach projektseite/.
+in 45°-Schritten und legt die Bilder nach projektseite_aktuell/. Die Bilder in projektseite/
+zeigen den festgelegten Zielentwurf vom 23.12.2026 und bleiben unverändert.
 
 Aufruf aus dem Repo:
     uv run --with playwright --with pillow python gehaeuse/zielentwurf/projektseite.py
@@ -14,7 +15,7 @@ from PIL import Image
 from playwright.sync_api import sync_playwright
 
 URL = "https://dragondiver.github.io/kuechen-display/projekt/"
-ZIEL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "projektseite")
+ZIEL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "projektseite_aktuell")
 GRAD_JE_PIXEL = 0.45  # aus docs/projekt/index.html: dreh.az -= dx * .45
 SCHRITT = 45
 
