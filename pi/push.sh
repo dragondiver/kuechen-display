@@ -2,11 +2,25 @@
 # Vom Mac: bringt pi/ auf das Küchen-Display, startet den Küchen-Dienst neu und lädt den Kiosk.
 #
 #   pi/push.sh                  spiegeln, einrichten, neu starten
-#   NUR_ZEIGEN=1 pi/push.sh     nur zeigen, was sich auf dem Pi ändern würde
+#   pi/push.sh --nur-zeigen     nur zeigen, was sich auf dem Pi ändern würde
+#   pi/push.sh --ziel HOST      anderer Pi
 #   KIOSK_ZUSATZ='?debug=1' pi/push.sh    Kiosk mit Debug-Zeile starten
 #
+# ZIEL=HOST und NUR_ZEIGEN=1 als Variablen davor gehen auch.
 # Gespiegelt wird der lokale Checkout, nicht origin/main. Anleitung: docs/deploy.md
 set -euo pipefail
+
+# Arguments win over the environment variables of the same name. An unknown argument stops the
+# script before it touches the Pi, so a typo never turns into a real deploy.
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --ziel)
+      case "${2:-}" in '' | -*) echo "Fehler: --ziel braucht einen Hostnamen." >&2; exit 2 ;; esac
+      ZIEL=$2; shift 2 ;;
+    --nur-zeigen) NUR_ZEIGEN=1; shift ;;
+    *) echo "Fehler: unbekanntes Argument $1 (erlaubt: --ziel HOST, --nur-zeigen)." >&2; exit 2 ;;
+  esac
+done
 
 ZIEL=${ZIEL:-kuechen-display.local}
 PFAD=${PFAD:-kuechen-display}
