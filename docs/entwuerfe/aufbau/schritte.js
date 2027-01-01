@@ -98,7 +98,7 @@ window.KD_SCHRITTE = [
   { titel: "Boden anschrauben", art: "bau", zeigt: ["front"], dauer: 8, stand: "plan", blick: [-28, 34, 800, 0, -30, 50],
     zuege: [["boden", .05, .45], ["schr_boden", .45, .66], ["sockel", .64, .82], ["fuesse", .8, .96]],
     text: "Der Boden kommt von unten dazu, danach der dunkle Sockel und in seine Ecken die vier Gummifüße. Sie sind 4 mm hoch, der Sockel nur 3,5 mm: Das Gerät steht auf dem Gummi, der Sockel verdeckt es.",
-    punkte: ["4 × M3, der Sockel verdeckt keine Schraube", "Zum Wechseln der Zellen geht der Boden wieder ab", "Die Füße sind selbstklebend. Die hinteren sitzen weit außen, damit das Gerät beim Tippen oben aufs Bild nicht so leicht kippt", "Offen: wie der Sockel hält"], quelle: [5, 9], marken: [["boden", "Boden"], ["sockel", "Sockel"], ["fuesse", "Gummifüße"]] },
+    punkte: ["4 × M3 mit Senkkopf, bündig im Boden. Der Sockel verdeckt keine Schraube", "Zum Wechseln der Zellen geht der Boden wieder ab", "Die Füße sind selbstklebend. Die hinteren sitzen weit außen, damit das Gerät beim Tippen oben aufs Bild nicht so leicht kippt", "Offen: wie der Sockel hält"], quelle: [5, 9], marken: [["boden", "Boden"], ["sockel", "Sockel"], ["fuesse", "Gummifüße"]] },
   { titel: "Chassis bestücken", art: "bau", zeigt: ["chassis"], dauer: 8, stand: "offen", blick: [-52, 24, 470, 0, 0, 45],
     zuege: [["stapel", .05, .5], ["kernplatine", .5, .75], ["schr_kern", .72, .95]],
     text: "Akku, UPS HAT, Pi 5 und Kühler kommen als fertiger Turm aus dem Tischtest. Die Kernplatine steht hochkant daneben.",
@@ -106,14 +106,14 @@ window.KD_SCHRITTE = [
   { titel: "Chassis einschieben", art: "bau", zeigt: ["front"], dauer: 8, stand: "plan", blick: [-30, 44, 900, 0, 0, 90],
     zuege: [["+chassis", .05, .72], ["schr_chassis", .74, .95]],
     text: "Von hinten zwischen die beiden Kammern, geführt von den Leisten am Boden. Zwischen Stapel und Displaybolzen bleibt gerechnet gut 1 mm, deshalb muss die Höhe des Stapels vorher gemessen sein.",
-    punkte: ["2 × M3 durch den Boden", "Zur Wartung: Schrauben lösen und wieder herausziehen"], quelle: [5, 9], marken: [["stapel", "Pi mit Akku"], ["chassis", "Chassis"]] },
+    punkte: ["2 × M3 mit Senkkopf durch den Boden", "Zur Wartung: Schrauben lösen und wieder herausziehen"], quelle: [5, 9], marken: [["stapel", "Pi mit Akku"], ["chassis", "Chassis"]] },
   { titel: "Kabel stecken", art: "bau", zeigt: ["front"], kabel: [.05, .92], ghost: ["seite_l", "seite_r", "oben", "boden", "kammer_l", "kammer_r"], dauer: 10, stand: "plan", blick: [-38, 50, 620, 0, 0, 70],
     text: "Jetzt liegt alles offen vor dir. Alle Verbindungen haben Stecker, damit sich das Chassis wieder lösen lässt. Die Wege sind nur angedeutet.",
     punkte: ["Display an CAM/DISP 0 und 5 V, Kamera an CAM/DISP 1", "Mikrofonleiste und beide Lautsprecher an die Kernplatine", "Kernplatine per USB an den Pi, danach einmal einschalten"], quelle: [8, 18] },
   { titel: "Rückdeckel einhängen", art: "bau", zeigt: ["front"], dauer: 7, stand: "plan", blick: [152, 30, 820, 0, 0, 75],
     zuege: [["rueckstoff", 0, .02], ["usbbuchse", 0, .02], ["+rueckdeckel", .05, .66], ["schr_rueck", .68, .94]],
     text: "Leicht gekippt oben mit zwei Haken einhängen, dann anklappen. Die USB-C-Buchse und der schwarze Stoff hinter den Schlitzen sitzen schon darin. Unten kommt kühle Luft hinein, oben geht warme hinaus.",
-    punkte: ["2 × M3 von unten durch den Boden, die Rückseite bleibt ohne Schrauben", "Ob die Haken aus PLA Wood halten, zeigt erst das Probegehäuse", "Unten fängt der Stoff Fettdunst ab und muss sich wechseln lassen, oben kommt er erst nach der Temperaturmessung hinein", "Die Buchse ist noch nicht ausgesucht"], quelle: [5], marken: [["rueckdeckel", "Rückdeckel"]] },
+    punkte: ["2 × M3 mit Senkkopf von unten durch den Boden, die Rückseite bleibt ohne Schrauben", "Ob die Haken aus PLA Wood halten, zeigt erst das Probegehäuse", "Unten fängt der Stoff Fettdunst ab und muss sich wechseln lassen, oben kommt er erst nach der Temperaturmessung hinein", "Die Buchse ist noch nicht ausgesucht"], quelle: [5], marken: [["rueckdeckel", "Rückdeckel"]] },
   { titel: "Aufstellen, Knöpfe drauf", art: "bau", zeigt: ["front"], aufrichten: [.02, .4], dauer: 9, stand: "plan", blick: [26, 20, 640, 10, 0, 72],
     zuege: [["knopf_lautstaerke", .45, .78], ["knopf_einaus", .58, .92]],
     text: "Das Gerät kommt auf die Füße. Die Knöpfe werden zuletzt von vorn aufgesteckt.",
@@ -139,5 +139,5 @@ window.KD_OFFEN = [
   ["Stoff hinter den Schlitzen", "Bestellt ist schwarzer Bespannstoff von Dynavox für Seiten und Rückseite. Offen: wie er hält, unten auswechselbar, und ob er oben zu viel Wärme staut.", 5],
   ["Sockel befestigen", "Kleben oder schrauben. Er trägt nichts, das Gewicht steht auf den Gummifüßen.", 5],
   ["Farbe der Front", "Probedruck in PLA Elfenbeinweiß und PETG Matte White vergleichen.", 5],
-  ["Teile kaufen", "Oranges PLA und die USB-C-Buchse für den Rückdeckel. Im Schraubensortiment nachsehen, welche Längen M3 dabei sind.", 7]
+  ["Teile kaufen", "Oranges PLA, die USB-C-Buchse für den Rückdeckel und M3-Zylinderkopfschrauben für innen: 13 × M3 × 8 und 4 × M3 × 6. Die Senkkopfschrauben für den Boden sind da.", 7]
 ];

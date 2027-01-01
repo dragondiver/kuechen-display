@@ -93,12 +93,12 @@ footer { font-size: 14px; color: var(--muted); display: grid; gap: 8px; max-widt
   </header>
 
   <section aria-labelledby="ueberblick">
-    <div class="sechead"><h2 id="ueberblick">Überblick</h2><p>Summe ohne Versand und ohne Werkzeug: gut 800 €</p></div>
+    <div class="sechead"><h2 id="ueberblick">Überblick</h2><p>Summe ohne Versand und ohne Werkzeug: rund 800 €</p></div>
     <div class="phasen">
       <div class="phase"><div class="pnum">0</div><div class="ptitel">Werkzeug prüfen</div><div class="pzeit">vor allem anderen</div><div class="pbetrag">0–60 €</div><div class="ptext">Nur kaufen, was fehlt.</div></div>
       <div class="phase"><div class="pnum">1</div><div class="ptitel">Kernteile + Tischtest</div><div class="pzeit">zuerst bestellen</div><div class="pbetrag">ca. 570 €</div><div class="ptext">Alles, was Maße festlegt oder das Projekt kippen kann.</div></div>
       <div class="phase"><div class="pnum">2</div><div class="ptitel">Bedienung + Licht</div><div class="pzeit">mit Phase 1 oder kurz danach</div><div class="pbetrag">ca. 35 €</div><div class="ptext">Knöpfe, LED, Leuchtleiste; billig, aber sie prägen die Front.</div></div>
-      <div class="phase"><div class="pnum">3</div><div class="ptitel">Kabel + Kleinteile</div><div class="pzeit">wenn Phase 1 auf dem Tisch läuft</div><div class="pbetrag">ca. 105 €</div><div class="ptext">Erst jetzt weißt du, welche Stecker und Längen nötig sind.</div></div>
+      <div class="phase"><div class="pnum">3</div><div class="ptitel">Kabel + Kleinteile</div><div class="pzeit">wenn Phase 1 auf dem Tisch läuft</div><div class="pbetrag">ca. 90 €</div><div class="ptext">Erst jetzt weißt du, welche Stecker und Längen nötig sind.</div></div>
       <div class="phase"><div class="pnum">4</div><div class="ptitel">Filament + Probedrucke</div><div class="pzeit">nach dem Messen</div><div class="pbetrag">ca. 85 €</div><div class="ptext">Grau zuerst für Proben, dann die Gehäusefarben.</div></div>
       <div class="phase"><div class="pnum">5</div><div class="ptitel">Endmontage + Finish</div><div class="pzeit">zuletzt</div><div class="pbetrag">ca. 20 €</div><div class="ptext">Schleifen, ölen, zusammenbauen.</div></div>
     </div>
@@ -115,7 +115,7 @@ footer { font-size: 14px; color: var(--muted); display: grid; gap: 8px; max-widt
         <tr data-k="w2"><td>Lötkolben mit Einschmelzspitze für M3</td><td class="num">ca. 15 €</td><td>Erst kaufen, wenn die Einschmelzmuttern drankommen (Phase 4/5). Die Spitze muss zum vorhandenen Lötkolben passen (z. B. 900M, T18, Weller ST), vorher Typ nachsehen.</td></tr>
         <tr data-k="w3"><td>Crimpzange für JST-Stecker</td><td class="num">entfällt</td><td>Am 17.10. gestrichen: fertig gecrimpte Kabel (Nr. 19) und Lötkolben reichen für die paar Verbindungen.</td></tr>
         <tr data-k="w4"><td>Multimeter, Abisolierzange, Inbusschlüssel</td><td class="num">–</td><td>Vorhanden angenommen. Falls eine Abisolierzange fehlt: Sie muss bis 0,1 mm² herunter gehen (26-AWG-Litze hat ca. 0,13 mm²), Automatikzangen ab 0,2 mm² taugen dafür nicht.</td></tr>
-        <tr data-k="w5" class="flag"><td>Düse für Holzfilament</td><td class="num">?</td><td>Nicht geprüft, ob Bambu für PLA Wood auf dem A1 eine gehärtete Düse empfiehlt. Vor dem Holzdruck im Bambu-Wiki nachsehen.</td></tr>
+        <tr data-k="w5"><td>Düse für Holzfilament</td><td class="num">entfällt</td><td>Geprüft am 30.12.: Laut <a href="https://wiki.bambulab.com/en/filament/pla">Bambu-Wiki</a> geht PLA Wood mit jeder Standarddüse außer 0,2 mm. Eine gehärtete Düse ist nicht nötig. Vorher das Filament im Trockner 8 Stunden bei 55 °C trocknen.</td></tr>
       </tbody>
     </table></div>
   </section>
@@ -162,20 +162,20 @@ footer { font-size: 14px; color: var(--muted); display: grid; gap: 8px; max-widt
     <div class="scroll"><table class="liste kauf">
       <thead><tr><th scope="col">#</th><th scope="col">Teil</th><th scope="col">Menge</th><th scope="col" class="num">Preis</th><th scope="col">Kommentar</th></tr></thead>
       <tbody>
-        <tr data-k="n17" class="flag"><td>17</td><td>USB-C-Einbaubuchse auf USB-C, PD-fähig</td><td>1</td><td class="num">ca. 10 €</td><td>Holt die Ladebuchse vom UPS HAT an die Rückwand. Muss Power Delivery durchreichen, sonst lädt der Akku nur langsam. Bei Geizhals nicht gefunden.</td></tr>
-        <tr data-k="n18"><td>18</td><td>USB-A auf USB-C, 15–30 cm, gewinkelt</td><td>1</td><td class="num">ca. 6 €</td><td>XVF3800-Kernboard zum Pi. Kurz und gewinkelt spart Platz.</td></tr>
-        <tr data-k="n19"><td>19</td><td>JST-Stecker-Sortiment (PH 2.0 und XH)</td><td>1</td><td class="num">ca. 15 €</td><td>Lautsprecher, Taster, Leuchtleiste steckbar statt verlötet, damit das Chassis zur Wartung herausgleitet. Welche Stecker das XVF3800 hat, am Board nachsehen.</td></tr>
+        <tr data-k="n17" class="flag"><td>17</td><td><a href="https://www.amazon.de/dp/B0FSQ8WNML">HuaLiSiJi USB-C-Einbaubuchse mit Kabel</a>, 0,3 m, Winkelstecker 90°</td><td>1</td><td class="num">ca. 10 €</td><td>Holt die Ladebuchse vom UPS HAT an die Rückwand, Power Delivery laut Händler bis 240 W. Ausgesucht am 30.12. Flansch laut Händler 24 × 10,2 × 5 mm. Der Lochabstand ist aus dem Bild geschätzt, etwa 16 mm: vor dem Druck des Rückdeckels nachmessen.</td></tr>
+        <tr data-k="n18"><td>18</td><td><a href="https://www.amazon.de/dp/B0GZQ1X65M">Sailift USB-A auf USB-C</a>, 0,3 m, USB-C-Stecker 90°</td><td>1</td><td class="num">3,99 €</td><td>XVF3800-Kernboard zum Pi. Ausgesucht am 30.12. Es muss auch Daten übertragen, laut Käufern tut es das.</td></tr>
+        <tr data-k="n19"><td>19</td><td>JST PH 2,0 mm, 2-polig, mit Kabel</td><td>1 Set</td><td class="num">vorhanden</td><td>Für Lautsprecher, Ein/Aus-Taster und Betriebsleuchte, damit das Chassis zur Wartung herausgleitet. Drehgeber und Leuchtleiste brauchen mehr Adern und kommen an die Dupont-Kabel (Nr. 20).</td></tr>
         <tr data-k="n20"><td>20</td><td>Dupont-Kabel buchse–buchse</td><td>1 Set</td><td class="num">ca. 5 €</td><td>Für den Tischtest an der GPIO-Leiste.</td></tr>
         <tr data-k="n21"><td>21</td><td>Silikonlitze 26 AWG, mehrere Farben</td><td>1 Set</td><td class="num">ca. 10 €</td><td>Flexibel, verträgt die Wärme am Pi.</td></tr>
         <tr data-k="n22"><td>22</td><td>Schrumpfschlauch-Sortiment</td><td>1</td><td class="num">ca. 5 €</td><td></td></tr>
         <tr data-k="n23"><td>23</td><td>ruthex-Gewindeeinsätze M3, 100 Stück</td><td>1</td><td class="num">8,99 €</td><td>Für Hülle, Rückdeckel und Boden. Das Mischset M2–M5 (29,99 €) nur, wenn du ohnehin mehr druckst. <a href="https://geizhals.de/?fs=ruthex+gewindeeinsatz+m3&amp;hloc=de">Geizhals</a></td></tr>
-        <tr data-k="n24"><td>24</td><td>Schrauben M3, Innensechskant, schwarz, Set</td><td>1</td><td class="num">ca. 12 €</td><td>Längen 6–16 mm. Sichtbar sind nur die vier am Rückdeckel und am Boden.</td></tr>
+        <tr data-k="n24"><td>24</td><td>Schrauben M3, Zylinderkopf mit Innensechskant (DIN 912), 8 und 6 mm lang</td><td>20 × M3 × 8, 10 × M3 × 6</td><td class="num">ca. 12 €</td><td>Gebraucht werden 13 × M3 × 8 (Oberseite 4, Front 3, Lautsprecherkammern 6) und 4 × M3 × 6 (Halter am Display), der Rest ist Reserve. Die Farbe ist egal, sie sitzen innen. Für die acht Löcher im Boden sind Senkkopfschrauben M3 × 8 schon da (20 Stück aus dem Laptop-Sortiment).</td></tr>
         <tr data-k="n25"><td>25</td><td>Abstandsbolzen M2.5, Set</td><td>1</td><td class="num">ca. 10 €</td><td>Für Pi, UPS HAT und Kernboard im Chassis.</td></tr>
         <tr data-k="n26"><td>26</td><td>Gummifüße, selbstklebend</td><td>4</td><td class="num">ca. 5 €</td><td>Gegen Rutschen auf der Arbeitsplatte und gegen Dröhnen.</td></tr>
         <tr data-k="n27"><td>27</td><td>Polyesterwatte</td><td>1</td><td class="num">ca. 5 €</td><td>In die Lautsprecherkammern, nimmt das Dröhnen.</td></tr>
         <tr data-k="n28"><td>28</td><td>Moosgummi-Dichtband</td><td>1</td><td class="num">ca. 5 €</td><td>Dichtet die Kammern ab, damit der Schall nicht ins Gehäuse und zum Mikrofon läuft.</td></tr>
         <tr data-k="n29" class="flag"><td>29</td><td>Akustikvlies oder feiner Lautsprecherstoff</td><td>1</td><td class="num">ca. 8 €</td><td>Hinter die Langlöcher und vor die Zuluft. Unter der Inselhaube zieht Fettdunst mit dem Kamineffekt ins Gehäuse; das Vlies fängt ihn ab und ist austauschbar.</td></tr>
-        <tr class="summe"><td></td><td>Summe Phase 3</td><td></td><td class="num">ca. 105 €</td><td></td></tr>
+        <tr class="summe"><td></td><td>Summe Phase 3</td><td></td><td class="num">ca. 90 €</td><td></td></tr>
       </tbody>
     </table></div>
   </section>
