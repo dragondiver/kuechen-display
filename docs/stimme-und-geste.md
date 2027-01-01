@@ -419,6 +419,38 @@ Journal, und das Aktivierungswort bleibt aus. Direkt auf dem Pi, bis der nächst
 ssh kuechen-display.local 'sudo sed -i "s/^Environment=AKTIVIERUNG=.*/Environment=AKTIVIERUNG=aus/" /etc/systemd/system/kuechen-dienst.service && sudo systemctl daemon-reload && sudo systemctl restart kuechen-dienst'
 ```
 
+### Ton der Treffer anhören
+
+Seit 01.01.2027 (#211). Hark meldet das Wort manchmal, ohne dass jemand ruft. Um den Grund zu finden, speichert der Dienst
+bei jedem Treffer und bei jedem verworfenen Kandidaten ab 1,5 die letzten drei Sekunden von Kanal 1 als WAV-Datei. In den
+Aufnahmen können Gespräche aus der Küche zu hören sein. Deshalb gilt:
+
+- Die Dateien liegen nur auf dem Pi, in `~/.local/share/kuechen-display/treffer-ton`. Nur der Benutzer `florian` kann sie lesen.
+- Es gibt höchstens 50 Dateien. Nach 14 Tagen löscht der Dienst sie, auch wenn die Aufnahme abgeschaltet ist. Er prüft das
+  beim Start, jede Stunde und nach jeder neuen Datei.
+- Ohne Treffer schreibt der Dienst keinen Ton auf die Karte. Die letzten drei Sekunden stehen nur im Arbeitsspeicher.
+
+Der Dateiname nennt Zeit, Wert und Ergebnis, zum Beispiel `treffer-2027-01-02_18-04-11-250_2.04_verworfen.wav`. Das Journal nennt dazu
+den Pegel der lautesten und der leisesten Stelle. Zum Vergleich (Aufnahmen vom 29.11.2026, Kanal 1): Ein Ruf aus 3 m hat an der lautesten
+Stelle etwa −45 dBFS, der ruhige Raum etwa −82 dBFS. Die Dateien sind also leise. Zum Anhören die Lautstärke am Mac hochdrehen.
+
+Auf den Mac holen:
+
+```bash
+mkdir -p ~/weckwort-probe/treffer && scp 'kuechen-display.local:.local/share/kuechen-display/treffer-ton/*.wav' ~/weckwort-probe/treffer/
+```
+
+Die Kopien auf dem Mac löscht niemand von selbst.
+
+Alle Aufnahmen auf dem Pi sofort löschen:
+
+```bash
+ssh kuechen-display.local 'rm -f ~/.local/share/kuechen-display/treffer-ton/treffer-*.wav'
+```
+
+Abschalten: in `pi/dienst/kuechen-dienst.service` die Zeile `Environment=TREFFER_TON=an` auf `aus` setzen und `pi/push.sh` ausführen.
+Fehlt die Zeile oder steht dort etwas anderes als `an`, speichert der Dienst keinen Ton.
+
 ### Im Journal
 
 ```bash
@@ -431,6 +463,9 @@ ssh kuechen-display.local 'journalctl -u kuechen-dienst -f | grep -i aktivierung
 | `Aktivierungswort „Hey Elektra“: Treffer 7.05, Schwelle 3.00` | erkannt, Display war an; das Gespräch beginnt |
 | `… Treffer 7.05, Schwelle 3.00, wecken (Display dunkel), Zähler 3` | erkannt, Display war dunkel oder unbekannt; geweckt und Gespräch begonnen |
 | `Aktivierungswort: Treffer 1.66 verworfen, unter der Schwelle 3.00` | Hark meldet das Wort, aber zu schwach; nichts passiert (#211) |
+| `Aktivierungswort: Ton der Treffer wird gespeichert` | beim Start: `TREFFER_TON` steht auf `an`, sonst „wird nicht gespeichert“ |
+| `Aktivierungswort: Ton gespeichert (treffer-….wav), lauteste Stelle -52 dBFS, leiseste -81 dBFS` | drei Sekunden Ton zu diesem Treffer liegen auf dem Pi (Abschnitt „Ton der Treffer anhören“) |
+| `Aktivierungswort: Ton nicht gespeichert: …` | die Datei ließ sich nicht schreiben, zum Beispiel weil die Karte voll ist; die Erkennung läuft weiter |
 | `Aktivierungswort: Treffer … verworfen, ein Gespräch ist dran` | ein Treffer kam an, während Elektra, ein Diktat oder die Wiedergabe dran waren |
 | `Aktivierungswort nicht verfügbar: …` | Paket, Gewichte oder Netz fehlten beim Start; das Aktivierungswort ist aus bis zum Neustart |
 | `Gruß bereit: gruss-hallo.wav, gruss-hey.wav, gruss-hi.wav (…)` | beim Start: diese Dateien sind geladen |

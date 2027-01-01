@@ -49,6 +49,7 @@ from diktat import (
 )
 from gruss import Gruss
 from hass import HomeAssistant, termine_karte, wetter_karte
+from hit_clips import clips_from_environment
 from konfig import geheimnis
 from lautstaerke import Lautstaerke, pipewire_anteil, pruefen
 from music import MusicState
@@ -219,6 +220,8 @@ timer_aus_lauscher: Lauscher | None = None
 aktivierung = Aktivierung()
 aktivierung_sperre = threading.Lock()
 aktivierung_lauscher: Lauscher | None = None  # erst gesetzt, wenn Hark geladen ist
+# Three seconds of sound per wake word hit, on the Pi only (#211). Switch: TREFFER_TON in the unit.
+hit_clips = clips_from_environment()
 # Gruß nach „Hey Elektra“ (#111, gruss.py): eigene Schlange, nicht die der Wiedergabe.
 GRUSS_ORDNER = Path(
     os.environ.get("GRUSS_ORDNER", str(Path(__file__).resolve().parent.parent / "ton"))
@@ -1049,7 +1052,7 @@ def aktivierung_faden() -> None:
     """Lädt Hark (beim ersten Start mit Netz für die Gewichte) und lässt es dann rechnen. Ein
     Fehler beim Laden kommt ins Journal, der Dienst läuft ohne Aktivierungswort weiter."""
     global aktivierung_lauscher
-    erkenner, fehler = hark_laden()
+    erkenner, fehler = hark_laden(clips=hit_clips)
     if erkenner is None:
         log.error("Aktivierungswort nicht verfügbar: %s", fehler)
         return
@@ -1581,6 +1584,11 @@ def main() -> None:
         sys.exit(1)
     weckwort_starten()
     aktivierung_starten()
+    log.info(
+        "Aktivierungswort: Ton der Treffer wird %s",
+        "gespeichert" if hit_clips.enabled else "nicht gespeichert",
+    )
+    thread_starten(hit_clips.cleanup_loop, name="hit-clips")
     gruss_laden()
     weckerton_laden()
     lautstaerke_stand.laden()

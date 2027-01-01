@@ -13,6 +13,8 @@ Environment=XDG_RUNTIME_DIR=/run/user/1000
 Environment=WECKWORT=an
 # Aktivierungswort „Hey Elektra“ (#111): an oder aus. Anleitung: docs/stimme-und-geste.md
 Environment=AKTIVIERUNG=an
+# Drei Sekunden Ton je Treffer des Aktivierungsworts auf dem Pi speichern (#211): an oder aus. Anleitung: docs/stimme-und-geste.md
+Environment=TREFFER_TON=an
 # Geheimnisse (HA_TOKEN, RUNDFUNK_GERAETE_TOKEN) aus dem 1Password-Environment kuechen-display,
 # auf den Pi gebracht mit heim-agent/deploy/pi-env-push.sh. Das Minus: ohne die Datei startet
 # der Dienst trotzdem und nimmt die alten Token-Dateien unter ~/.config/kuechen-display/.
