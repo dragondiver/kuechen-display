@@ -1,12 +1,22 @@
-"""Aktivierungswort „Hey Elektra“ (#111): die Logik ohne Hark, Hark selbst über einen Stub."""
+"""Aktivierungswort „Elektra“, mit oder ohne „Hey“ (#111): die Logik ohne Hark, Hark selbst über einen Stub."""
 
 import logging
+import re
 from array import array
+from pathlib import Path
 
 import aktivierung
 import dienst
 import pytest
-from aktivierung import Aktivierung, HarkErkenner, hark_laden, zu_schwach
+from aktivierung import (
+    ELEKTRA,
+    HEY_ELEKTRA,
+    Aktivierung,
+    HarkErkenner,
+    hark_laden,
+    wake_words,
+    zu_schwach,
+)
 from vertrag import RAHMEN_PROBEN, ROH_BYTES, XVF_KANAELE
 from weckwort import NACHLAUF_S, Lauscher
 
@@ -83,8 +93,13 @@ class FalscherStrom:
         self.zurueckgesetzt += 1
 
 
-def treffer(wert, schwelle=1.5):
-    return {"combined_score": wert, "threshold": schwelle, "time": 1.0}
+def treffer(wert, schwelle=1.5, phrase="Hey Elektra"):
+    return {
+        "combined_score": wert,
+        "threshold": schwelle,
+        "time": 1.0,
+        "phrase": phrase,
+    }
 
 
 def test_ohne_treffer_kein_reset_und_kein_ergebnis():
@@ -147,7 +162,7 @@ class FalscheMaschine:
 
     def enroll(self, wort, **kw):
         self.aufrufe.append(("enroll", wort, kw))
-        return "ziel"
+        return wort
 
     def create_stream(self, ziele, on_near_miss=None):
         self.aufrufe.append(("stream", ziele))
@@ -175,9 +190,49 @@ def test_laden_nimmt_suchwort_sprache_und_stufe_aus_der_festlegung():
     assert (
         "enroll",
         "Hey Elektra",
-        {"language": "de", "sensitivity": "balanced", "threshold_override": 3.0},
+        {"language": "de", "sensitivity": "balanced", "threshold_override": 2.25},
     ) in m.aufrufe
-    assert ("stream", ["ziel"]) in m.aufrufe
+    assert ("stream", ["Hey Elektra"]) in m.aufrufe
+
+
+def test_both_words_share_one_stream_and_each_has_its_own_settings():
+    """One stream: reset() after a hit clears both words."""
+    m = FalscheMaschine()
+    hark_laden(lambda name: m, lambda: FalschesNumpy, words=(HEY_ELEKTRA, ELEKTRA))
+    assert [a for a in m.aufrufe if a[0] == "stream"] == [
+        ("stream", ["Hey Elektra", "Elektra"])
+    ]
+    settings = {a[1]: a[2] for a in m.aufrufe if a[0] == "enroll"}
+    assert settings["Elektra"]["threshold_override"] == 1.75
+    assert settings["Elektra"]["s1_threshold_override"] == -1.2
+    assert "s1_threshold_override" not in settings["Hey Elektra"]
+
+
+@pytest.mark.parametrize(
+    "value, words",
+    [
+        (None, ["Hey Elektra"]),
+        ("aus", ["Hey Elektra"]),
+        (" AN ", ["Hey Elektra", "Elektra"]),
+        ("ja", ["Hey Elektra"]),
+    ],
+)
+def test_bare_word_needs_an_explicit_an(monkeypatch, caplog, value, words):
+    monkeypatch.delenv("BARE_ELEKTRA", raising=False)
+    if value is not None:
+        monkeypatch.setenv("BARE_ELEKTRA", value)
+    assert [word for word, _ in wake_words()] == words
+    assert ("geht nicht" in caplog.text) is (value == "ja")
+
+
+def test_unit_and_installer_use_the_same_folder_for_the_weights():
+    """Otherwise the installer loads the weights for nothing and the first start needs the network."""
+    pi = Path(__file__).resolve().parent.parent
+    unit = (pi / "dienst/kuechen-dienst.service").read_text()
+    script = (pi / "install-kiosk.sh").read_text()
+    (a,) = re.findall(r"^Environment=HARK_CACHE_DIR=(.+)$", unit, re.MULTILINE)
+    (b,) = re.findall(r"^export HARK_CACHE_DIR=(.+)$", script, re.MULTILINE)
+    assert a == b.replace("$HOME", "/home/florian")
 
 
 def test_weak_candidate_reaches_the_journal_but_neither_resets_nor_fires(caplog):
@@ -191,7 +246,9 @@ def test_weak_candidate_reaches_the_journal_but_neither_resets_nor_fires(caplog)
         assert erkenner.ton(b"x") is None
         assert m.strom.zurueckgesetzt == 0
         assert erkenner.ton(b"x")["combined_score"] == 4.66
-    assert "Treffer 1.70 verworfen, unter der Schwelle 3.00" in caplog.text
+    assert (
+        "„Hey Elektra“: Treffer 1.70 verworfen, unter der Schwelle 3.00" in caplog.text
+    )
 
 
 @pytest.mark.parametrize("wert", [-0.8, 1.49])
@@ -309,10 +366,14 @@ def test_ohne_leitung_zur_bridge_nur_der_hinweis_und_trotzdem_wecken(
     assert dienst.weckwort.wecken_zaehler == 1
 
 
-def test_journal_nennt_wert_und_schwelle(dienst_lage, caplog):
+@pytest.mark.parametrize("wort", ["Hey Elektra", "Elektra"])
+def test_beide_woerter_oeffnen_das_gespraech_und_stehen_im_journal(
+    dienst_lage, caplog, wort
+):
     with caplog.at_level(logging.INFO, logger="dienst"):
-        dienst.aktivierung_treffer(treffer(7.05, 3.0))
-    assert "Treffer 7.05, Schwelle 3.00" in caplog.text
+        dienst.aktivierung_treffer(treffer(7.05, 3.0, wort))
+    assert f"Aktivierungswort „{wort}“: Treffer 7.05, Schwelle 3.00" in caplog.text
+    assert ("senden", {"type": "wort", "anlass": "weckwort"}) in arten(dienst_lage)
 
 
 def test_schalter_aus_startet_nichts(monkeypatch, caplog):

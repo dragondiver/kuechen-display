@@ -1,4 +1,4 @@
-"""Short recordings of what Hark took for „Hey Elektra“ (kuechen-display#211).
+"""Short recordings of what Hark took for „Hey Elektra“ or „Elektra“ (kuechen-display#211).
 
 The display reported the wake word about 30 times a week without anybody calling, and nobody knew
 what it had heard. For every hit, and for every candidate that reaches the journal, this module
@@ -23,6 +23,7 @@ import wave
 from array import array
 from collections import deque
 from datetime import datetime
+from importlib import metadata
 from pathlib import Path
 
 from vertrag import RAHMEN_PROBEN
@@ -60,6 +61,14 @@ def levels(frames: list[bytes]) -> tuple[float, float]:
     return dbfs(loudest), dbfs(min(powers))
 
 
+def hark_version() -> str:
+    """Scores of different versions cannot be compared, so the file name carries the version."""
+    try:
+        return metadata.version("hark-ww")
+    except metadata.PackageNotFoundError:
+        return "unbekannt"
+
+
 class HitClips:
     """Keeps the last seconds in memory and writes them on a hit. `frame`, `clear` and `save` run
     in the Hark thread; `cleanup` also runs in a thread of its own."""
@@ -77,21 +86,24 @@ class HitClips:
         """After a pause the older sound does not belong to the next hit."""
         self.frames.clear()
 
-    def save(self, score: float, accepted: bool) -> Path | None:
+    def save(self, hit: dict, accepted: bool) -> Path | None:
         if not self.enabled or not self.frames:
             return None
         try:
-            return self._write(score, accepted)
+            return self._write(hit, accepted)
         except Exception:  # an exception here would switch the wake word off (Lauscher)
             log.exception("Aktivierungswort: Ton nicht gespeichert")
             return None
 
-    def _write(self, score: float, accepted: bool) -> Path | None:
+    def _write(self, hit: dict, accepted: bool) -> Path | None:
         frames = list(self.frames)
         loudest, quietest = levels(frames)
         stamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S-%f")[:-3]
         kind = "erkannt" if accepted else "verworfen"
-        path = self.folder / f"treffer-{stamp}_{score:.2f}_{kind}.wav"
+        word = hit.get("phrase", "unbekannt").lower().replace(" ", "-")
+        score = hit.get("combined_score", 0.0)
+        name = f"treffer-{stamp}_{word}_hark-{hark_version()}_{score:.2f}_{kind}.wav"
+        path = self.folder / name
         buffer = io.BytesIO()
         with wave.open(buffer, "wb") as wav:
             wav.setnchannels(1)

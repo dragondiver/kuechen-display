@@ -37,7 +37,7 @@ from zoneinfo import ZoneInfo
 
 import websockets
 from aktivierung import KANAL as AKTIVIERUNG_KANAL
-from aktivierung import Aktivierung, hark_laden
+from aktivierung import Aktivierung, hark_laden, wake_words
 from diktat import (
     MAX_S,
     MIN_S,
@@ -49,7 +49,7 @@ from diktat import (
 )
 from gruss import Gruss
 from hass import HomeAssistant, termine_karte, wetter_karte
-from hit_clips import clips_from_environment
+from hit_clips import clips_from_environment, hark_version
 from konfig import geheimnis
 from lautstaerke import Lautstaerke, pipewire_anteil, pruefen
 from music import MusicState
@@ -216,7 +216,8 @@ weckwort_sperre = threading.Lock()
 lauscher: Lauscher | None = None
 timer_aus = TimerAus()  # „Timer aus“ ohne Weckwort, nur bei läutendem Alarm (#49)
 timer_aus_lauscher: Lauscher | None = None
-# Aktivierungswort „Hey Elektra“ (#111, docs/stimme-und-geste.md). Schalter: AKTIVIERUNG=an|aus in der Unit.
+# Aktivierungswort „Elektra“ oder „Hey Elektra“ (#111, docs/stimme-und-geste.md). Schalter in der Unit:
+# AKTIVIERUNG=an|aus und BARE_ELEKTRA=an|aus (aus: nur mit „Hey“).
 aktivierung = Aktivierung()
 aktivierung_sperre = threading.Lock()
 aktivierung_lauscher: Lauscher | None = None  # erst gesetzt, wenn Hark geladen ist
@@ -992,7 +993,7 @@ def aktivierung_hoert() -> bool:
 
 
 def aktivierung_treffer(treffer: dict) -> None:
-    """Läuft im Faden von Hark: „Hey Elektra“ beginnt ein Gespräch, wie der Tipp auf die Figur."""
+    """Läuft im Faden von Hark: Das Aktivierungswort beginnt ein Gespräch, wie der Tipp auf die Figur."""
     jetzt = time.monotonic()
     with weckwort_sperre:
         dunkel = weckwort.anzeige.stand(jetzt)
@@ -1002,7 +1003,8 @@ def aktivierung_treffer(treffer: dict) -> None:
     schwelle = treffer.get("threshold", 0.0)
     if ruf is None:
         log.info(
-            "Aktivierungswort: Treffer %.2f (Schwelle %.2f) verworfen, ein Gespräch ist dran",
+            "Aktivierungswort „%s“: Treffer %.2f (Schwelle %.2f) verworfen, ein Gespräch ist dran",
+            treffer.get("phrase", "?"),
             wert,
             schwelle,
         )
@@ -1012,7 +1014,8 @@ def aktivierung_treffer(treffer: dict) -> None:
         with weckwort_sperre:
             zaehler = weckwort.wecken()
     log.info(
-        "Aktivierungswort „Hey Elektra“: Treffer %.2f, Schwelle %.2f%s",
+        "Aktivierungswort „%s“: Treffer %.2f, Schwelle %.2f%s",
+        treffer.get("phrase", "?"),
         wert,
         schwelle,
         f", wecken ({ruf.grund}), Zähler {zaehler}" if ruf.wecken else "",
@@ -1052,14 +1055,18 @@ def aktivierung_faden() -> None:
     """Lädt Hark (beim ersten Start mit Netz für die Gewichte) und lässt es dann rechnen. Ein
     Fehler beim Laden kommt ins Journal, der Dienst läuft ohne Aktivierungswort weiter."""
     global aktivierung_lauscher
-    erkenner, fehler = hark_laden(clips=hit_clips)
+    words = wake_words()
+    erkenner, fehler = hark_laden(clips=hit_clips, words=words)
     if erkenner is None:
         log.error("Aktivierungswort nicht verfügbar: %s", fehler)
         return
     neu = Lauscher(erkenner, aktivierung_treffer, name="das Aktivierungswort")
     aktivierung_lauscher = neu
     log.info(
-        "Aktivierungswort bereit („Hey Elektra“, Hark, Kanal %d)", AKTIVIERUNG_KANAL
+        "Aktivierungswort bereit (%s, Hark %s, Kanal %d)",
+        " und ".join(f"„{wort}“" for wort, _ in words),
+        hark_version(),
+        AKTIVIERUNG_KANAL,
     )
     log.info(
         "Aktivierungswort: Ton der Treffer wird %s",

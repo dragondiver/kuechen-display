@@ -31,7 +31,7 @@ def files(c: HitClips) -> list:
 def test_clip_holds_exactly_the_last_three_seconds(clips):
     for i in range(FRAMES + 5):
         clips.frame(frame(i))
-    path = clips.save(2.04, accepted=False)
+    path = clips.save(treffer(2.04), accepted=False)
     with wave.open(str(path)) as wav:
         assert (wav.getnchannels(), wav.getsampwidth(), wav.getframerate()) == (
             1,
@@ -48,7 +48,7 @@ def test_clip_holds_exactly_the_last_three_seconds(clips):
 
 def test_only_the_service_user_can_read_the_recordings(clips):
     clips.frame(frame(1))
-    path = clips.save(3.5, accepted=True)
+    path = clips.save(treffer(3.5), accepted=True)
     assert stat.S_IMODE(path.stat().st_mode) == 0o600
     assert stat.S_IMODE(clips.folder.stat().st_mode) == 0o700
 
@@ -57,7 +57,7 @@ def test_switched_off_nothing_is_kept_and_nothing_is_written(tmp_path):
     c = HitClips(tmp_path / "clips", False)
     c.frame(frame(1))
     assert len(c.frames) == 0
-    assert c.save(5.0, accepted=True) is None
+    assert c.save(treffer(5.0), accepted=True) is None
     assert files(c) == []
 
 
@@ -67,7 +67,7 @@ def test_journal_names_file_and_levels(clips, caplog):
     for _ in range(3):
         clips.frame(frame(3277))  # a tenth of full scale: -20 dBFS
     with caplog.at_level(logging.INFO, logger="hit_clips"):
-        path = clips.save(2.0, accepted=False)
+        path = clips.save(treffer(2.0), accepted=False)
     assert path.name in caplog.text
     assert "lauteste Stelle -20 dBFS, leiseste -100 dBFS" in caplog.text
 
@@ -82,7 +82,7 @@ def test_full_disk_is_a_line_in_the_journal_and_leaves_no_half_file(
     monkeypatch.setattr(hit_clips.os, "fdopen", broken)
     clips.frame(frame(1))
     with caplog.at_level(logging.WARNING, logger="hit_clips"):
-        assert clips.save(2.0, accepted=False) is None
+        assert clips.save(treffer(2.0), accepted=False) is None
     assert "Ton nicht gespeichert" in caplog.text
     assert files(clips) == []
 
@@ -99,7 +99,7 @@ def test_any_error_while_recording_leaves_the_wake_word_running(
 def test_existing_folder_becomes_private(clips):
     clips.folder.mkdir(mode=0o755)
     clips.frame(frame(1))
-    clips.save(2.0, accepted=False)
+    clips.save(treffer(2.0), accepted=False)
     assert stat.S_IMODE(clips.folder.stat().st_mode) == 0o700
 
 
@@ -129,6 +129,17 @@ def test_cleanup_keeps_the_50_newest(clips):
     left = [p.name for p in files(clips)]
     assert len(left) == MAX_FILES
     assert left[-1] == f"treffer-{MAX_FILES - 1:03}.wav"
+
+
+@pytest.mark.parametrize(
+    "phrase, part", [("Hey Elektra", "_hey-elektra_"), ("Elektra", "_elektra_")]
+)
+def test_file_name_carries_word_and_hark_version(clips, monkeypatch, phrase, part):
+    monkeypatch.setattr(hit_clips.metadata, "version", lambda name: "0.6.0a0")
+    clips.frame(frame(1))
+    path = clips.save(treffer(2.5, phrase=phrase), accepted=True)
+    assert path.name.endswith(f"{part}hark-0.6.0a0_2.50_erkannt.wav")
+    assert path.match(hit_clips.PATTERN)  # otherwise cleanup would never delete it
 
 
 def test_cleanup_leaves_foreign_files_alone(clips):
@@ -196,13 +207,15 @@ def test_recording_needs_an_explicit_an(monkeypatch, caplog, value, enabled):
 
 
 # --- Wiring in the service -------------------------------------------------------------------
-def test_service_hands_the_clips_to_hark(monkeypatch):
+def test_service_hands_clips_and_words_to_hark(monkeypatch):
     got = {}
     monkeypatch.setattr(
         dienst, "hark_laden", lambda **kw: got.update(kw) or (None, "x")
     )
+    monkeypatch.setenv("BARE_ELEKTRA", "an")
     dienst.aktivierung_faden()
-    assert got == {"clips": dienst.hit_clips}
+    assert got["clips"] is dienst.hit_clips
+    assert [word for word, _ in got["words"]] == ["Hey Elektra", "Elektra"]
 
 
 def test_service_cleans_up_even_when_recording_is_off(monkeypatch):

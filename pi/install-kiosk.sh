@@ -53,20 +53,24 @@ weckwort_einrichten() {
 WECKWORT_FEHLT=0
 weckwort_einrichten || WECKWORT_FEHLT=1
 
-# Aktivierungswort „Hey Elektra“ (#111, docs/stimme-und-geste.md): Hark (Paket hark-ww, nur numpy und onnxruntime)
+# Aktivierungswort „Elektra“ (#111, docs/stimme-und-geste.md): Hark (Paket hark-ww, nur numpy und onnxruntime)
 # im selben venv, mit festem Tag aus dem GitHub-Repo; ein Paket auf PyPI gibt es nicht. Wie beim Weckwort darf das
 # ausfallen (Pi offline, git fehlt): klare Meldung am Ende, der Rest wird trotzdem eingerichtet, der Dienst läuft
-# ohne Aktivierungswort weiter. Die Gewichte (rund 47 MB) holt Hark beim ersten Start nach ~/.cache/hark; damit der
+# ohne Aktivierungswort weiter. Die Gewichte (rund 41 MB) holt Hark beim ersten Start nach HARK_CACHE_DIR; damit der
 # Dienst dafür kein Netz braucht, laden wir sie hier schon vor.
-# Gepinnt auf den Commit hinter dem Tag v0.5.0-alpha (ein Tag lässt sich verschieben, ein Commit nicht).
-HARK_COMMIT=4d3b43c709db95c43c8f1d7582c91c6888fc3959
-HARK_VERSION=0.5.0a0
+# Gepinnt auf einen Commit (ein Tag lässt sich verschieben): v0.6.0-alpha plus pioborgelt/hark#3. Ohne diese Änderung
+# nimmt HarkEngine.enroll die Grenze der ersten Stufe nicht an, und das Aktivierungswort startet nicht.
+HARK_COMMIT=7c225e92b09c74ee508ae8ef543716b806be3cad
+HARK_VERSION=0.6.0a0
+# Eigener Ordner: v0.5 und v0.6 nennen ihren Ordner gleich und überschreiben sich gegenseitig die Gewichte.
+# Derselbe Wert steht in dienst/kuechen-dienst.service.
+export HARK_CACHE_DIR=$HOME/.cache/hark-v06
 aktivierung_einrichten() {
   command -v git >/dev/null \
     || { echo "git fehlt (sudo apt install git); ohne git kommt hark-ww nicht aus GitHub." >&2; return 1; }
   [ "$(~/kuechen-venv/bin/python -c 'import importlib.metadata as m; print(m.version("hark-ww"))' 2>/dev/null)" = "$HARK_VERSION" ] \
     || ~/kuechen-venv/bin/pip install -q "hark-ww @ git+https://github.com/pioborgelt/hark.git@$HARK_COMMIT" \
-    || { echo "hark-ww (v0.5.0-alpha) konnte nicht installiert werden (offline?)." >&2; return 1; }
+    || { echo "hark-ww ($HARK_VERSION) konnte nicht installiert werden (offline?)." >&2; return 1; }
   ~/kuechen-venv/bin/python -c "from hark import streaming; streaming.HarkEngine(threads=1)" \
     || { echo "Die Hark-Gewichte konnten nicht geladen werden (kein Netz, oder die Prüfsumme der Download-Datei stimmt nicht; Meldung darüber)." >&2; return 1; }
 }
@@ -156,7 +160,7 @@ if [ "$WECKWORT_FEHLT" = 1 ]; then
   echo "Mit Netz erneut bash ~/kuechen-display/install-kiosk.sh, dann holt es Vosk und das Modell nach." >&2
 fi
 if [ "$AKTIVIERUNG_FEHLT" = 1 ]; then
-  echo "ACHTUNG: Das Aktivierungswort „Hey Elektra“ ist nicht eingerichtet (Meldung weiter oben). Alles andere läuft." >&2
+  echo "ACHTUNG: Das Aktivierungswort „Elektra“ ist nicht eingerichtet (Meldung weiter oben). Alles andere läuft." >&2
   echo "Mit Netz erneut bash ~/kuechen-display/install-kiosk.sh, dann holt es Hark und die Gewichte nach." >&2
 fi
 if [ "$GESTEN_FEHLT" = 1 ]; then
