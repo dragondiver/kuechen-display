@@ -7,8 +7,9 @@ writes the last three seconds of channel 1 to a WAV file on the Pi, so that some
 Florian decided on 01.01.2027: three seconds per hit, on the Pi only, at most 50 files, deleted
 after 14 days. The switch is TREFFER_TON in the unit; without it nothing is recorded.
 
-The last three seconds always sit in memory. They only reach the disk on a hit. A failing disk must
-never stop the wake word, so every OSError ends here as a line in the journal.
+The last three seconds always sit in memory. They only reach the disk on a hit or a candidate. A
+failing recording must never stop the wake word or the service, so every error ends here as a line
+in the journal.
 """
 
 from __future__ import annotations
@@ -79,6 +80,13 @@ class HitClips:
     def save(self, score: float, accepted: bool) -> Path | None:
         if not self.enabled or not self.frames:
             return None
+        try:
+            return self._write(score, accepted)
+        except Exception:  # an exception here would switch the wake word off (Lauscher)
+            log.exception("Aktivierungswort: Ton nicht gespeichert")
+            return None
+
+    def _write(self, score: float, accepted: bool) -> Path | None:
         frames = list(self.frames)
         loudest, quietest = levels(frames)
         stamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S-%f")[:-3]
@@ -92,6 +100,7 @@ class HitClips:
             wav.writeframes(b"".join(frames))
         try:
             self.folder.mkdir(mode=0o700, parents=True, exist_ok=True)
+            self.folder.chmod(0o700)  # mkdir leaves an existing folder as it is
             # Only the service user may read the recordings.
             fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
             with os.fdopen(fd, "wb") as file:
@@ -127,8 +136,8 @@ class HitClips:
             for index, (changed, path) in enumerate(files):
                 if index >= MAX_FILES or now - changed > MAX_AGE_S:
                     path.unlink(missing_ok=True)
-        except OSError as error:
-            log.warning("Aktivierungswort: Aufräumen fehlgeschlagen: %s", error)
+        except Exception:  # in its own thread an exception would end the service
+            log.exception("Aktivierungswort: Aufräumen fehlgeschlagen")
 
     def cleanup_loop(self) -> None:
         while True:

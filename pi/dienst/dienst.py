@@ -1061,6 +1061,10 @@ def aktivierung_faden() -> None:
     log.info(
         "Aktivierungswort bereit („Hey Elektra“, Hark, Kanal %d)", AKTIVIERUNG_KANAL
     )
+    log.info(
+        "Aktivierungswort: Ton der Treffer wird %s",
+        "gespeichert" if hit_clips.enabled else "nicht gespeichert",
+    )
     neu.lauf()
 
 
@@ -1584,10 +1588,7 @@ def main() -> None:
         sys.exit(1)
     weckwort_starten()
     aktivierung_starten()
-    log.info(
-        "Aktivierungswort: Ton der Treffer wird %s",
-        "gespeichert" if hit_clips.enabled else "nicht gespeichert",
-    )
+    # Always, also with recording switched off: old recordings have to go away (#211).
     thread_starten(hit_clips.cleanup_loop, name="hit-clips")
     gruss_laden()
     weckerton_laden()

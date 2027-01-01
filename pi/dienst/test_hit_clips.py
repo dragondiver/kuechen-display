@@ -6,6 +6,7 @@ import stat
 import wave
 from array import array
 
+import dienst
 import hit_clips
 import pytest
 from aktivierung import HarkErkenner, hark_laden
@@ -84,6 +85,22 @@ def test_full_disk_is_a_line_in_the_journal_and_leaves_no_half_file(
         assert clips.save(2.0, accepted=False) is None
     assert "Ton nicht gespeichert" in caplog.text
     assert files(clips) == []
+
+
+def test_any_error_while_recording_leaves_the_wake_word_running(
+    clips, caplog, monkeypatch
+):
+    monkeypatch.setattr(hit_clips, "levels", lambda frames: 1 / 0)
+    _, erkenner = loaded(clips, [[treffer(4.66, 3.0)]])
+    assert erkenner.ton(frame(1))["combined_score"] == 4.66
+    assert "Ton nicht gespeichert" in caplog.text
+
+
+def test_existing_folder_becomes_private(clips):
+    clips.folder.mkdir(mode=0o755)
+    clips.frame(frame(1))
+    clips.save(2.0, accepted=False)
+    assert stat.S_IMODE(clips.folder.stat().st_mode) == 0o700
 
 
 # --- Cleanup -----------------------------------------------------------------------------
@@ -176,3 +193,42 @@ def test_recording_needs_an_explicit_an(monkeypatch, caplog, value, enabled):
     with caplog.at_level(logging.ERROR, logger="hit_clips"):
         assert clips_from_environment().enabled is enabled
     assert ("geht nicht" in caplog.text) is (value == "ja")
+
+
+# --- Wiring in the service -------------------------------------------------------------------
+def test_service_hands_the_clips_to_hark(monkeypatch):
+    got = {}
+    monkeypatch.setattr(
+        dienst, "hark_laden", lambda **kw: got.update(kw) or (None, "x")
+    )
+    dienst.aktivierung_faden()
+    assert got == {"clips": dienst.hit_clips}
+
+
+def test_service_cleans_up_even_when_recording_is_off(monkeypatch):
+    """main() up to the HTTP server: the cleanup thread starts whatever the switch says."""
+
+    class Stop(Exception):
+        pass
+
+    def no_server(*args, **kw):
+        raise Stop
+
+    started = []
+    monkeypatch.setattr(dienst.hit_clips, "enabled", False)
+    monkeypatch.setattr(dienst, "geheimnis", lambda *args: "token")
+    for name in (
+        "weckwort_starten",
+        "aktivierung_starten",
+        "gruss_laden",
+        "weckerton_laden",
+    ):
+        monkeypatch.setattr(dienst, name, lambda: None)
+    monkeypatch.setattr(dienst.lautstaerke_stand, "laden", lambda: None)
+    monkeypatch.setattr(
+        dienst, "thread_starten", lambda target, *args, **kw: started.append(target)
+    )
+    monkeypatch.setattr(dienst, "ThreadingHTTPServer", no_server)
+    with pytest.raises(Stop):
+        dienst.main()
+    assert dienst.hit_clips.cleanup_loop in started
