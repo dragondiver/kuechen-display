@@ -15,7 +15,7 @@ Das Aussehen folgt dem Zielentwurf mit den fünf Änderungen vom 23.12.2026, die
 | Datei | Inhalt |
 |---|---|
 | `gehaeuse/aufbau/teile.py` | Maße, Teile, Druckplatten und Montagewege |
-| `docs/entwuerfe/aufbau/teile.js` | vom Skript erzeugt (2,6 MB), nicht von Hand ändern |
+| `docs/entwuerfe/aufbau/teile.js` | vom Skript erzeugt (2,6 MB), nicht von Hand ändern. Auch die [Projektseite](projektseite.md) lädt diese Datei |
 | `docs/entwuerfe/aufbau/schritte.js` | Texte, Dauer, Blickwinkel, Stand je Schritt und die Liste der offenen Punkte |
 | `docs/entwuerfe/aufbau/aufbau.js` | zeichnet die Animation, dazu Kabel, Drucker und Küche |
 | `docs/entwuerfe/aufbau/index.html` | Seite und Gestaltung |

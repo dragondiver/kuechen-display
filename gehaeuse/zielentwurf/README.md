@@ -24,7 +24,7 @@ Die Screenshots in `projektseite/` halten den Stand vom 23.12.2026 fest, falls s
 | Datei | Inhalt |
 |---|---|
 | `ansichten.py` | holt das Modell aus `docs/projekt/modell.js` und rendert die Ansichten |
-| `entwurf_o.glb` | das Modell der Projektseite als GLB (wird vom Skript geschrieben) |
+| `entwurf_o.glb` | dasselbe Modell als GLB (wird vom Skript geschrieben) |
 | `ansichten/` | acht Rundumansichten, vier gerade Ansichten, zwei Übersichtsblätter |
 | `projektseite.py` | nimmt Screenshots des drehbaren Modells der Projektseite auf |
 | `projektseite/` | die Screenshots: acht Richtungen, ein Blick von oben, ein Übersichtsblatt |
