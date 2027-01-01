@@ -320,21 +320,32 @@ Alles hier ist aus Quelltext und Handbuch, nicht aus einem Lauf am Gerät.
   Nachlauf nach 1,5 Sekunden ankommen.
 - Ob Musik auf dem Evoke ungewollt „Weiter“ oder „Zurück“ auslöst.
 
-## Aktivierungswort „Hey Elektra“
+## Aktivierungswort „Elektra“
 
-Seit #111, Stand 01.01.2027. „Hey Elektra“ beginnt ein Gespräch, so wie der Tipp auf die Figur, und Elektra
-grüßt dazu kurz (Abschnitt „Gruß“). Der Pi
+Seit #111, Stand 01.01.2027. „Elektra“ beginnt ein Gespräch, so wie der Tipp auf die Figur, und Elektra
+grüßt dazu kurz (Abschnitt „Gruß“). „Hey Elektra“ geht weiter. Der Pi
 wertet den Ton selbst aus, es verlässt kein Ton das Gerät. Der Erkenner ist Hark (Alpha, Paket `hark-ww`,
-Version 0.6.0-alpha, im Skript auf einen Commit gepinnt) mit dem Suchwort „Hey Elektra“, Sprache `de`, Stufe `balanced`. Er braucht nur numpy und
+Version 0.6.0-alpha, im Skript auf einen Commit gepinnt) mit den Suchwörtern „Hey Elektra“ und „Elektra“, Sprache `de`, Stufe `balanced`. Er braucht nur numpy und
 onnxruntime, kein PyTorch.
 
-Hark meldet einen Treffer erst ab der Schwelle 2,25 (`MINDESTWERT` in `pi/dienst/aktivierung.py`). Die Schwelle gehört zu
-Hark v0.6. Mit v0.5 war sie 3,0 (28.12.2026, #211), weil v0.5 mit seiner eigenen Schwelle (1,5) in einer Woche 30 Mal das Wort
-meldete, ohne dass danach jemand sprach. v0.6 vergibt niedrigere Werte. In den Aufnahmen ergibt 2,25 mit v0.6 so viele
-Fehltreffer wie 3,0 mit v0.5: 27 in 144 Sätzen mit ähnlichen Wörtern, gesprochen von Mac-Stimmen. Kandidaten zwischen 1,5 und
-2,25 stehen mit ihrem Wert im Journal. Mit diesen Werten lässt sich die Schwelle nachstellen.
+Beide Wörter laufen in einem Hark-Strom, jedes mit eigenen Werten (`HEY_ELEKTRA` und `ELEKTRA` in `pi/dienst/aktivierung.py`).
+Beide sind nötig: Sucht Hark nur „Elektra“, erkennt es aus 3 m nur zwei von zehn Rufen „Hey Elektra“.
 
-| Lage | „Hey Elektra“ |
+| Wort | Schwelle | Grenze der ersten Stufe | erkannt aus 3 m, Kanal 1 |
+|---|---|---|---|
+| „Hey Elektra“ | 2,25 | −0,6 (Standard von Hark) | 9 von 10 |
+| „Elektra“ | 1,75 | −1,2 | 10 von 10 |
+
+Hark prüft in zwei Stufen. Die erste ist klein und lässt Kandidaten durch, die zweite bewertet sie. Was die erste Stufe
+aufhält, steht nicht im Journal. Die Werte gehören zu Hark v0.6. Mit v0.5 war die Schwelle für „Hey Elektra“ 3,0 (28.12.2026, #211),
+weil v0.5 mit seiner eigenen Schwelle (1,5) in einer Woche 30 Mal das Wort meldete, ohne dass danach jemand sprach. v0.6 vergibt
+niedrigere Werte. Kandidaten ab 1,5, die unter der Schwelle bleiben, stehen mit ihrem Wert im Journal. Mit diesen Werten
+lässt sich die Schwelle nachstellen.
+
+Das bloße „Elektra“ fällt auch mitten in Gesprächen. Dann grüßt das Display und hört zu. Spricht niemand, beendet die Bridge das
+Gespräch nach 8 Sekunden (`RUNDFUNK_RUHE_S`, Standard). Solange geht der Ton an die Bridge.
+
+| Lage | „Elektra“ oder „Hey Elektra“ |
 |---|---|
 | Elektra aus, Display an | Gespräch beginnt: `{"type":"wort","anlass":"weckwort"}` an die Bridge (der Tipp schickt `{"type":"wort"}` ohne Feld), Anzeige „zuhören“, Mikrofon offen; dazu der Gruß |
 | Elektra aus, Display dunkel oder Zustand unbekannt | das Display geht an (derselbe Zähler wie beim Weckwort, `GET /wach`) und das Gespräch beginnt; ein Ruf genügt |
@@ -415,7 +426,15 @@ kein Hark und kein numpy (`pi/requirements-test.txt` bleibt wie es ist).
 
 ### Abschalten
 
-In `pi/dienst/kuechen-dienst.service` steht die Zeile `Environment=AKTIVIERUNG=an`. Auf `aus` setzen und
+Nur das bloße „Elektra“ abschalten, „Hey Elektra“ bleibt: in `pi/dienst/kuechen-dienst.service` die Zeile `Environment=BARE_ELEKTRA=an`
+auf `aus` setzen und `pi/push.sh` ausführen. Das gilt auch, wenn die Zeile fehlt oder etwas anderes dort steht. Direkt auf dem Pi,
+bis der nächste `push.sh` die Datei zurücksetzt:
+
+```bash
+ssh kuechen-display.local 'sudo sed -i "s/^Environment=BARE_ELEKTRA=.*/Environment=BARE_ELEKTRA=aus/" /etc/systemd/system/kuechen-dienst.service && sudo systemctl daemon-reload && sudo systemctl restart kuechen-dienst'
+```
+
+Das ganze Aktivierungswort abschalten: In derselben Datei steht die Zeile `Environment=AKTIVIERUNG=an`. Auf `aus` setzen und
 `pi/push.sh` ausführen; im Journal steht dann `Aktivierungswort aus`. Ein anderer Wert ist ein Fehler im
 Journal, und das Aktivierungswort bleibt aus. Direkt auf dem Pi, bis der nächste `push.sh` die Datei zurücksetzt:
 
@@ -423,47 +442,19 @@ Journal, und das Aktivierungswort bleibt aus. Direkt auf dem Pi, bis der nächst
 ssh kuechen-display.local 'sudo sed -i "s/^Environment=AKTIVIERUNG=.*/Environment=AKTIVIERUNG=aus/" /etc/systemd/system/kuechen-dienst.service && sudo systemctl daemon-reload && sudo systemctl restart kuechen-dienst'
 ```
 
-### Stille Probe für „Elektra“ ohne „Hey“
-
-Seit 01.01.2027 (#111). Das „Hey“ soll wegfallen. Live aus 3 m hat Hark v0.6 das bloße „Elektra“ zehn von zehn Mal erkannt.
-Offen ist, wie oft das Wort bei Gesprächen in der Küche falsch auslöst. Das misst die Probe: Der Dienst hört neben „Hey Elektra“
-auf „Elektra“ und schreibt jeden Treffer ins Journal. Er öffnet dabei kein Gespräch, das Display zeigt nichts an.
-
-- Die Probe hat einen eigenen Hark-Strom und eigene Werte (`STAGE1_FROM` −1,2 und `THRESHOLD` 1,75 in `pi/dienst/silent_trial.py`).
-  „Hey Elektra“ rechnet davon getrennt.
-- Jedes „Hey Elektra“ enthält auch „Elektra“. Ein Treffer der Probe wartet deshalb 1,5 Sekunden. Kommt in dieser Zeit
-  „Hey Elektra“, gehört er dazu und zählt nicht.
-- Fällt die Probe aus, steht das im Journal, und „Hey Elektra“ läuft weiter.
-
-Der Schalter ist `Environment=ELEKTRA_TRIAL=ton` in `pi/dienst/kuechen-dienst.service`:
-
-| Wert | Wirkung |
-|---|---|
-| `aus` | keine Probe; gilt auch, wenn die Zeile fehlt oder etwas anderes dort steht |
-| `an` | Treffer stehen im Journal |
-| `ton` | Treffer stehen im Journal, und der Dienst speichert drei Sekunden Ton dazu (nur wenn `TREFFER_TON` auf `an` steht) |
-
-Nach einer Änderung `pi/push.sh` ausführen. Die Treffer je Tag zählen:
-
-```bash
-ssh kuechen-display.local 'journalctl -u kuechen-dienst --since "7 days ago" -o short-iso --no-pager | grep "nichts ausgelöst" | cut -c1-10 | sort | uniq -c'
-```
-
-Die Zahl enthält auch echte Rufe ohne „Hey“. Ob ein Treffer falsch war, zeigt der Ton.
-
 ### Ton der Treffer anhören
 
 Seit 01.01.2027 (#211). Hark meldet das Wort manchmal, ohne dass jemand ruft. Was es dann gehört hat, zeigt der gespeicherte
 Ton. Bei jedem Treffer und bei jedem verworfenen Kandidaten ab 1,5 schreibt der Dienst die letzten drei Sekunden von Kanal 1 in
-eine WAV-Datei. Steht `ELEKTRA_TRIAL` auf `ton`, gilt das auch für jedes bloße „Elektra“ der stillen Probe. In den Dateien können Gespräche aus der Küche zu hören sein. Deshalb gilt:
+eine WAV-Datei. In den Dateien können Gespräche aus der Küche zu hören sein. Deshalb gilt:
 
 - Die Dateien liegen nur auf dem Pi, in `~/.local/share/kuechen-display/treffer-ton`. Nur der Benutzer `florian` kann sie lesen.
-- Es gibt höchstens 50 Dateien, davon höchstens 20 aus der stillen Probe. Nach 14 Tagen löscht der Dienst sie, auch wenn das Speichern abgeschaltet ist. Er prüft das
+- Es gibt höchstens 50 Dateien. Nach 14 Tagen löscht der Dienst sie, auch wenn das Speichern abgeschaltet ist. Er prüft das
   beim Start, jede Stunde und nach jeder neuen Datei.
 - Ohne Treffer und ohne Kandidaten ab 1,5 schreibt der Dienst keinen Ton auf die Karte. Die letzten drei Sekunden stehen nur im Arbeitsspeicher.
 
 Der Dateiname nennt Zeit, Wort, Hark-Version, Wert und Ergebnis, zum Beispiel
-`treffer-2027-01-02_18-04-11-250_hey-elektra_hark-0.6.0a0_2.04_verworfen.wav`. Dateien der stillen Probe haben `_elektra_` im Namen.
+`treffer-2027-01-02_18-04-11-250_hey-elektra_hark-0.6.0a0_2.04_verworfen.wav`. Beim bloßen Wort steht dort `elektra`.
 Werte aus v0.5 und v0.6 lassen sich nicht vergleichen. Dateien ohne Wort und Version stammen von v0.5. Das Journal nennt dazu
 den Pegel der lautesten und der leisesten Stelle. Zum Vergleich: In den Aufnahmen vom 29.11.2026 hat ein Ruf aus 3 m
 an der lautesten Stelle etwa −45 dBFS. Der ruhige Raum hat etwa −82 dBFS. Die Dateien sind also leise. Zum Anhören die Lautstärke am Mac hochdrehen.
@@ -493,14 +484,10 @@ ssh kuechen-display.local 'journalctl -u kuechen-dienst -f | grep -i aktivierung
 
 | Zeile | Bedeutung |
 |---|---|
-| `Aktivierungswort bereit („Hey Elektra“, Hark, Kanal 1)` | Hark ist geladen, die Erkennung läuft |
-| `Aktivierungswort „Hey Elektra“: Treffer 3.31, Schwelle 2.25` | erkannt, Display war an; das Gespräch beginnt |
-| `… Treffer 3.31, Schwelle 2.25, wecken (Display dunkel), Zähler 3` | erkannt, Display war dunkel oder unbekannt; geweckt und Gespräch begonnen |
-| `Aktivierungswort: Treffer 1.66 verworfen, unter der Schwelle 2.25` | Hark meldet das Wort, aber zu schwach; nichts passiert (#211) |
-| `Aktivierungswort-Probe „Elektra“ läuft still mit, Ton wird gespeichert` | beim Start: die stille Probe läuft |
-| `Aktivierungswort-Probe „Elektra“: Treffer 2.51, Schwelle 1.75, nichts ausgelöst` | das bloße Wort wurde erkannt; es passiert nichts |
-| `Aktivierungswort-Probe „Elektra“: 2.51, gehört zu „Hey Elektra“` | derselbe Ruf, zählt nicht für die Probe |
-| `Aktivierungswort-Probe „Elektra“ startet nicht` oder `Aktivierungswort-Probe ausgefallen, …` | die Probe ist aus (Traceback darunter), „Hey Elektra“ läuft weiter |
+| `Aktivierungswort bereit („Hey Elektra“ und „Elektra“, Hark 0.6.0a0, Kanal 1)` | Hark ist geladen, die Erkennung läuft |
+| `Aktivierungswort „Elektra“: Treffer 2.51, Schwelle 1.75` | erkannt; in den Anführungszeichen steht das Wort, Display war an; das Gespräch beginnt |
+| `… Treffer 2.51, Schwelle 1.75, wecken (Display dunkel), Zähler 3` | erkannt, Display war dunkel oder unbekannt; geweckt und Gespräch begonnen |
+| `Aktivierungswort „Hey Elektra“: Treffer 1.66 verworfen, unter der Schwelle 2.25` | Hark meldet das Wort, aber zu schwach; nichts passiert (#211) |
 | `Aktivierungswort: Ton der Treffer wird gespeichert` | nach „bereit“: `TREFFER_TON` steht auf `an`, sonst „wird nicht gespeichert“ |
 | `Aktivierungswort: Ton gespeichert (treffer-….wav), lauteste Stelle -52 dBFS, leiseste -81 dBFS` | drei Sekunden Ton zu diesem Treffer liegen auf dem Pi (Abschnitt „Ton der Treffer anhören“) |
 | `Aktivierungswort: Ton nicht gespeichert: …` | die Datei ließ sich nicht schreiben, zum Beispiel weil die Karte voll ist; die Erkennung läuft weiter |
@@ -512,6 +499,7 @@ ssh kuechen-display.local 'journalctl -u kuechen-dienst -f | grep -i aktivierung
 | `Gruß: spielt (n Rahmen)` | ein Treffer hat den Gruß gestartet |
 | `Gruß: beendet (Tipp)` | Tipp, Stopp oder Geste Stopp haben den Gruß abgebrochen |
 | `Aktivierungswort aus (AKTIVIERUNG=aus in der Unit)` | abgeschaltet |
+| `BARE_ELEKTRA='…' geht nicht (an oder aus), …` | ungültiger Wert, es gilt nur „Hey Elektra“ |
 | `AKTIVIERUNG='…' geht nicht (an oder aus), …` | ungültiger Wert, das Aktivierungswort bleibt aus |
 | `Erkennung kommt nicht mit, … Rahmen verworfen` | Hark rechnet langsamer, als der Ton ankommt |
 | `Erkennung ausgefallen, das Aktivierungswort ist aus bis zum Neustart` | Hark hat beim Rechnen eine Ausnahme geworfen (Traceback darüber); der Dienst läuft weiter |
@@ -521,11 +509,14 @@ ssh kuechen-display.local 'journalctl -u kuechen-dienst -f | grep -i aktivierung
 
 Stand 06.12.2026. Hark v0.5 läuft seit 16:37 im Dienst auf dem Pi (PR #136). Die ersten beiden Rufe kamen an, beim ersten war das Display dunkel und ging an. Den Gruß gibt es seit 17:44 (PR #137). Nach einem Test sagte Florian: Der Gruß klingt gut, der Anfang der Frage kam an. Die Messungen stehen in #111 und in `docs/weckwort-probe.md`.
 
-Hark v0.6 (Stand 01.01.2027) ist mit Aufnahmen auf Mac und Pi gemessen, aber noch nicht im Dienst. Aus 1 m kommen acht von zehn
-Rufen „Hey Elektra“ an, mit v0.5 waren es neun.
+Hark v0.6 und das bloße „Elektra“ sind am 01.01.2027 mit Aufnahmen und einem Live-Lauf aus 3 m gemessen (#111), noch nicht über Tage im Dienst.
+In 144 Sätzen mit ähnlichen Wörtern (Mac-Stimmen) lösen beide Wörter zusammen 36 Mal aus, am häufigsten bei „Hey Alexa, mach das
+Licht an“, „Hey, Elektroschrott kommt in die andere Tonne“ und „Elektra spielt heute im Theater“. Mit v0.5 und „Hey Elektra“
+allein waren es 27.
 
 Weiter offen:
 
+- Wie oft das bloße „Elektra“ bei Gesprächen im Raum falsch auslöst.
 - Fehlauslöser im Gespräch und über einen Abend mit Musik und Fernseher (Elektriker, Elektrik, Elektronik waren auf dem Mac die Fehltreffer).
 - Ob Kanal 1 eine Echounterdrückung hat. Das betrifft das Hineinrufen, während das Display spricht.
 - Eine zweite Stimme: Karin mit „Hey Elektra“ am Board.

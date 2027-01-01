@@ -1,13 +1,11 @@
-"""Short recordings of what Hark took for „Hey Elektra“ or „Elektra“ (kuechen-display#211, #111).
+"""Short recordings of what Hark took for „Hey Elektra“ or „Elektra“ (kuechen-display#211).
 
 The display reported the wake word about 30 times a week without anybody calling, and nobody knew
 what it had heard. For every hit, and for every candidate that reaches the journal, this module
 writes the last three seconds of channel 1 to a WAV file on the Pi, so that somebody can listen.
 
 Florian decided on 01.01.2027: three seconds per hit, on the Pi only, at most 50 files, deleted
-after 14 days. The switch is TREFFER_TON in the unit; without it nothing is recorded. The silent
-trial of the bare word (silent_trial.py) shares the 50 files and gets at most 20 of them, so that it
-cannot push out the recordings of „Hey Elektra“.
+after 14 days. The switch is TREFFER_TON in the unit; without it nothing is recorded.
 
 The last three seconds always sit in memory. They only reach the disk on a hit or a candidate. A
 failing recording must never stop the wake word or the service, so every error ends here as a line
@@ -28,7 +26,6 @@ from datetime import datetime
 from importlib import metadata
 from pathlib import Path
 
-from silent_trial import FILE_WORD
 from vertrag import RAHMEN_PROBEN
 
 log = logging.getLogger("hit_clips")
@@ -36,11 +33,9 @@ log = logging.getLogger("hit_clips")
 RATE = 16000
 SECONDS = 3.0
 MAX_FILES = 50
-MAX_TRIAL_FILES = 20  # of these 50
 MAX_AGE_S = 14 * 24 * 3600
 CLEANUP_INTERVAL_S = 3600
 PATTERN = "treffer-*.wav"  # cleanup touches nothing else in the folder
-TRIAL_PART = f"_{FILE_WORD}_"  # „_hey-elektra_“ does not contain it
 FRAMES = round(SECONDS * RATE / RAHMEN_PROBEN)
 LOUD_FRAMES = 3  # about 0.2 s, roughly a syllable
 SILENCE_DBFS = -100.0
@@ -91,22 +86,22 @@ class HitClips:
         """After a pause the older sound does not belong to the next hit."""
         self.frames.clear()
 
-    def save(
-        self, score: float, accepted: bool, word: str = "hey-elektra"
-    ) -> Path | None:
+    def save(self, hit: dict, accepted: bool) -> Path | None:
         if not self.enabled or not self.frames:
             return None
         try:
-            return self._write(score, accepted, word)
+            return self._write(hit, accepted)
         except Exception:  # an exception here would switch the wake word off (Lauscher)
             log.exception("Aktivierungswort: Ton nicht gespeichert")
             return None
 
-    def _write(self, score: float, accepted: bool, word: str) -> Path | None:
+    def _write(self, hit: dict, accepted: bool) -> Path | None:
         frames = list(self.frames)
         loudest, quietest = levels(frames)
         stamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S-%f")[:-3]
         kind = "erkannt" if accepted else "verworfen"
+        word = hit.get("phrase", "unbekannt").lower().replace(" ", "-")
+        score = hit.get("combined_score", 0.0)
         name = f"treffer-{stamp}_{word}_hark-{hark_version()}_{score:.2f}_{kind}.wav"
         path = self.folder / name
         buffer = io.BytesIO()
@@ -139,8 +134,8 @@ class HitClips:
         return path
 
     def cleanup(self, now: float | None = None) -> None:
-        """Deletes recordings older than 14 days and the oldest ones beyond 50 (the trial: 20). Also
-        works when recording is switched off, so that old files still go away."""
+        """Deletes recordings older than 14 days and the oldest ones beyond 50. Also works when
+        recording is switched off, so that old files still go away."""
         now = time.time() if now is None else now
         try:
             files = []
@@ -150,18 +145,9 @@ class HitClips:
                 except FileNotFoundError:
                     continue  # the other thread was faster
             files.sort(reverse=True)
-            kept = trial = 0
-            for changed, path in files:
-                is_trial = TRIAL_PART in path.name
-                if (
-                    kept >= MAX_FILES
-                    or now - changed > MAX_AGE_S
-                    or (is_trial and trial >= MAX_TRIAL_FILES)
-                ):
+            for index, (changed, path) in enumerate(files):
+                if index >= MAX_FILES or now - changed > MAX_AGE_S:
                     path.unlink(missing_ok=True)
-                    continue
-                kept += 1
-                trial += is_trial
         except Exception:  # in its own thread an exception would end the service
             log.exception("Aktivierungswort: Aufräumen fehlgeschlagen")
 

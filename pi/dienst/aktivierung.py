@@ -1,4 +1,4 @@
-"""Aktivierungswort „Hey Elektra“ (kuechen-display#111).
+"""Aktivierungswort „Elektra“, mit oder ohne „Hey“ (kuechen-display#111).
 
 Das Wort beginnt ein Gespräch, wie heute der Tipp auf die Figur: Es löst `leitung.tipp(...)` aus,
 also `{"type":"wort","anlass":"weckwort"}` an die Bridge (der Tipp schickt `{"type":"wort"}` ohne Feld, rundfunk#338) und die Anzeige „zuhoeren“. Erkannt wird auf dem Pi mit Hark
@@ -18,23 +18,30 @@ Dienst weiter und schreibt einen Fehler ins Journal.
 from __future__ import annotations
 
 import logging
+import os
 from dataclasses import dataclass
 
-import silent_trial
 from weckwort import NACHLAUF_S
 
 log = logging.getLogger("aktivierung")
 
-SUCHWORT = "Hey Elektra"
 SPRACHE = "de"
 EMPFINDLICHKEIT = "balanced"
-# Lowest score that counts as a call. It belongs to Hark v0.6, whose scores are lower than those of
-# v0.5: with 2.25 the recordings give the same number of false hits as v0.5 did with 3.0 (#111,
-# 01.01.2027). The reason for a threshold of our own: with the default of v0.5 Hark reported the
-# word 30 times within a week without anybody talking afterwards (#211). The value has to go into
-# Hark itself: Hark reports some calls twice, first weak and then strong. Filtering afterwards would
-# lose the call, because the first hit resets the stream.
-MINDESTWERT = 2.25
+
+# The wake words with their settings for enroll(). Both open a conversation. Each needs its own entry:
+# a search for „Elektra“ alone misses most calls with „Hey“ (2 of 10 from 3 m).
+#
+# threshold_override is the lowest score that counts as a call. The values belong to Hark v0.6, whose
+# scores are lower than those of v0.5 (#111, 01.01.2027). „Hey Elektra“: with 2.25 the recordings give
+# as many false hits as v0.5 did with 3.0; with its default v0.5 reported the word 30 times within a
+# week without anybody talking afterwards (#211). The value has to go into Hark itself: Hark reports
+# some calls twice, first weak and then strong. Filtering afterwards would lose the call, because the
+# first hit resets the stream.
+#
+# s1_threshold_override is the gate of the small first stage. With the default of Hark (-0.6) it drops
+# two or three of ten calls of the bare word from 3 m before the second stage hears them.
+HEY_ELEKTRA = ("Hey Elektra", {"threshold_override": 2.25})
+ELEKTRA = ("Elektra", {"threshold_override": 1.75, "s1_threshold_override": -1.2})
 JOURNAL_AB = 1.5  # weaker candidates do not even reach the journal
 KANAL = 1  # Kanal 1 des XVF3800; Kanal 0 geht an die Bridge
 HARK_FAEDEN = 2
@@ -89,10 +96,9 @@ class HarkErkenner:
     """Dünne Hülle um einen Hark-Strom; nicht Teil der Tests (braucht Paket und Gewichte), dort
     steht ein Stub. Passt zu `Lauscher`: `ton` gibt den Treffer zurück, wenn es einen gab."""
 
-    def __init__(self, strom, zu_float, clips=None, trial=None) -> None:
+    def __init__(self, strom, zu_float, clips=None) -> None:
         self.strom = strom
         self.clips = clips  # HitClips: records what led to a hit (#211), or None
-        self.trial = trial  # SilentTrial: takes notes on the bare „Elektra“, or None
         # PCM16-Bytes -> float32 in [-1, 1]; kommt aus hark_laden (numpy), im Test ein Stub.
         self.zu_float = zu_float
 
@@ -105,50 +111,46 @@ class HarkErkenner:
             self.clips.frame(
                 daten
             )  # before push: Hark reports weak candidates inside it
-        proben = self.zu_float(daten)
-        treffer = self.strom.push(proben)
+        treffer = self.strom.push(self.zu_float(daten))
         if not treffer:
-            self._trial("frame", proben)
             return None
         self.strom.reset()
         bester = max(treffer, key=lambda t: t.get("combined_score", 0.0))
         if self.clips is not None:
-            self.clips.save(bester.get("combined_score", 0.0), accepted=True)
-        self._trial("wake_word")
+            self.clips.save(bester, accepted=True)
         return bester
-
-    def _trial(self, step: str, *args) -> None:
-        """An exception here would switch the wake word off (Lauscher), so the trial ends instead."""
-        if self.trial is None:
-            return
-        try:
-            getattr(self.trial, step)(*args)
-        except Exception:
-            log.exception(
-                "Aktivierungswort-Probe ausgefallen, sie ist aus bis zum Neustart"
-            )
-            self.trial = None
 
     def zuruecksetzen(self) -> None:
         self.strom.reset()
-        self._trial("reset")  # before clear: a waiting hit still needs its sound
         if self.clips is not None:
             self.clips.clear()
 
 
+def wake_words() -> list[tuple[str, dict]]:
+    """BARE_ELEKTRA=an|aus in the unit. Without an explicit `an` the word needs its „Hey“."""
+    switch = os.environ.get("BARE_ELEKTRA", "aus").strip().lower()
+    if switch not in ("an", "aus"):
+        log.error(
+            "BARE_ELEKTRA=%r geht nicht (an oder aus), es gilt nur „Hey Elektra“",
+            switch,
+        )
+    return [HEY_ELEKTRA, ELEKTRA] if switch == "an" else [HEY_ELEKTRA]
+
+
 def zu_schwach(info: dict) -> None:
-    """Candidate below MINDESTWERT: only a line in the journal, to adjust the value later (#211)."""
+    """Candidate below its threshold: only a line in the journal, to adjust the value later (#211)."""
     wert = info.get("combined_score", 0.0)
     if wert >= JOURNAL_AB:
         log.info(
-            "Aktivierungswort: Treffer %.2f verworfen, unter der Schwelle %.2f",
+            "Aktivierungswort „%s“: Treffer %.2f verworfen, unter der Schwelle %.2f",
+            info.get("phrase", "?"),
             wert,
-            MINDESTWERT,
+            info.get("threshold", 0.0),
         )
 
 
 def hark_laden(
-    importieren=None, numpy_laden=None, clips=None, trial_mode="aus"
+    importieren=None, numpy_laden=None, clips=None, words=(HEY_ELEKTRA,)
 ) -> tuple[HarkErkenner | None, str | None]:
     """Lädt Hark und die Gewichte. Gibt (Erkenner, None) oder (None, Fehlertext) zurück.
 
@@ -174,25 +176,24 @@ def hark_laden(
         zu_schwach(info)
         wert = info.get("combined_score", 0.0)
         if clips is not None and wert >= JOURNAL_AB:
-            clips.save(wert, accepted=False)
+            clips.save(info, accepted=False)
 
     try:
         maschine = streaming.HarkEngine(threads=HARK_FAEDEN)
-        ziel = maschine.enroll(
-            SUCHWORT,
-            language=SPRACHE,
-            sensitivity=EMPFINDLICHKEIT,
-            threshold_override=MINDESTWERT,
-        )
-        strom = maschine.create_stream([ziel], on_near_miss=weak)
+        ziele = [
+            maschine.enroll(
+                wort, language=SPRACHE, sensitivity=EMPFINDLICHKEIT, **werte
+            )
+            for wort, werte in words
+        ]
+        strom = maschine.create_stream(ziele, on_near_miss=weak)
     except Exception as fehler:  # noqa: BLE001 - Hark wirft je nach Ursache viele Arten (Netz, Prüfsumme, Datei)
         return None, (
             f"Hark startet nicht ({type(fehler).__name__}: {fehler}); beim ersten Start "
-            f"braucht es Netz für die Gewichte (rund 47 MB); {HINWEIS_EINRICHTUNG}"
+            f"braucht es Netz für die Gewichte (rund 41 MB); {HINWEIS_EINRICHTUNG}"
         )
 
     def zu_float(daten: bytes):
         return np.frombuffer(daten, dtype=np.int16).astype(np.float32) / 32768.0
 
-    trial = silent_trial.load(maschine, trial_mode, clips)
-    return HarkErkenner(strom, zu_float, clips, trial), None
+    return HarkErkenner(strom, zu_float, clips), None

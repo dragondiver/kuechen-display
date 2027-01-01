@@ -53,13 +53,13 @@ weckwort_einrichten() {
 WECKWORT_FEHLT=0
 weckwort_einrichten || WECKWORT_FEHLT=1
 
-# Aktivierungswort „Hey Elektra“ (#111, docs/stimme-und-geste.md): Hark (Paket hark-ww, nur numpy und onnxruntime)
+# Aktivierungswort „Elektra“ (#111, docs/stimme-und-geste.md): Hark (Paket hark-ww, nur numpy und onnxruntime)
 # im selben venv, mit festem Tag aus dem GitHub-Repo; ein Paket auf PyPI gibt es nicht. Wie beim Weckwort darf das
 # ausfallen (Pi offline, git fehlt): klare Meldung am Ende, der Rest wird trotzdem eingerichtet, der Dienst läuft
 # ohne Aktivierungswort weiter. Die Gewichte (rund 41 MB) holt Hark beim ersten Start nach HARK_CACHE_DIR; damit der
 # Dienst dafür kein Netz braucht, laden wir sie hier schon vor.
 # Gepinnt auf einen Commit (ein Tag lässt sich verschieben): v0.6.0-alpha plus pioborgelt/hark#3. Ohne diese Änderung
-# nimmt HarkEngine.enroll die Grenze der ersten Stufe nicht an, und die stille Probe (silent_trial.py) startet nicht.
+# nimmt HarkEngine.enroll die Grenze der ersten Stufe nicht an, und das Aktivierungswort startet nicht.
 HARK_COMMIT=7c225e92b09c74ee508ae8ef543716b806be3cad
 HARK_VERSION=0.6.0a0
 # Eigener Ordner: v0.5 und v0.6 nennen ihren Ordner gleich und überschreiben sich gegenseitig die Gewichte.
@@ -160,7 +160,7 @@ if [ "$WECKWORT_FEHLT" = 1 ]; then
   echo "Mit Netz erneut bash ~/kuechen-display/install-kiosk.sh, dann holt es Vosk und das Modell nach." >&2
 fi
 if [ "$AKTIVIERUNG_FEHLT" = 1 ]; then
-  echo "ACHTUNG: Das Aktivierungswort „Hey Elektra“ ist nicht eingerichtet (Meldung weiter oben). Alles andere läuft." >&2
+  echo "ACHTUNG: Das Aktivierungswort „Elektra“ ist nicht eingerichtet (Meldung weiter oben). Alles andere läuft." >&2
   echo "Mit Netz erneut bash ~/kuechen-display/install-kiosk.sh, dann holt es Hark und die Gewichte nach." >&2
 fi
 if [ "$GESTEN_FEHLT" = 1 ]; then

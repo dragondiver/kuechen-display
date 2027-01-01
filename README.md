@@ -25,7 +25,7 @@ This is a personal project. Some parts need services that are not in this repo.
 - Voice: Elektra is the household's voice assistant, a separate ESP32 device (firmware: [elektra](https://github.com/dragondiver/elektra)). Talking to Elektra on the display goes through the voice bridge in the private repo [rundfunk](https://github.com/dragondiver/rundfunk). The kitchen service in `pi/dienst/` connects to it. Without the bridge there is no voice conversation.
 - Home Assistant: the idle screen shows weather, weather warnings and calendar appointments from Home Assistant. The "Haus" app opens a Home Assistant dashboard. Without `HA_TOKEN` the service keeps running, but it shows no weather and no appointments.
 - mise-en-place: the "Rezepte" (recipes) app and the "Einkauf" (shopping) tab open pages of [mise-en-place](https://github.com/dragondiver/mise-en-place). The addresses are in `pi/kiosk/index.html`.
-- Language: the user interface is German. The wake words "Hey Elektra" and "Weiter" / "Zurück" (next / back) are German, and the voice speaks German. The code, the comments and most of the docs are German too. The [glossary](#glossary) at the end explains the German names in folders and files.
+- Language: the user interface is German. The wake words "Elektra" (with or without "Hey") and "Weiter" / "Zurück" (next / back) are German, and the voice speaks German. The code, the comments and most of the docs are German too. The [glossary](#glossary) at the end explains the German names in folders and files.
 
 Issues and pull requests in English or German are welcome.
 
@@ -95,7 +95,7 @@ German words that appear as folder names, file names or identifiers in this repo
 | `schlafen` | sleep | `pi/schlafen/` |
 | `gesten` | gestures | `pi/gesten/` |
 | `weckwort` | wake word ("Weiter" / "Zurück") | `pi/dienst/weckwort.py` |
-| `aktivierung` | activation (wake word "Hey Elektra") | `pi/dienst/aktivierung.py` |
+| `aktivierung` | activation (wake word "Elektra", with or without "Hey") | `pi/dienst/aktivierung.py` |
 | `diktat` | dictation | `pi/dienst/diktat.py` |
 | `wecker` | alarm clock (sound for the timer alarm) | `pi/ton/wecker.wav` |
 | `gruss` | greeting | `pi/dienst/gruss.py` |
