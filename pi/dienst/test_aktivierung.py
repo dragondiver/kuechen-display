@@ -350,7 +350,9 @@ def test_fehlt_hark_laeuft_der_faden_still_zu_ende_mit_fehler_im_journal(
     monkeypatch, caplog
 ):
     monkeypatch.setattr(dienst, "aktivierung_lauscher", None)
-    monkeypatch.setattr(dienst, "hark_laden", lambda: (None, "Paket hark-ww fehlt"))
+    monkeypatch.setattr(
+        dienst, "hark_laden", lambda **kw: (None, "Paket hark-ww fehlt")
+    )
     with caplog.at_level(logging.ERROR, logger="dienst"):
         dienst.aktivierung_faden()
     assert "Aktivierungswort nicht verfügbar: Paket hark-ww fehlt" in caplog.text

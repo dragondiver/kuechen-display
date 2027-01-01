@@ -86,8 +86,9 @@ class HarkErkenner:
     """Dünne Hülle um einen Hark-Strom; nicht Teil der Tests (braucht Paket und Gewichte), dort
     steht ein Stub. Passt zu `Lauscher`: `ton` gibt den Treffer zurück, wenn es einen gab."""
 
-    def __init__(self, strom, zu_float) -> None:
+    def __init__(self, strom, zu_float, clips=None) -> None:
         self.strom = strom
+        self.clips = clips  # HitClips: records what led to a hit (#211), or None
         # PCM16-Bytes -> float32 in [-1, 1]; kommt aus hark_laden (numpy), im Test ein Stub.
         self.zu_float = zu_float
 
@@ -96,14 +97,23 @@ class HarkErkenner:
 
         Nach einem Treffer wird der Strom zurückgesetzt; sonst überhört Hark Folgerufe (#111).
         """
+        if self.clips is not None:
+            self.clips.frame(
+                daten
+            )  # before push: Hark reports weak candidates inside it
         treffer = self.strom.push(self.zu_float(daten))
         if not treffer:
             return None
         self.strom.reset()
-        return max(treffer, key=lambda t: t.get("combined_score", 0.0))
+        bester = max(treffer, key=lambda t: t.get("combined_score", 0.0))
+        if self.clips is not None:
+            self.clips.save(bester.get("combined_score", 0.0), accepted=True)
+        return bester
 
     def zuruecksetzen(self) -> None:
         self.strom.reset()
+        if self.clips is not None:
+            self.clips.clear()
 
 
 def zu_schwach(info: dict) -> None:
@@ -118,7 +128,7 @@ def zu_schwach(info: dict) -> None:
 
 
 def hark_laden(
-    importieren=None, numpy_laden=None
+    importieren=None, numpy_laden=None, clips=None
 ) -> tuple[HarkErkenner | None, str | None]:
     """Lädt Hark und die Gewichte. Gibt (Erkenner, None) oder (None, Fehlertext) zurück.
 
@@ -139,6 +149,13 @@ def hark_laden(
             f"Hark lässt sich nicht importieren ({type(fehler).__name__}: {fehler}); "
             f"{HINWEIS_EINRICHTUNG}"
         )
+
+    def weak(info: dict) -> None:
+        zu_schwach(info)
+        wert = info.get("combined_score", 0.0)
+        if clips is not None and wert >= JOURNAL_AB:
+            clips.save(wert, accepted=False)
+
     try:
         maschine = streaming.HarkEngine(threads=HARK_FAEDEN)
         ziel = maschine.enroll(
@@ -147,7 +164,7 @@ def hark_laden(
             sensitivity=EMPFINDLICHKEIT,
             threshold_override=MINDESTWERT,
         )
-        strom = maschine.create_stream([ziel], on_near_miss=zu_schwach)
+        strom = maschine.create_stream([ziel], on_near_miss=weak)
     except Exception as fehler:  # noqa: BLE001 - Hark wirft je nach Ursache viele Arten (Netz, Prüfsumme, Datei)
         return None, (
             f"Hark startet nicht ({type(fehler).__name__}: {fehler}); beim ersten Start "
@@ -157,4 +174,4 @@ def hark_laden(
     def zu_float(daten: bytes):
         return np.frombuffer(daten, dtype=np.int16).astype(np.float32) / 32768.0
 
-    return HarkErkenner(strom, zu_float), None
+    return HarkErkenner(strom, zu_float, clips), None
