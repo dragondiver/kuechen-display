@@ -9,6 +9,8 @@ Siehe README.de.md (Deutsch) und README.md (Englisch). Ergänzend für die Arbei
   `docs/entwuerfe/`) besprochen. Screenshots von Florian sind Vorbild für den *Inhalt*,
   das Aussehen folgt dem gewählten Design (C · Glaskarten).
 - **Keine dauernde Bewegung** auf dem Bildschirm (Küche). Bewegung nur bei Erinnerung und beim Blättern.
+  Ausnahme seit 02.01.2027: Camilles eigene Seite bewegt sich während des Gesprächs und in der ersten
+  Minute nach dem Öffnen, danach steht sie still.
 - **Blender:** `transform_apply` immer mit `location=False, rotation=False`; Area-Lights 10–30 W.
   Ausnahme: `werkzeuge/modell_exportieren.py` wendet auch Lage und Drehung an, weil die Ansichten
   des Zielentwurfs Netze in Weltkoordinaten erwarten.
