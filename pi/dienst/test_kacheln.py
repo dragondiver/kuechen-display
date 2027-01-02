@@ -1,4 +1,4 @@
-"""Apps-Seite der Kiosk-Seite (pi/kiosk/index.html, kuechen-display#10): sechs Kacheln, die Anzeige mit drei Reitern,
+"""Apps-Seite der Kiosk-Seite (pi/kiosk/index.html, kuechen-display#10): sieben Kacheln, die Anzeige mit drei Reitern,
 und dieselben Apps in Dienst und Rückweg-Leiste. Geprüft wird der Text der Seite, ohne Browser."""
 
 import json
@@ -24,12 +24,12 @@ ADRESSEN = {
 
 def kacheln():
     return re.findall(
-        r'<div class="app"([^>]*)><div class="symbol( orange)?">.*?<div class="appname">([^<]*)</div>',
+        r'<div class="app"([^>]*)><div class="symbol( orange| gesicht)?">.*?<div class="appname">([^<]*)</div>',
         HTML,
     )
 
 
-def test_sechs_kacheln_in_dieser_reihenfolge():
+def test_sieben_kacheln_in_dieser_reihenfolge():
     assert [name for _, _, name in kacheln()] == [
         "Rezepte",
         "Anzeige",
@@ -37,11 +37,12 @@ def test_sechs_kacheln_in_dieser_reihenfolge():
         "Spotify",
         "YouTube",
         "Haus",
+        "Camille",
     ]
 
 
 def test_nur_rezepte_ist_orange():
-    assert [name for _, orange, name in kacheln() if orange] == ["Rezepte"]
+    assert [name for _, art, name in kacheln() if art == " orange"] == ["Rezepte"]
 
 
 def test_adressen_der_kacheln():
@@ -131,3 +132,12 @@ def test_fehlersatz_des_dienstes_steht_unter_den_knoepfen():
     assert "timerFehler(j.fehler" in HTML
     # die Liste mit Löschen bleibt
     assert "melde('/timer/loeschen', { id: t.id })" in HTML
+
+
+def test_camilles_pictures_exist_and_are_deployed():
+    pictures = re.findall(r'data-src="camille/([^"]+)"', HTML)
+    assert len(pictures) == 10
+    drafts = PI.parent / "docs" / "entwuerfe" / "camille"
+    assert [p for p in pictures if not (drafts / p).is_file()] == []
+    push = (PI / "push.sh").read_text(encoding="utf-8")
+    assert "docs/entwuerfe/camille/" in push and "$PFAD/kiosk/camille " in push

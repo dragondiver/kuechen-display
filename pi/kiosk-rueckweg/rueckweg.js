@@ -7,7 +7,8 @@
 // Leiste jede Sekunde über den Hintergrund (hintergrund.js) beim Küchen-Dienst ab.
 // Ist ein Rezept offen, hört der Küchen-Dienst auf „Weiter“ und „Zurück“ (#89); die Leiste meldet ihm
 // das Rezept (meldeRezept) und zeigt einen Punkt am Mikro-Knopf, solange er mithört.
-// With a recipe open there is also a music button right of the microphone (#208, music.js).
+// With a recipe open there is also a music button right of the microphone (#208, music.js), and Camille at the
+// top right of the page (camille.js).
 (function () {
   if (window.top !== window || document.getElementById('kuechen-rueckweg')) return;
   const RUHE = 'http://localhost:8080/';
@@ -332,6 +333,7 @@
         }
         regler.zeige(lage.lautstaerke);
         music.update(lage.musik);
+        camille.update(lage.camille, lage.zustand);
         timerWeitergeben(lage.timer);
         if (lage.befehl) ausfuehren(lage.befehl);
         diktatLage(!!lage.diktat);
@@ -339,18 +341,39 @@
     } catch (e) { leiste.dataset.verbunden = 'nein'; leiste.dataset.weckwort = 'nein'; music.refresh(); }
   }
   schatten.querySelector('.mic').addEventListener('click', function () { melde('/tipp').then(frage); });
+  function pageFont() {  // the recipe page's own typeface
+    const page = document.querySelector('[data-kd-root] > div');
+    return page ? getComputedStyle(page).fontFamily : '';
+  }
   const music = kdMusicButton({
     bar: leiste,
     button: schatten.querySelector('.music'),
     note: schatten.querySelector('.music-note'),
     recipeId: function () { return kdMusicRecipeId(location); },
     send: function (id) { return melde('/musik', { id: id }); },
-    font: function () {  // the recipe page's own typeface
-      const page = document.querySelector('[data-kd-root] > div');
-      return page ? getComputedStyle(page).fontFamily : '';
-    },
+    font: pageFont,
   });
   setInterval(music.refresh, 250);
+  const camilleHost = document.createElement('div');
+  camilleHost.id = 'kuechen-camille';
+  const camilleRoot = camilleHost.attachShadow({ mode: 'closed' });
+  camilleRoot.innerHTML = '<style>' + KD_CAMILLE_CSS + '</style>' + KD_CAMILLE_HTML(function (name) { return chrome.runtime.getURL(name); });
+  document.documentElement.append(camilleHost);
+  const camille = kdCamille({
+    root: camilleRoot,
+    loc: location,
+    page: function () {
+      const s = standLesen();
+      return { reiter: !!s && s.reiterliste.length > 0, eng: !!document.querySelector('[data-testid="kd-fertig"]') };
+    },
+    send: function (action) { return melde('/camille', { aktion: action }).then(function (answer) { frage(); return answer; }); },
+    leave: function () { location.href = KD_CAMILLE_PAGE; },
+    font: pageFont,
+  });
+  setInterval(camille.refresh, 250);
+  document.addEventListener('click', function (e) {
+    if (e.isTrusted && e.target.closest && e.target.closest('[data-testid="kd-fertig"]')) camille.cooked();
+  }, true);
   regler.start(schatten, melde);
   frage();
   setInterval(frage, 1000);

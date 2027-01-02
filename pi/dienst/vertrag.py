@@ -17,6 +17,8 @@ import re
 from array import array
 from dataclasses import dataclass, field
 
+from camille import camille_answer
+
 log = logging.getLogger("dienst")
 
 RATE = 16000
@@ -48,7 +50,7 @@ def kanal(roh: bytes, nummer: int = XVF_KANAL, kanaele: int = XVF_KANAELE) -> by
 class Aktion:
     """Was der Dienst nach einer Nachricht tun soll."""
 
-    art: str  # "anzeige", "senden", "verwerfen", "lautstaerke", "timer", "musik"
+    art: str  # "anzeige", "senden", "verwerfen", "lautstaerke", "timer", "musik", "camille"
     daten: dict = field(default_factory=dict)
 
 
@@ -58,6 +60,13 @@ class Leitung:
     def __init__(self) -> None:
         self.zustand = "aus"
         self.mikro_offen = False
+        self.lesson = "aus"  # Camille, as the bridge reports her (camille.py)
+
+    def _deaf(self) -> bool:
+        """In a lesson the microphone is closed while Camille speaks: nobody listens then anyway (the
+        bridge drops the frames), and the page says "Mikrofon zu". It stays open while she thinks, so
+        that a sentence can be finished."""
+        return self.lesson == "laeuft" and self.zustand == "sprechen"
 
     # --- vom Display ------------------------------------------------------
     def tipp(self, verbunden: bool = True, weckwort: bool = False) -> list[Aktion]:
@@ -100,6 +109,7 @@ class Leitung:
     def getrennt(self) -> list[Aktion]:
         self.zustand = "aus"
         self.mikro_offen = False
+        self.lesson = "aus"
         return [
             Aktion("verwerfen"),
             Aktion("anzeige", {"ereignis": "zustand", "wert": "aus"}),
@@ -123,7 +133,7 @@ class Leitung:
             if wert != "sprechen":
                 aktionen.append(Aktion("verwerfen"))
             self.zustand = wert
-            self.mikro_offen = wert != "aus"
+            self.mikro_offen = wert != "aus" and not self._deaf()
             aktionen.append(Aktion("anzeige", {"ereignis": "zustand", "wert": wert}))
             return aktionen
         if typ == "text":
@@ -151,6 +161,14 @@ class Leitung:
         if typ == "musik":
             answer = music_answer(msg)
             return [] if answer is None else [Aktion("musik", answer)]
+        if typ == "camille":
+            lesson = camille_answer(msg)
+            if lesson is None:
+                return []
+            self.lesson = lesson["zustand"]
+            if self.zustand == "sprechen":  # this message may come after her first word
+                self.mikro_offen = not self._deaf()
+            return [Aktion("camille", lesson)]
         if typ == "symbole":
             return [
                 Aktion(

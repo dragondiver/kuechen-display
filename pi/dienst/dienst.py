@@ -38,6 +38,7 @@ from zoneinfo import ZoneInfo
 import websockets
 from aktivierung import KANAL as AKTIVIERUNG_KANAL
 from aktivierung import Aktivierung, hark_laden, wake_words
+from camille import CamilleState, Mouth, camille_request
 from diktat import (
     MAX_S,
     MIN_S,
@@ -188,12 +189,16 @@ GESCHUETZT = {
     "/messung",
     "/weg",
     "/musik",
+    "/camille",
 }
 # Obergrenze für POST-Bodies. Die größten echten (Videoliste der Rückweg-Erweiterung, /messung)
 # liegen unter 2 KiB.
 POST_MAX_BYTES = 64 * 1024
 # The music search started from the return bar (#208, music.py).
 music_state = MusicState()
+# French with Camille (camille.py): her state for the page and the return bar, her mouth for the page.
+camille_state = CamilleState()
+mouth = Mouth()
 # Was das Display wach hält (#48): Elektra und Video; der Schlafwächter fragt über GET /wach.
 wach = Wach()
 wach_sperre = threading.Lock()
@@ -243,6 +248,7 @@ WECKER_DATEI = GRUSS_ORDNER / "wecker.wav"
 timer_stand = Timerstand()
 TIMER_VOLL = f"Es laufen schon {TIMER_MAX} Timer"  # Satz für die Seite, wenn die Bridge den neunten ablehnen würde
 weckerton = Weckerton()
+CAMILLE_UNREACHABLE = "Camille ist gerade nicht erreichbar"
 timer_anzeige_letzte: list | None = None
 TIMER_TAKT_S = 0.5
 
@@ -312,6 +318,12 @@ def ausfuehren(aktionen: list[Aktion]) -> None:
             music_state.from_bridge(
                 a.daten["zustand"], a.daten["text"], time.monotonic()
             )
+        elif a.art == "camille":
+            jetzt = time.monotonic()
+            if a.daten["zustand"] != camille_state.state:
+                log.info("Camille: %s %s", a.daten["zustand"], a.daten["text"])
+            camille_state.from_bridge(a.daten, jetzt)
+            an_seite("camille", camille_state.view(jetzt))
         elif a.art == "anzeige":
             daten = dict(a.daten)
             art = daten.pop("ereignis")
@@ -483,6 +495,7 @@ class Handler(StatischOhneCache):
         # Neue Seite: gleich den aktuellen Stand, damit nach einem Neuladen nichts falsch steht.
         q.put(("verbindung", {"da": ws is not None}))
         q.put(("zustand", {"wert": leitung.zustand}))
+        q.put(("camille", camille_state.view(time.monotonic())))
         q.put(("lautstaerke", {"wert": lautstaerke_stand.stellung}))
         for befehl in offen:
             log.info("Befehl %s an die neue Kiosk-Seite", befehl.get("name"))
@@ -530,6 +543,7 @@ class Handler(StatischOhneCache):
                 "lautstaerke": lautstaerke_stand.stellung,
                 "timer": timer_stand.anzeige(jetzt),
                 "musik": music_state.poll(jetzt),
+                "camille": camille_state.view(jetzt),
             },
             ensure_ascii=False,
         ).encode()
@@ -632,6 +646,16 @@ class Handler(StatischOhneCache):
             music_state.cancel()
             return self.antworte(503, {"fehler": NICHT_ERREICHBAR})
         log.info("Music: requested for recipe %s", request["id"])
+        self.antworte(200, {})
+
+    def camille(self, daten: dict) -> None:
+        """A tap on Camille or her buttons: pass it on, the bridge answers with her new state."""
+        request = camille_request(daten)
+        if request is None:
+            return self.antworte(400, {"fehler": "aktion ist unbekannt"})
+        if not an_bruecke(request):
+            return self.antworte(503, {"fehler": CAMILLE_UNREACHABLE})
+        log.info("Camille: %s tapped", request["aktion"])
         self.antworte(200, {})
 
     def diktat(self, schritt: str, daten: dict) -> None:
@@ -786,11 +810,17 @@ class Handler(StatischOhneCache):
             return
         if self.path == "/musik":
             return self.music(daten)
+        if self.path == "/camille":
+            return self.camille(daten)
         if self.path in ("/timer", "/timer/loeschen", "/timer/ruhe"):
             return self.timer(self.path, daten)
         if self.path in ("/diktat/start", "/diktat/stopp", "/diktat/ergebnis"):
             return self.diktat(self.path.rsplit("/", 1)[1], daten)
-        if self.path == "/tipp":
+        if self.path == "/tipp" and camille_state.state in ("verbindet", "laeuft"):
+            # The microphone button of the return bar during a lesson. "ende" or "wort" would take the
+            # device away from Camille, so the button does what a tap on her does.
+            an_bruecke({"type": "camille", "aktion": "pause"})
+        elif self.path == "/tipp":
             with leitung_sperre:
                 gruss_beenden("Tipp")
                 ausfuehren(leitung.tipp(ws is not None))
@@ -861,6 +891,7 @@ def weckwort_belegt() -> bool:
         or aufnahme.aktiv
         or not wiedergabe.empty()
         or gruss.laeuft()
+        or camille_state.state == "verbindet"
     )
 
 
@@ -1165,6 +1196,13 @@ def lautstaerke_wiederherstellen(versuche: int = 30, pause_s: float = 2.0) -> No
     )
 
 
+def camille_mouth(frame: bytes | None) -> None:
+    """Camille's mouth follows the voice being played. Only changes go to the page, and only in a lesson."""
+    position = mouth.frame(frame if camille_state.state == "laeuft" else None)
+    if position is not None:
+        an_seite("mund", {"wert": position})
+
+
 def wiedergabe_schleife(weiter=lambda: True, warten=time.sleep) -> None:
     """Schreibt im 60-ms-Takt an pw-cat: Elektras Stimme oder Stille.
 
@@ -1228,6 +1266,7 @@ def wiedergabe_schleife(weiter=lambda: True, warten=time.sleep) -> None:
                             "Wiedergabe: Unterlauf beim Sprechen, %d ms Stille (#138)",
                             round(luecke * RAHMEN_S * 1000),
                         )
+                    camille_mouth(rahmen)
                     # Der Weckerton eines Timers (#49) läuft unter Elektras Stimme weiter, leiser.
                     wecker = weckerton.naechster(timer_stand.ton_an())
                     if wecker is not None:
@@ -1551,6 +1590,8 @@ async def bruecke_schleife() -> None:
             log.warning("Bridge nicht erreichbar oder getrennt: %s", fehler)
         ws = None
         music_state.disconnected(NICHT_ERREICHBAR, time.monotonic())
+        if camille_state.disconnected(CAMILLE_UNREACHABLE, time.monotonic()):
+            an_seite("camille", camille_state.view(time.monotonic()))
         with leitung_sperre:
             ausfuehren(leitung.getrennt())
         an_seite("verbindung", {"da": False})

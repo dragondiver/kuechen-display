@@ -135,8 +135,8 @@ test('the background passes /musik on to the service', async () => {
   assert.deepStrictEqual(calls, [['http://localhost:8080/musik', '{"id":"42"}']]);
 });
 
-test('the manifest loads music.js between stand.js and rueckweg.js', () => {
-  assert.deepStrictEqual(JSON.parse(file('manifest.json')).content_scripts[0].js, ['stand.js', 'music.js', 'rueckweg.js']);
+test('the manifest loads the helpers before rueckweg.js', () => {
+  assert.deepStrictEqual(JSON.parse(file('manifest.json')).content_scripts[0].js, ['stand.js', 'music.js', 'camille.js', 'rueckweg.js']);
 });
 
 // The real content scripts over a stand-in DOM: every selector gives one element that remembers what
@@ -161,13 +161,13 @@ test('rueckweg.js hands `musik` from /lage to the button', () => {
       createElement() { const e = fakeElement(); created.push(e); return e; },
       getElementById: () => null, querySelector: () => null, querySelectorAll: () => [],
     },
-    chrome: { runtime: { sendMessage(m, done) { if (m.art === 'lage') done(lage); else done({ ok: true, daten: {} }); } } },
+    chrome: { runtime: { getURL: (name) => name, sendMessage(m, done) { if (m.art === 'lage') done(lage); else done({ ok: true, daten: {} }); } } },
     sessionStorage: { getItem: () => null }, addEventListener() {}, postMessage() {},
     setInterval() {}, setTimeout() {}, clearTimeout() {}, URLSearchParams,
   };
   context.window = context.top = context;
   vm.createContext(context);
-  for (const name of ['stand.js', 'music.js', 'rueckweg.js']) vm.runInContext(file(name), context);
+  for (const name of ['stand.js', 'music.js', 'camille.js', 'rueckweg.js']) vm.runInContext(file(name), context);
   const note = created[0].shadow.querySelector('.music-note');
   assert.strictEqual(note.textContent, 'Los.');
   assert.strictEqual(note.hidden, false);

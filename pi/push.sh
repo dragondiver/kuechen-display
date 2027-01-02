@@ -59,7 +59,7 @@ rs=(rsync -rlp --checksum --itemize-changes --exclude __pycache__ --exclude '.*_
 
 echo "→ spiegeln nach $ZIEL:$PFAD${NUR_ZEIGEN:+ (nur zeigen)}"
 # Die Zielordner legt rsync nicht von selbst an (erster Deploy).
-[ -n "$NUR_ZEIGEN" ] || ssh "$ZIEL" "mkdir -p $PFAD/kiosk/wetter $PFAD/kiosk/figur $PFAD/kiosk-rueckweg $PFAD/schlafen $PFAD/ton"
+[ -n "$NUR_ZEIGEN" ] || ssh "$ZIEL" "mkdir -p $PFAD/kiosk/wetter $PFAD/kiosk/figur $PFAD/kiosk/camille $PFAD/kiosk-rueckweg $PFAD/schlafen $PFAD/ton"
 {
   # dienst/ und gesten/ mit --delete: eine umbenannte Datei soll auf dem Pi nicht liegen bleiben.
   "${rs[@]}" --delete --exclude 'test_*.py' pi/dienst/ "$ZIEL:$PFAD/dienst/"
@@ -69,10 +69,11 @@ echo "→ spiegeln nach $ZIEL:$PFAD${NUR_ZEIGEN:+ (nur zeigen)}"
   "${rs[@]}" --delete pi/kiosk-rueckweg/ "$ZIEL:$PFAD/kiosk-rueckweg/"
   # Gruß nach „Hey Elektra“ (#111): nur die WAV-Dateien; ohne gruss-*.wav gibt es keinen Gruß.
   "${rs[@]}" --delete --include '*.wav' --exclude '*' pi/ton/ "$ZIEL:$PFAD/ton/"
-  # kiosk/ ohne --delete: wetter/ und figur/ kommen aus docs/entwuerfe und liegen nicht in pi/kiosk.
+  # kiosk/ ohne --delete: wetter/, figur/ und camille/ kommen aus docs/entwuerfe und liegen nicht in pi/kiosk.
   "${rs[@]}" --exclude 'test_*.py' pi/kiosk/ "$ZIEL:$PFAD/kiosk/"
   "${rs[@]}" --include '*.png' --exclude '*' docs/entwuerfe/wetter/flach/ "$ZIEL:$PFAD/kiosk/wetter/"
   "${rs[@]}" --include '*-klein.png' --exclude '*' docs/entwuerfe/figur/ "$ZIEL:$PFAD/kiosk/figur/"
+  "${rs[@]}" --include '*.webp' --exclude '*' docs/entwuerfe/camille/ "$ZIEL:$PFAD/kiosk/camille/"
   "${rs[@]}" pi/install-kiosk.sh pi/kiosk-start.sh "$ZIEL:$PFAD/"
 } | sed 's/^/  /'
 
