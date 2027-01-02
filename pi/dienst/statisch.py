@@ -10,6 +10,8 @@ from http.server import SimpleHTTPRequestHandler
 
 
 class StatischOhneCache(SimpleHTTPRequestHandler):
+    # Python knows WebP only since 3.13.
+    extensions_map = SimpleHTTPRequestHandler.extensions_map | {".webp": "image/webp"}
     _statisch = False
 
     def send_head(self):

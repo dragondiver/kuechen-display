@@ -168,6 +168,45 @@ note, wait for the music and the sentence. The journal of the service shows both
 ssh kuechen-display.local "journalctl -u kuechen-dienst -n 50 --no-pager | grep Music"
 ```
 
+### Camille: French in the kitchen
+
+Camille is a French-speaking acquaintance. You talk to her on her own page or next to an open recipe. The lesson runs on the phone (ki-telefon), the rundfunk bridge lends it the display. The display shows her face, sends the taps and plays her voice.
+
+**Her own page** (`pi/kiosk/camille.js`, `camille.css`): the tile "Camille" opens it, `http://localhost:8080/?seite=camille` too. The page also opens by itself when a lesson starts by voice.
+
+- Tap her or "Französisch reden" to start. Tap her again for a pause, and once more to go on. "Beenden" ends the lesson, and the phone evaluates it.
+- "Apps" during a lesson makes a pause. The page never leaves an open microphone behind.
+- "Mitlesen" shows her last sentence. It is off each time the page opens.
+- The page moves only during a lesson and for one minute after it opens. This is the exception to the rule "no permanent motion".
+- Without a lesson the display goes back to "Heute" after five minutes. In a pause it stays.
+
+**Next to the recipe** (`pi/kiosk-rueckweg/camille.js`): her face is at the top right of the cooking view, and in the header line of the overview. "Fertig gekocht" ends the lesson as well. If a lesson starts while Spotify, YouTube or Haus is open, the display changes to her own page.
+
+**The microphone** is open while she listens and while she thinks. The ring is orange then. While she speaks, the kitchen service closes it. After two minutes of silence the phone makes a pause. In the pause the display belongs to Elektra again. The microphone button of the return bar makes a pause too.
+
+**How it is connected:**
+
+| From | To | Message |
+|---|---|---|
+| page or return bar | service | `POST /camille` with `{"aktion":"sprechen"}`, `"pause"` or `"beenden"`. Answers: 200, 400 (unknown action), 503 (no bridge) |
+| service | bridge | `{"type":"camille","aktion":"…"}` |
+| bridge | service | `{"type":"camille","zustand":"aus"\|"verbindet"\|"laeuft"\|"pause","text":"…","satz":"…"}` |
+| service | page | the events `camille` and `mund` (`zu`, `halb`, `offen`) on `/ereignisse`, and the field `camille` in `/lage` |
+
+`text` is a short German sentence if something did not work. The display shows it for 8 seconds. `satz` is her last French sentence. The service calculates the mouth from the loudness of the voice it plays (`pi/dienst/camille.py`).
+
+**Roll out** in this order: ki-telefon, rundfunk, mise-en-place, then the display with `pi/push.sh`. After that restart the kiosk, because Chromium loads the extension only at the start ([Kiosk sofort neu starten](#kiosk-sofort-neu-starten)).
+
+**Check after the rollout:**
+
+1. Open the tile "Camille" and tap "Französisch reden". She speaks within a few seconds, and her mouth moves with the sound.
+2. Answer her. The ring is orange while she listens.
+3. Tap her. "Pause" appears. Say "Hey Elektra": Elektra answers.
+4. Tap her again. The lesson goes on.
+5. Tap "Beenden". She waves.
+6. Open a recipe and do steps 1 to 4 with the face at the top right. Turn a page during the lesson.
+7. Watch the rain on her page. If it jerks, write it in the issue: the animation is not measured on the Pi 5 yet.
+
 ### Rezeptschritt: Sprung und Stand (#142)
 
 Elektras Werkzeug `rezeptschritt` kennt zusätzlich `nummer` (Sprung zu Schritt n) und `anzahl` mit `richtung`
@@ -343,7 +382,7 @@ Die Kamera lag unter dem Display und schaute leicht nach oben, später sitzt sie
 
 ## Apps-Seite (#10)
 
-Eine Seite links von Heute, Reihenfolge der Seiten: Apps ← Heute → Morgen/Woche (drei Punkte unten). Sechs Kacheln in zwei Reihen:
+Eine Seite links von Heute, Reihenfolge der Seiten: Apps ← Heute → Morgen/Woche (drei Punkte unten). Sieben Kacheln in zwei Reihen:
 
 | Kachel | Wirkung |
 |---|---|
@@ -353,8 +392,9 @@ Eine Seite links von Heute, Reihenfolge der Seiten: Apps ← Heute → Morgen/Wo
 | Spotify | `https://open.spotify.com/` |
 | YouTube | `https://www.youtube.com/` |
 | Haus | Home-Assistant-Dashboard `http://raspi-agent.local:8123/haus-uebersicht/haus` |
+| Camille | ihre eigene Seite: Französisch reden ohne Rezept ([Camille](#camille-french-in-the-kitchen)) |
 
-Elektra öffnet per Stimme („öffne YouTube“) die Kacheln mit Adresse. Der Dienst meldet dafür in `APPS` `spotify`, `rezepte`, `youtube`, `haus` an die Bridge. Timer und Anzeige sind Ansichten in der Seite selbst und stehen nicht darin. Die Anzeige öffnet Elektra mit `seite_zeigen` (`docs/stimme-und-geste.md`).
+Elektra öffnet per Stimme („öffne YouTube“) die Kacheln mit Adresse. Der Dienst meldet dafür in `APPS` `spotify`, `rezepte`, `youtube`, `haus` an die Bridge. Timer, Anzeige und Camille sind Ansichten in der Seite selbst und stehen nicht darin. Die Anzeige öffnet Elektra mit `seite_zeigen` (`docs/stimme-und-geste.md`).
 
 Anzeige: Ein Tipp wählt den Reiter. „Ergebnis“ zeigt das letzte Ergebnis von Elektra. Dafür gibt es noch keinen Speicher, bis dahin steht dort „Noch kein Ergebnis“. „Einkauf“ öffnet `https://mise-en-place.fhuber.com/de/shopping`, „News“ `https://www.tagesschau.de/`, beide im selben Fenster mit der Rückweg-Leiste. Per Stimme geht das seit #179 („öffne die Anzeige“, „zeig mir die Einkaufsliste“). Aus einer App heraus führt die Rückweg-Leiste direkt zur Einkaufs- oder News-Adresse; die beiden Adressen stehen deshalb auch in `pi/kiosk-rueckweg/stand.js`. Nach dem Laden der Kiosk-Seite ist der Reiter Ergebnis gewählt. Den Reiter Ergebnis per Stimme zu füllen ist nicht gebaut (#146).
 

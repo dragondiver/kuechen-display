@@ -40,4 +40,4 @@ jobs:
 
       # Reine Funktionen der Rückweg-Erweiterung (Stand, Sprünge); Node ist auf ubuntu-latest vorinstalliert.
       - name: node (Rückweg-Erweiterung)
-        run: node --test pi/kiosk-rueckweg/stand.test.js pi/kiosk-rueckweg/music.test.js
+        run: node --test pi/kiosk-rueckweg/stand.test.js pi/kiosk-rueckweg/music.test.js pi/kiosk-rueckweg/camille.test.js pi/kiosk/camille.test.js

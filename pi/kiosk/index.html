@@ -15,6 +15,7 @@
 
   ?messen=1  blättert 60 s lang selbst hin und her und schickt die Bildraten an /messung.
   ?debug=1   zeigt erkannte Gesten unten links an.
+  ?seite=camille opens Camille's page (camille.js, camille.css): French conversation without a recipe.
   ?seite=apps (oder morgen) öffnet gleich diese Seite; so kommt die Rückweg-Leiste aus einer App
              zurück auf die Apps-Seite (pi/kiosk-rueckweg, #10).
 -->
@@ -74,7 +75,7 @@
   .bahn { position: absolute; top: 0; left: 0; width: 3840px; height: 800px; display: flex;
           transform: translateX(calc(var(--seite, 1) * -1280px)); transition: transform .55s cubic-bezier(.22,.8,.24,1); touch-action: pan-y; }
   .seite { position: relative; width: 1280px; height: 800px; flex: none; }
-  .raster { position: absolute; left: 0; right: 0; top: 120px; display: grid; grid-template-columns: repeat(3, 168px); justify-content: center; column-gap: 150px; row-gap: 64px; }
+  .raster { position: absolute; left: 0; right: 0; top: 120px; display: grid; grid-template-columns: repeat(4, 168px); justify-content: center; column-gap: 104px; row-gap: 64px; }
   .app { display: flex; flex-direction: column; align-items: center; gap: 16px; }
   .symbol { width: 168px; height: 168px; border-radius: 40px; display: grid; place-items: center; background: rgba(20,24,32,.38);
             backdrop-filter: blur(28px) saturate(1.3); border: 1px solid rgba(255,255,255,.12); }
@@ -230,6 +231,7 @@
   .debug.an { display: block; }
   .debug .hand { opacity: .75; }
 </style>
+<link rel="stylesheet" href="camille.css">
 </head>
 <body>
 <div class="scr" id="scr" style="--seite:1" data-zustand="aus" data-verbunden="nein">
@@ -242,6 +244,7 @@
       <div class="app" data-app="spotify" data-adresse="https://open.spotify.com/"><div class="symbol"><svg viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M26 44V18l22-5v26"/><circle cx="20" cy="44" r="6"/><circle cx="42" cy="39" r="6"/></svg></div><div class="appname">Spotify</div></div>
       <div class="app" data-app="youtube" data-adresse="https://www.youtube.com/"><div class="symbol"><svg viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><rect x="10" y="16" width="44" height="32" rx="8"/><path d="M28 25v14l12-7z"/></svg></div><div class="appname">YouTube</div></div>
       <div class="app" data-app="haus" data-adresse="http://raspi-agent.local:8123/haus-uebersicht/haus"><div class="symbol"><svg viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 30L32 14l20 16"/><path d="M18 26v24h28V26"/><path d="M28 50V38h8v12"/></svg></div><div class="appname">Haus</div></div>
+      <div class="app" data-camille-kachel><div class="symbol gesicht"><img src="figur/camille-zuhoeren-klein.png" alt=""></div><div class="appname">Camille</div></div>
     </div></div>
     <div class="seite">
       <div class="glas spalte" data-termine style="position:absolute;left:48px;top:48px;bottom:48px;width:640px;padding:44px 48px;">
@@ -279,6 +282,30 @@
     </div>
   </div>
   <div class="punkte" id="punkte"><i></i><i class="an"></i><i></i></div>
+  <div class="camille" data-zustand="bereit" data-bild="zu" data-mund="zu" data-lid="auf" data-licht="tag" data-text="aus" data-mikro="zu">
+    <img class="raum" data-src="camille/buchhandlung.webp" alt="">
+    <div class="strasse"><div class="dunkel"></div><div class="regen fern"></div><div class="regen nah"></div></div>
+    <img class="filou" data-src="camille/filou.webp" alt="">
+    <svg class="dampf" viewBox="0 0 70 110"><path d="M26 100q-14-22 0-42t2-44"/><path d="M44 100q12-22 0-40t0-46"/></svg>
+    <div class="lampe"></div>
+    <button class="filou-tipp" aria-label="Filou"></button><div class="wuff" lang="fr">Ouaf !</div>
+    <button class="c-figur"><span class="leib">
+      <img class="f-zu" data-src="camille/zuhoeren.webp" alt=""><img class="f-denkt" data-src="camille/nachdenken.webp" alt="">
+      <img class="m-halb" data-src="camille/mund-halb.webp" alt=""><img class="m-offen" data-src="camille/mund-offen.webp" alt="">
+      <img class="a-zu" data-src="camille/augen-zu.webp" alt=""><img class="a-froh" data-src="camille/augen-froh.webp" alt="">
+      <img class="gruss-hand" data-src="camille/gruss-hand.webp" alt=""><img class="gruss" data-src="camille/gruss.webp" alt="">
+    </span></button>
+    <div class="schatten"></div>
+    <div class="sagt" lang="fr"></div>
+    <div class="mitlesen c-glas" lang="fr"></div>
+    <button class="zurueck c-glas"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Apps</button>
+    <button class="c-alarm c-glas" hidden></button>
+    <div class="bedienung c-glas">
+      <div class="c-mikro"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/><path class="strich" d="M4 4l16 16"/></svg></div>
+      <div class="lage" aria-live="polite"><b class="c-titel"></b><span class="c-zeile"></span></div>
+      <button class="c-text" aria-pressed="false">Mitlesen</button><button class="c-pause">Pause</button><button class="c-ende">Beenden</button><button class="c-los haupt"></button>
+    </div>
+  </div>
   <div class="stopp" id="stopp" aria-hidden="true"><svg viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 34V16a3 3 0 0 1 6 0v14M28 30V12a3 3 0 0 1 6 0v18M34 30V14a3 3 0 0 1 6 0v18M40 32v-10a3 3 0 0 1 6 0v18c0 9-6 16-15 16-6 0-10-3-13-8l-6-10a3 3 0 0 1 5-3l3 4"/></svg></div>
   <div class="glas timerliste" id="timerliste" aria-live="polite">
     <div class="ort"><span>Timer</span><span class="zu" id="timer-zu">Schließen</span></div>
@@ -341,6 +368,7 @@
   <div class="debug" id="debug"></div>
 </div>
 <script src="regeln.js"></script>
+<script src="camille.js"></script>
 <script>
 (function () {
   const HEUTE = 1, LETZTE = 2, ZURUECK_MS = 5 * 60 * 1000;
@@ -363,19 +391,34 @@
 
   // Blättern
   let seite = HEUTE, ruecksprung = null;
+  const camille = Camille.page({
+    screen: scr,
+    send: function (aktion) { return melde('/camille', { aktion: aktion }); },
+    toApps: function () { setzeSeite(SEITEN.apps); },
+    stopAlarm: function () { melde('/timer/ruhe'); },
+  });
+  // Without a lesson her page goes back to Heute after five minutes, like the other pages.
+  function zurueckNachRuhe() {
+    clearTimeout(ruecksprung);
+    ruecksprung = setTimeout(function () { if (camille.holds()) zurueckNachRuhe(); else setzeSeite(HEUTE); }, ZURUECK_MS);
+  }
+  function oeffneCamille() { camille.show(); zurueckNachRuhe(); }
   function setzeSeite(i) {
+    camille.hide();
     document.getElementById('timerliste').classList.remove('an');  // Timer-Liste (#49) und Anzeige (#10) gehören zur Apps-Seite
     document.getElementById('anzeige').classList.remove('an');
     seite = Math.max(0, Math.min(LETZTE, i));
     scr.style.setProperty('--seite', seite);
     document.querySelectorAll('#punkte i').forEach(function (p, n) { p.classList.toggle('an', n === seite); });
     clearTimeout(ruecksprung);
-    if (seite !== HEUTE) ruecksprung = setTimeout(function () { setzeSeite(HEUTE); }, ZURUECK_MS);
+    if (seite !== HEUTE) zurueckNachRuhe();
   }
   const SEITEN = { apps: 0, heute: HEUTE, morgen: LETZTE };
   if (Object.hasOwn(SEITEN, param.get('seite'))) setzeSeite(SEITEN[param.get('seite')]);
+  if (param.get('seite') === 'camille') { setzeSeite(SEITEN.apps); oeffneCamille(); }
   // Richtung wie auf dem Touchscreen: nach links wischen holt die rechte Seite herein.
-  function wischen(richtung) { setzeSeite(seite + (richtung === 'links' ? 1 : -1)); }
+  // On Camille's page nobody turns pages: whoever talks moves their hands, and the camera sees that.
+  function wischen(richtung) { if (camille.isOpen()) return; setzeSeite(seite + (richtung === 'links' ? 1 : -1)); }
 
   // Lang drücken auf eine Terminkarte sperrt die Termine (#82). Der Druck zählt nur, wenn der Finger
   // fast still liegt (Regeln.langerDruck); danach schluckt die Seite den Klick, der auf das Loslassen
@@ -473,14 +516,24 @@
     else if (g.art === 'stopp') stopp();
   });
   quelle.addEventListener('verbindung', function (e) {
-    scr.dataset.verbunden = JSON.parse(e.data).da ? 'ja' : 'nein';
+    const da = JSON.parse(e.data).da;
+    scr.dataset.verbunden = da ? 'ja' : 'nein';
+    camille.connected(da);
   });
   quelle.addEventListener('zustand', function (e) {
     const wert = JSON.parse(e.data).wert;
     scr.dataset.zustand = wert;
+    camille.mood(wert);
     zeigeDebug('Elektra: ' + wert);
     if (wert === 'aus') { zeigeZeile('', ''); diktatWeg(); }
   });
+  quelle.addEventListener('camille', function (e) {
+    const offen = camille.isOpen();
+    camille.lesson(JSON.parse(e.data));
+    if (camille.isOpen() && !offen) zurueckNachRuhe();
+  });
+  quelle.addEventListener('mund', function (e) { camille.mouth(JSON.parse(e.data).wert); });
+  document.querySelector('.app[data-camille-kachel]').addEventListener('click', function () { if (weg < 12) oeffneCamille(); });
   quelle.addEventListener('text', function (e) {
     const t = JSON.parse(e.data);
     zeigeZeile(t.rolle, t.text);
@@ -652,6 +705,8 @@
   function timerZeichnen() {
     const laeuft = timerStand.length > 0;
     timerKarte.hidden = !laeuft;
+    const klingelt = timerStand.find(function (t) { return t.klingelt; });
+    camille.alarm(klingelt ? klingelt.name : '');
     timerKarte.dataset.klingelt = timerStand.some(function (t) { return t.klingelt; }) ? 'ja' : 'nein';
     const zeilen = timerStand.slice(0, 3).map(function (t) {
       const z = el('div', 't-zeile' + (t.klingelt ? ' fertig' : ''));

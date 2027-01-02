@@ -1,0 +1,105 @@
+/* Camille's own page (draft: docs/entwuerfe/camille-seite.html). Lies over the kiosk page while she is open.
+   Only transform and opacity are animated. No backdrop-filter in here: blurring the moving rain or the moving
+   figure again for every frame would cost the Pi more than the whole animation. */
+.camille { position: absolute; inset: 0; overflow: hidden; background: #2b2420; display: none; }
+.scr[data-camille="offen"] .camille { display: block; }
+.camille button { font: inherit; color: inherit; cursor: pointer; margin: 0; }
+.camille .c-glas { background: rgba(20,24,32,.74); border: 1px solid rgba(255,255,255,.12); }
+
+.camille .raum { position: absolute; inset: 0; width: 1280px; height: 800px; }
+/* In the evening only the street gets darker, the lamp stays. */
+.camille .strasse { position: absolute; left: 675px; top: 0; width: 586px; height: 585px; overflow: hidden;
+                    mask-image: linear-gradient(180deg, #000 86%, transparent 97%); }
+.camille .dunkel { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(6,12,34,.72), rgba(10,16,38,.34)); opacity: 0; }
+.camille[data-licht="abend"] .dunkel { opacity: 1; }
+.camille .regen { position: absolute; left: -40px; right: -40px; top: -340px; bottom: 0; opacity: 0; transition: opacity 1.5s; background-repeat: repeat;
+                  animation: c-regen .95s linear infinite paused; }
+.camille .regen.nah { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='340'%3E%3Cg stroke='%23dfe9f5' stroke-opacity='.5' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M30 20l-4 34M112 96l-4 38M206 48l-4 32M66 190l-4 36M168 228l-4 34M238 276l-4 36M18 282l-4 30'/%3E%3C/g%3E%3C/svg%3E"); }
+.camille .regen.fern { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='170' height='340'%3E%3Cg stroke='%23dfe9f5' stroke-opacity='.28' stroke-width='1' stroke-linecap='round'%3E%3Cpath d='M20 12l-2 20M70 60l-2 22M132 30l-2 18M44 130l-2 20M108 158l-2 22M156 120l-2 18M16 220l-2 20M84 250l-2 22M140 292l-2 18M52 308l-2 18'/%3E%3C/g%3E%3C/svg%3E"); animation-duration: 1.5s; }
+@keyframes c-regen { to { transform: translateY(340px); } }
+.camille .filou { position: absolute; left: 976px; top: 540px; width: 286px; height: 144px; transform-origin: 50% 88%; animation: c-atem-hund 4.2s ease-in-out infinite paused; }
+@keyframes c-atem-hund { 0%, 100% { transform: none; } 45% { transform: scale(1.008, 1.035); } }
+.camille .filou-tipp { position: absolute; left: 990px; top: 550px; width: 250px; height: 130px; background: none; border: 0; }
+.camille .wuff { position: absolute; left: 1010px; top: 486px; font-size: 30px; font-weight: 500; text-shadow: 0 1px 10px rgba(0,0,0,.7); opacity: 0; transform: translateY(10px);
+                 transition: opacity .25s, transform .25s; pointer-events: none; }
+.camille .filou-tipp.wach + .wuff { opacity: 1; transform: none; }
+.camille .dampf { position: absolute; left: 872px; top: 520px; width: 70px; height: 110px; fill: none; stroke: #fff; stroke-width: 5; stroke-linecap: round; filter: blur(3px);
+                  opacity: 0; transition: opacity 1.5s; }
+.camille .dampf path { opacity: 0; animation: c-dampf 4.6s ease-out infinite paused; }
+.camille .dampf path + path { animation-delay: -2.3s; }
+@keyframes c-dampf { 0% { opacity: 0; transform: translateY(22px); } 35% { opacity: .34; } 100% { opacity: 0; transform: translateY(-16px); } }
+.camille .lampe { position: absolute; left: 20px; top: 40px; width: 840px; height: 720px; opacity: .35; transition: opacity 1.2s;
+                  background: radial-gradient(closest-side, rgba(255,190,96,.42), rgba(255,170,80,.14) 55%, transparent); }
+.camille:is([data-zustand="zuhoeren"], [data-zustand="nachdenken"], [data-zustand="sprechen"]) .lampe { opacity: 1; }
+.camille[data-zustand="pause"] .lampe { opacity: .15; }
+.camille .schatten { position: absolute; inset: auto 0 0; height: 330px; background: linear-gradient(0deg, rgba(8,8,12,.78), transparent); pointer-events: none; }
+
+/* Her figure: one picture per pose, mouth and eyes lie over it as patches. */
+.camille .c-figur { position: absolute; left: 20px; top: 112px; width: 720px; height: 720px; background: none; border: 0; padding: 0; transform-origin: 50% 100%;
+                    transition: transform .9s cubic-bezier(.3,.7,.3,1), filter .6s; }
+.camille[data-zustand="zuhoeren"] .c-figur { transform: rotate(1.1deg) scale(1.02); }
+.camille[data-zustand="nachdenken"] .c-figur { transform: rotate(-1.3deg); }
+.camille[data-zustand="pause"] .c-figur { filter: brightness(.74) saturate(.85); transform: rotate(-.8deg) translateY(6px); }
+.camille .leib { position: absolute; inset: 0; transform-origin: 50% 100%; animation: c-atmen 5.2s ease-in-out infinite paused; }
+.camille .c-figur img { position: absolute; left: 0; top: 0; width: 720px; height: 720px; opacity: 0; }
+.camille .c-figur .gruss, .camille .c-figur .gruss-hand { width: 773px; }
+.camille .c-figur .gruss-hand { transform-origin: 86% 81.4%; }
+.camille[data-bild="zu"] .f-zu, .camille[data-bild="nachdenken"] .f-denkt, .camille[data-bild="gruss"] :is(.gruss, .gruss-hand) { opacity: 1; }
+.camille[data-bild="zu"][data-mund="halb"] .m-halb, .camille[data-bild="zu"][data-mund="offen"] .m-offen,
+.camille[data-bild="zu"]:is([data-lid="zu"], [data-zustand="pause"]) .a-zu,
+.camille[data-lid="froh"][data-zustand="zuhoeren"] .a-froh { opacity: 1; }
+.camille[data-bild="gruss"] .gruss-hand { animation: c-winken 1.9s ease-in-out 1; }
+@keyframes c-winken { 0%, 100% { transform: none; } 14%, 48%, 80% { transform: rotate(13deg); } 31%, 64% { transform: rotate(-9deg); } }
+.camille .c-figur.kommt { animation: c-kommt .9s cubic-bezier(.2,.8,.2,1) 1 both; }
+@keyframes c-kommt { from { transform: translateY(150px); opacity: 0; } }
+@keyframes c-atmen { 50% { transform: scale(1.004, 1.011); } }
+.camille[data-zustand="sprechen"] .leib { animation-name: c-reden; animation-duration: 3.4s; }
+@keyframes c-reden { 0%, 100% { transform: none; } 22% { transform: rotate(.9deg) translateY(-3px); } 50% { transform: rotate(-.5deg); } 74% { transform: rotate(.5deg) translateY(-4px); } }
+.camille .leib.nickt { animation: c-nicken .75s ease-in-out 1 !important; }
+@keyframes c-nicken { 0%, 100% { transform: none; } 35% { transform: translateY(9px) rotate(.5deg); } 65% { transform: translateY(-1px); } }
+
+/* Motion only in a conversation and for the first minute after opening (CLAUDE.md, rule on motion). */
+.camille.lebt :is(.regen, .filou, .dampf path, .leib) { animation-play-state: running; }
+.camille.lebt :is(.regen, .dampf) { opacity: 1; }
+
+.camille .sagt { position: absolute; left: 716px; top: 150px; padding: 18px 30px 20px; border-radius: 30px 30px 30px 6px; background: rgba(255,252,246,.95); color: #26211d;
+                 font-size: 42px; font-weight: 500; opacity: 0; transform: scale(.7); transform-origin: 0 100%; transition: opacity .2s, transform .35s cubic-bezier(.2,1.3,.4,1); pointer-events: none; }
+.camille[data-bild="gruss"] .sagt { opacity: 1; transform: none; }
+.camille .mitlesen { position: absolute; right: 90px; top: 48px; width: 470px; max-height: 400px; overflow: hidden; padding: 26px 32px; border-radius: 30px; font-size: 34px; line-height: 1.3;
+                     display: none; flex-direction: column; justify-content: flex-end; }
+.camille[data-text="an"]:is([data-zustand="sprechen"], [data-zustand="zuhoeren"], [data-zustand="nachdenken"], [data-zustand="pause"]) .mitlesen:not(:empty) { display: flex; }
+
+.camille .zurueck, .camille .c-alarm { position: absolute; top: 32px; height: 64px; border-radius: 22px; display: flex; align-items: center; gap: 10px; font-size: 26px; }
+.camille .zurueck { left: 36px; padding: 0 26px 0 18px; }
+.camille .zurueck svg { width: 26px; height: 26px; }
+.camille .c-alarm { left: 196px; padding: 0 26px; border: 3px solid #fff; }
+.camille .c-alarm[hidden] { display: none; }
+.camille .bedienung { position: absolute; left: 48px; right: 48px; bottom: 18px; height: 88px; border-radius: 28px; display: flex; align-items: center; gap: 16px; padding: 0 11px 0 24px; }
+.camille .c-mikro { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; border: 3px solid rgba(255,255,255,.25); flex: none; margin-right: 6px; }
+.camille .c-mikro svg { width: 26px; height: 26px; opacity: .5; }
+.camille[data-mikro="offen"] .c-mikro { border-color: #f39a2b; box-shadow: 0 0 0 7px rgba(243,154,43,.25); }
+.camille[data-mikro="offen"] .c-mikro svg { opacity: 1; }
+.camille[data-mikro="offen"] .c-mikro .strich { opacity: 0; }
+.camille .lage { flex: 1; min-width: 0; }
+.camille .lage b { display: block; font-size: 30px; font-weight: 500; }
+.camille .lage span { display: block; font-size: 22px; opacity: .8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.camille .bedienung button { height: 66px; padding: 0 30px; border-radius: 20px; border: 0; font-size: 26px; font-weight: 500; white-space: nowrap; background: rgba(255,255,255,.13); }
+.camille .bedienung button:active { background: rgba(255,255,255,.28); }
+.camille .bedienung button.haupt { background: #e8762b; color: #1c0e04; }
+.camille .bedienung button.haupt:active { background: #f39a2b; }
+.camille .bedienung button[aria-pressed="true"] { background: #fff; color: #14181f; }
+.camille .bedienung button[hidden] { display: none; }
+
+/* The rest of the kiosk page while Camille is there. During a lesson the device reports the same states as in a
+   conversation with Elektra, but it is not her: no figure, no line ("Telefonat"). */
+.scr[data-lektion="an"] :is(.figur, .zeile) { visibility: hidden; }
+.scr[data-camille="offen"][data-zustand="aus"] .figur { visibility: hidden; }
+.scr[data-camille="offen"] .figur { bottom: 116px; }
+.scr[data-camille="offen"] .zeile { bottom: 130px; background: rgba(20,24,32,.74); backdrop-filter: none; }
+.scr[data-camille="offen"] .lautstaerke { bottom: 290px; background: rgba(20,24,32,.6); backdrop-filter: none; }
+
+/* Her tile on the apps page */
+.symbol.gesicht { background: #31585a; overflow: hidden; }
+.symbol.gesicht img { width: 176px; height: 176px; margin-top: 16px; }
+.app[data-camille-kachel] .symbol { transition: transform .12s; }
+.app[data-camille-kachel]:active .symbol { transform: scale(.95); }
