@@ -15,6 +15,10 @@ Braun-Stil, für die offene Küche. Es spricht als Elektra (Repo
   Komponenten, zum Durchtippen
 - [Rezeptauswahl](entwuerfe/rezeptauswahl.html): heute Geplantes, Favoriten, Suche per Diktat
   und die Übersicht vor dem ersten Schritt
+- [Camille in der Koch-Ansicht](entwuerfe/camille-kochansicht.html): beim Kochen Französisch reden,
+  mit Zuhören, Sprechen und Pause
+- [Camilles eigene Seite](entwuerfe/camille-seite.html): Französisch ohne Rezept, in der Buchhandlung,
+  mit Knöpfen für alle Zustände, Nachmittag und Abend
 - [Gehäuse: Aufbau in 3D](entwuerfe/aufbau/index.html), Druckreihenfolge, Zusammenbau und Platz in der
   Küche als Animation (Vorschlag, keine Druckdateien)
 - [Gehäuse: Entwurfsgeschichte](entwuerfe/geschichte/index.html), von Entwurf C bis N

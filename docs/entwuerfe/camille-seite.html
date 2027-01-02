@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Camilles eigene Seite</title>
+<!--
+  Draft (2027-01-02): Camille's own page on the kitchen display, for practising French without a recipe.
+  The screen is set at real size (1280 x 800) and scaled to the page width. Look, states and motion only,
+  there is no audio: the mouth follows a made-up rhythm here and the real sound level later.
+  Layers are in camille/. Only transform and opacity are animated, so the Pi 5 can composite them.
+-->
+<style>
+  @font-face { font-family: "Hanken Grotesk"; src: url("schrift/hanken-grotesk.woff2") format("woff2");
+               font-weight: 100 900; font-style: normal; font-display: swap; }
+  :root { --papier: #f6f5f1; --tinte: #1b1a18; --grau: #6f6c65; --linie: #d9d7cf; --orange: #e8762b; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--papier); color: var(--tinte);
+         font-family: "Hanken Grotesk", "Helvetica Neue", Helvetica, sans-serif; line-height: 1.5; }
+  main { max-width: 1100px; margin: 0 auto; padding: 48px 16px 80px; }
+  h1 { font-size: clamp(2rem, 5vw, 3.25rem); font-weight: 200; letter-spacing: -.02em; line-height: 1.05; margin: 0 0 12px; }
+  .unter { color: var(--grau); max-width: 62ch; margin: 0 0 32px; }
+  .leiste { display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: center; margin-bottom: 14px; }
+  .gruppe { display: flex; flex-wrap: wrap; border: 1px solid var(--tinte); border-radius: 20px; padding: 3px; }
+  .gruppe button { font: inherit; font-size: .9rem; border: 0; background: none; color: var(--tinte); padding: 6px 14px;
+                   border-radius: 999px; cursor: pointer; }
+  .gruppe button[aria-pressed="true"] { background: var(--tinte); color: var(--papier); }
+  .gruppe button:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+  .rahmen { background: #fff; padding: clamp(8px, 1.6vw, 18px); border-radius: 10px; box-shadow: 0 1px 0 var(--linie), 0 18px 40px -24px rgba(0,0,0,.35); }
+  .fenster { position: relative; width: 100%; aspect-ratio: 1280 / 800; overflow: hidden; border-radius: 3px; background: #000; }
+  .erklaert { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0 40px; margin-top: 40px; }
+  .erklaert p { margin: 0; padding: 14px 0; border-top: 1px solid var(--linie); }
+  .erklaert span { display: block; color: var(--grau); font-size: .9rem; }
+
+  /* ===== The screen, 1280 x 800 ===== */
+  .kd { position: absolute; top: 0; left: 0; width: 1280px; height: 800px; transform-origin: 0 0; overflow: hidden; color: #fff;
+        line-height: normal; user-select: none; -webkit-user-select: none; }
+  .kd .ansicht { position: absolute; inset: 0; }
+  .kd[data-ansicht="apps"] .camille, .kd[data-ansicht="camille"] .apps { display: none; }
+  .glas { background: rgba(20,24,32,.5); backdrop-filter: blur(28px) saturate(1.3); border: 1px solid rgba(255,255,255,.12); }
+  .kd button { font: inherit; color: inherit; cursor: pointer; }
+  .kd button:focus-visible { outline: 3px solid #f39a2b; outline-offset: 3px; }
+
+  .raum { position: absolute; inset: 0; width: 1280px; height: 800px; }
+  /* Evening: only the street gets darker, the lamp stays. */
+  .strasse { position: absolute; left: 675px; top: 0; width: 586px; height: 585px; overflow: hidden;
+             mask-image: linear-gradient(180deg, #000 86%, transparent 97%); }
+  .strasse .dunkel { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(6,12,34,.72), rgba(10,16,38,.34)); opacity: 0; transition: opacity 1.2s; }
+  .kd[data-licht="abend"] .strasse .dunkel { opacity: 1; }
+  .regen { position: absolute; left: -40px; right: -40px; top: -340px; bottom: 0; opacity: 0; transition: opacity 1.5s; background-repeat: repeat; animation: regen .95s linear infinite paused; }
+  .regen.nah { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='340'%3E%3Cg stroke='%23dfe9f5' stroke-opacity='.5' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M30 20l-4 34M112 96l-4 38M206 48l-4 32M66 190l-4 36M168 228l-4 34M238 276l-4 36M18 282l-4 30'/%3E%3C/g%3E%3C/svg%3E"); }
+  .regen.fern { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='170' height='340'%3E%3Cg stroke='%23dfe9f5' stroke-opacity='.28' stroke-width='1' stroke-linecap='round'%3E%3Cpath d='M20 12l-2 20M70 60l-2 22M132 30l-2 18M44 130l-2 20M108 158l-2 22M156 120l-2 18M16 220l-2 20M84 250l-2 22M140 292l-2 18M52 308l-2 18'/%3E%3C/g%3E%3C/svg%3E"); animation-duration: 1.5s; }
+  @keyframes regen { to { transform: translateY(340px); } }
+  .filou { position: absolute; left: 976px; top: 540px; width: 286px; height: 144px; transform-origin: 50% 88%; animation: atem-hund 4.2s ease-in-out infinite paused; }
+  @keyframes atem-hund { 0%, 100% { transform: none; } 45% { transform: scale(1.008, 1.035); } }
+  .filou-tipp { position: absolute; left: 990px; top: 550px; width: 250px; height: 130px; background: none; border: 0; }
+  .filou-tipp.wach + .wuff { opacity: 1; transform: none; }
+  .wuff { position: absolute; left: 1010px; top: 486px; font-size: 30px; font-weight: 500; text-shadow: 0 1px 10px rgba(0,0,0,.7); opacity: 0; transform: translateY(10px); transition: .25s; pointer-events: none; }
+  .dampf { position: absolute; left: 872px; top: 520px; width: 70px; height: 110px; fill: none; stroke: #fff; stroke-width: 5; stroke-linecap: round; filter: blur(3px); }
+  .dampf path { opacity: 0; animation: dampf 4.6s ease-out infinite paused; }
+  .dampf path + path { animation-delay: -2.3s; }
+  @keyframes dampf { 0% { opacity: 0; transform: translateY(22px); } 35% { opacity: .34; } 100% { opacity: 0; transform: translateY(-16px); } }
+  .lampe { position: absolute; left: 20px; top: 40px; width: 840px; height: 720px; background: radial-gradient(closest-side, rgba(255,190,96,.42), rgba(255,170,80,.14) 55%, transparent); opacity: .35; transition: opacity 1.2s; }
+  .kd:is([data-zustand="zuhoeren"], [data-zustand="nachdenken"], [data-zustand="sprechen"]) .lampe { opacity: 1; }
+  .schatten { position: absolute; inset: auto 0 0; height: 330px; background: linear-gradient(0deg, rgba(8,8,12,.78), transparent); }
+
+  /* ===== Camille ===== */
+  .figur { position: absolute; left: 20px; top: 112px; width: 720px; height: 720px; background: none; border: 0; padding: 0; transform-origin: 50% 100%;
+           transition: transform .9s cubic-bezier(.3,.7,.3,1), filter .6s; }
+  .kd[data-zustand="zuhoeren"] .figur { transform: rotate(1.1deg) scale(1.02); }
+  .kd[data-zustand="nachdenken"] .figur { transform: rotate(-1.3deg); }
+  .kd[data-zustand="pause"] .figur { filter: brightness(.74) saturate(.85); transform: rotate(-.8deg) translateY(6px); }
+  .figur .leib { position: absolute; inset: 0; transform-origin: 50% 100%; }
+  .figur img { position: absolute; left: 0; top: 0; width: 720px; height: 720px; opacity: 0; }
+  .figur .gruss, .figur .gruss-hand { width: 773px; }
+  .figur .gruss-hand { transform-origin: 86% 81.4%; }
+  .kd:not([data-bild="gruss"]):not([data-bild="nachdenken"]) .f-zu,
+  .kd[data-bild="nachdenken"] .f-denkt,
+  .kd[data-bild="gruss"] :is(.gruss, .gruss-hand) { opacity: 1; }
+  .kd[data-mund="halb"] .m-halb, .kd[data-mund="offen"] .m-offen, .kd[data-lid="zu"]:not([data-bild="nachdenken"]):not([data-bild="gruss"]) .a-zu, .kd[data-zustand="pause"] .a-zu, .kd[data-lid="froh"][data-zustand="zuhoeren"] .a-froh { opacity: 1; }
+  .kd[data-bild="gruss"] .gruss-hand { animation: winken 1.9s ease-in-out 1; }
+  @keyframes winken { 0%, 100% { transform: none; } 14%, 48%, 80% { transform: rotate(13deg); } 31%, 64% { transform: rotate(-9deg); } }
+  .figur.kommt { animation: kommt .9s cubic-bezier(.2,.8,.2,1) 1 both; }
+  @keyframes kommt { from { transform: translateY(150px); opacity: 0; } }
+  .leib { animation: atmen 5.2s ease-in-out infinite paused; }
+  @keyframes atmen { 50% { transform: scale(1.004, 1.011); } }
+  .kd[data-zustand="sprechen"] .leib { animation: reden 3.4s ease-in-out infinite; }
+  @keyframes reden { 0%, 100% { transform: none; } 22% { transform: rotate(.9deg) translateY(-3px); } 50% { transform: rotate(-.5deg); } 74% { transform: rotate(.5deg) translateY(-4px); } }
+  .leib.nickt { animation: nicken .75s ease-in-out 1 !important; }
+  @keyframes nicken { 0%, 100% { transform: none; } 35% { transform: translateY(9px) rotate(.5deg); } 65% { transform: translateY(-1px); } }
+
+  /* Motion runs only while there is a conversation and for the first minute after opening the page. */
+  .kd.lebt :is(.regen, .filou, .dampf path, .leib) { animation-play-state: running; }
+  .kd.lebt .regen { opacity: 1; }
+  .dampf { opacity: 0; transition: opacity 1.5s; } .kd.lebt .dampf { opacity: 1; }
+  .kd[data-zustand="pause"] .lampe { opacity: .15; }
+
+  .sagt { position: absolute; left: 716px; top: 150px; padding: 18px 30px 20px; border-radius: 30px 30px 30px 6px; background: rgba(255,252,246,.95); color: #26211d;
+          font-size: 42px; font-weight: 500; opacity: 0; transform: scale(.7); transform-origin: 0 100%; transition: opacity .2s, transform .35s cubic-bezier(.2,1.3,.4,1); pointer-events: none; }
+  .kd[data-bild="gruss"] .sagt { opacity: 1; transform: none; }
+  .mitlesen { position: absolute; right: 48px; top: 48px; width: 500px; padding: 26px 32px; border-radius: 30px; font-size: 34px; line-height: 1.3; opacity: 0; transition: opacity .3s; pointer-events: none; }
+  .kd[data-text="an"]:is([data-zustand="sprechen"], [data-zustand="zuhoeren"], [data-zustand="nachdenken"]) .mitlesen { opacity: 1; }
+
+  .kd .zurueck { position: absolute; left: 36px; top: 32px; height: 64px; padding: 0 26px 0 18px; border-radius: 22px; display: flex; align-items: center; gap: 10px; font-size: 26px; }
+  .zurueck svg { width: 26px; height: 26px; }
+  .bedienung { position: absolute; left: 48px; right: 48px; bottom: 18px; height: 88px; border-radius: 28px; display: flex; align-items: center; gap: 22px; padding: 0 11px 0 24px; }
+  .mikro { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; border: 3px solid rgba(255,255,255,.25); flex: none; transition: border-color .25s, box-shadow .25s; }
+  .mikro svg { width: 26px; height: 26px; opacity: .5; }
+  .mikro .strich { transition: opacity .2s; }
+  .kd[data-zustand="zuhoeren"] .mikro { border-color: #f39a2b; box-shadow: 0 0 0 7px rgba(243,154,43,.25); }
+  .kd[data-zustand="zuhoeren"] .mikro svg { opacity: 1; } .kd[data-zustand="zuhoeren"] .mikro .strich { opacity: 0; }
+  .lage b { display: block; font-size: 30px; font-weight: 500; } .lage span { font-size: 22px; opacity: .7; }
+  .lage { flex: 1; min-width: 0; }
+  .bedienung button { height: 66px; padding: 0 32px; border-radius: 20px; border: 0; font-size: 26px; font-weight: 500; background: rgba(255,255,255,.13); }
+  .bedienung button.haupt { background: #e8762b; color: #1c0e04; }
+  .bedienung button[hidden] { display: none; }
+
+  /* ===== Apps page with a seventh tile ===== */
+  .apps img.himmel { position: absolute; inset: 0; width: 1280px; height: 800px; object-fit: cover; }
+  .raster { position: absolute; left: 0; right: 0; top: 120px; display: grid; grid-template-columns: repeat(4, 168px); justify-content: center; column-gap: 104px; row-gap: 64px; }
+  .app { display: flex; flex-direction: column; align-items: center; gap: 16px; background: none; border: 0; padding: 0; }
+  .symbol { width: 168px; height: 168px; border-radius: 40px; display: grid; place-items: center; background: rgba(20,24,32,.38); backdrop-filter: blur(28px) saturate(1.3); border: 1px solid rgba(255,255,255,.12); overflow: hidden; }
+  .symbol.orange { background: #e8762b; border-color: transparent; }
+  .symbol svg { width: 84px; height: 84px; }
+  .symbol.gesicht { background: #31585a; } .symbol.gesicht img { width: 176px; height: 176px; margin-top: 16px; }
+  .appname { font-size: 26px; font-weight: 500; text-shadow: 0 1px 12px rgba(0,0,0,.35); }
+  .punkte { position: absolute; left: 0; right: 0; bottom: 22px; display: flex; justify-content: center; gap: 14px; }
+  .punkte i { width: 11px; height: 11px; border-radius: 50%; background: rgba(255,255,255,.35); } .punkte i.an { background: #fff; }
+
+  @media (prefers-reduced-motion: reduce) { .kd *, .kd { animation: none !important; transition: none !important; } }
+</style>
+<main>
+  <h1>Camilles eigene Seite</h1>
+  <p class="unter">Französisch reden ohne Rezept. Camille sitzt in ihrer Buchhandlung in Rennes, draußen regnet es, Filou schläft. Die Knöpfe auf dem Bildschirm gehen, Ton gibt es im Entwurf nicht.</p>
+  <div class="leiste">
+    <div class="gruppe" data-feld="ansicht" aria-label="Ansicht"><button data-wert="camille">Camille</button><button data-wert="apps">Apps-Seite</button></div>
+    <div class="gruppe" data-feld="zustand" aria-label="Zustand"><button data-wert="bereit">Bereit</button><button data-wert="zuhoeren">Hört zu</button><button data-wert="nachdenken">Denkt nach</button><button data-wert="sprechen">Spricht</button><button data-wert="pause">Pause</button><button data-wert="ende">Abschied</button></div>
+    <div class="gruppe" data-feld="licht" aria-label="Tageszeit"><button data-wert="tag">Nachmittag</button><button data-wert="abend">Abend</button></div>
+    <div class="gruppe" data-feld="text" aria-label="Mitlesen"><button data-wert="aus">Ohne Text</button><button data-wert="an">Mitlesen</button></div>
+  </div>
+  <div class="rahmen"><div class="fenster" id="fenster"><div class="kd" id="kd" data-ansicht="camille" data-zustand="bereit" data-licht="tag" data-text="aus" data-mund="zu" data-lid="auf" data-bild="zu">
+    <div class="ansicht apps"><img class="himmel" src="wetter/regen.png" alt=""><div class="raster">
+<div class="app"><div class="symbol orange"><svg viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 26h36v14a10 10 0 0 1-10 10H24a10 10 0 0 1-10-10z"/><path d="M10 26h44M24 20c0-4 4-4 4-8M36 20c0-4 4-4 4-8"/></svg></div><div class="appname">Rezepte</div></div>
+<div class="app"><div class="symbol"><svg viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="14" width="48" height="32" rx="5"/><path d="M24 54h16M32 46v8M16 24h20M16 32h12"/></svg></div><div class="appname">Anzeige</div></div>
+<div class="app"><div class="symbol"><svg viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="32" cy="34" r="18"/><path d="M32 24v10l7 5M26 12h12"/></svg></div><div class="appname">Timer</div></div>
+<div class="app"><div class="symbol"><svg viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M26 44V18l22-5v26"/><circle cx="20" cy="44" r="6"/><circle cx="42" cy="39" r="6"/></svg></div><div class="appname">Spotify</div></div>
+<div class="app"><div class="symbol"><svg viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><rect x="10" y="16" width="44" height="32" rx="8"/><path d="M28 25v14l12-7z"/></svg></div><div class="appname">YouTube</div></div>
+<div class="app"><div class="symbol"><svg viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 30L32 14l20 16"/><path d="M18 26v24h28V26"/><path d="M28 50V38h8v12"/></svg></div><div class="appname">Haus</div></div>
+      <button class="app" id="kachel"><div class="symbol gesicht"><img src="figur/camille-zuhoeren-klein.png" alt=""></div><div class="appname">Camille</div></button>
+    </div><div class="punkte"><i class="an"></i><i></i><i></i></div></div>
+    <div class="ansicht camille">
+      <img class="raum" src="camille/buchhandlung.webp" alt="Buchhandlung mit Fenster zur Straße">
+      <div class="strasse"><div class="dunkel"></div><div class="regen fern"></div><div class="regen nah"></div></div>
+      <img class="filou" src="camille/filou.webp" alt="">
+      <svg class="dampf" viewBox="0 0 70 110"><path d="M26 100q-14-22 0-42t2-44"/><path d="M44 100q12-22 0-40t0-46"/></svg>
+      <div class="lampe"></div>
+      <button class="filou-tipp" id="filou" aria-label="Filou"></button><div class="wuff">Ouaf !</div>
+      <button class="figur kommt" id="figur" aria-label="Camille"><div class="leib" id="leib">
+        <img class="f-zu" src="camille/zuhoeren.webp" alt=""><img class="f-denkt" src="camille/nachdenken.webp" alt="">
+        <img class="m-halb" src="camille/mund-halb.webp" alt=""><img class="m-offen" src="camille/mund-offen.webp" alt=""><img class="a-zu" src="camille/augen-zu.webp" alt=""><img class="a-froh" src="camille/augen-froh.webp" alt="">
+        <img class="gruss-hand" src="camille/gruss-hand.webp" alt=""><img class="gruss" src="camille/gruss.webp" alt="">
+      </div></button>
+      <div class="schatten"></div>
+      <div class="sagt" id="sagt">Salut !</div>
+      <div class="mitlesen glas" lang="fr">Il pleut encore ici. Et chez toi, il fait beau ?</div>
+      <button class="zurueck glas" id="zurueck"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Apps</button>
+      <div class="bedienung glas">
+        <div class="mikro"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/><path class="strich" d="M4 4l16 16"/></svg></div>
+        <div class="lage" aria-live="polite"><b id="lage"></b><span id="lage2"></span></div>
+        <button id="k-pause">Pause</button><button id="k-ende">Beenden</button><button id="k-los" class="haupt">Französisch reden</button>
+      </div>
+    </div>
+  </div></div></div>
+  <div class="erklaert">
+    <p>So kommt man hin<span>Siebte Kachel auf der Apps-Seite, oder „Elektra, ich möchte mit Camille reden“.</span></p>
+    <p>Beim Öffnen<span>Camille kommt ins Bild und winkt einmal. Das Gespräch beginnt erst mit dem Tipp auf den Knopf oder auf sie.</span></p>
+    <p>Im Gespräch<span>Sie blinzelt, atmet, nickt beim Zuhören und freut sich ab und zu, schaut beim Überlegen nach oben und bewegt beim Sprechen Mund und Oberkörper. Der Mund folgt später der echten Lautstärke.</span></p>
+    <p>Im Hintergrund<span>Regen vor dem Fenster, Dampf über der Tasse, Filou atmet. Abends wird es draußen dunkel. Ein Tipp auf Filou, und er meldet sich.</span></p>
+    <p>Wann sich etwas bewegt<span>Nur im Gespräch und in der ersten Minute nach dem Öffnen. Danach steht das Bild still. In der Pause auch, dann hat Camille die Augen zu.</span></p>
+    <p>Mitlesen<span>Auf Wunsch steht im Fenster, was Camille gerade gesagt hat.</span></p>
+  </div>
+</main>
+<script>
+(function () {
+  var kd = document.getElementById('kd'), $ = function (i) { return document.getElementById(i); };
+  var GESPRAECH = ['zuhoeren', 'nachdenken', 'sprechen'];
+  var LAGE = { bereit: ['Camille', 'Hat Zeit für dich'], zuhoeren: ['Camille hört zu', 'Mikrofon offen'], nachdenken: ['Camille überlegt', 'Mikrofon zu'],
+               sprechen: ['Camille spricht', 'Mikrofon zu'], pause: ['Pause', 'Mikrofon zu'], ende: ['Bis bald', 'Die Auswertung kommt per Mail'] };
+  var genickt = 0, ruhe, gruss, mund, lid, nick, folge;
+  function groesse() { kd.style.transform = 'scale(' + $('fenster').clientWidth / 1280 + ')'; }
+  addEventListener('resize', groesse); groesse();
+  function winke(text, danach) {
+    clearTimeout(gruss); $('sagt').textContent = text; kd.dataset.bild = 'zu'; void kd.offsetWidth; kd.dataset.bild = 'gruss';
+    gruss = setTimeout(function () { kd.dataset.bild = 'zu'; if (danach) danach(); }, 2400);
+  }
+  function lebeKurz() { clearTimeout(ruhe); kd.classList.add('lebt'); ruhe = setTimeout(function () { kd.classList.remove('lebt'); }, 60000); }
+  function setze(z) {
+    [gruss, ruhe, mund, folge].forEach(clearTimeout); clearInterval(nick);
+    kd.dataset.zustand = z; kd.dataset.mund = 'zu'; kd.dataset.bild = z === 'nachdenken' ? 'nachdenken' : 'zu';
+    $('lage').textContent = LAGE[z][0]; $('lage2').textContent = LAGE[z][1];
+    var redet = GESPRAECH.indexOf(z) >= 0;
+    $('k-pause').hidden = !redet; $('k-ende').hidden = !(redet || z === 'pause'); $('k-los').hidden = redet || z === 'ende';
+    $('k-los').textContent = z === 'pause' ? 'Weiter reden' : 'Französisch reden';
+    kd.classList.toggle('lebt', redet);
+    if (z === 'sprechen') plappere();
+    if (z === 'zuhoeren') nick = setInterval(nicke, 4600);
+    if (z === 'bereit') lebeKurz();
+    if (z === 'ende') { kd.classList.add('lebt'); winke('À bientôt !', function () { folge = setTimeout(function () { setze('bereit'); }, 2600); }); }
+    zeige();
+  }
+  // Stand-in for the sound level: syllables of uneven length, a short breath after each group.
+  function plappere() {
+    var n = 7;
+    (function silbe() {
+      if (kd.dataset.zustand !== 'sprechen') return;
+      if (n-- <= 0) { kd.dataset.mund = 'zu'; n = 5 + Math.random() * 7 | 0; mund = setTimeout(silbe, 380); return; }
+      var v = kd.dataset.mund, w = v === 'halb' ? (Math.random() < .65 ? 'offen' : 'zu') : 'halb';
+      kd.dataset.mund = w; mund = setTimeout(silbe, 75 + Math.random() * 75);
+    })();
+  }
+  function nicke() { var l = $('leib'); l.classList.remove('nickt'); void l.offsetWidth; l.classList.add('nickt');
+    if (++genickt % 2 === 0) { kd.dataset.lid = 'froh'; setTimeout(function () { kd.dataset.lid = 'auf'; }, 1100); } }
+  $('leib').addEventListener('animationend', function (e) { if (e.animationName === 'nicken') this.classList.remove('nickt'); });
+  (function blinzle() {
+    lid = setTimeout(function () {
+      if (kd.classList.contains('lebt') && kd.dataset.lid === 'auf') { kd.dataset.lid = 'zu'; setTimeout(function () { kd.dataset.lid = 'auf'; }, 130); }
+      blinzle();
+    }, 2600 + Math.random() * 3200);
+  })();
+  function oeffne() {
+    kd.dataset.ansicht = 'camille'; setze('bereit');
+    var f = $('figur'); f.classList.remove('kommt'); void f.offsetWidth; f.classList.add('kommt');
+    gruss = setTimeout(function () { winke('Salut !'); }, 900);
+  }
+  function zeige() { document.querySelectorAll('.gruppe').forEach(function (g) { g.querySelectorAll('button').forEach(function (b) {
+    b.setAttribute('aria-pressed', String(kd.dataset[g.dataset.feld] === b.dataset.wert)); }); }); }
+  document.querySelectorAll('.gruppe').forEach(function (g) { g.addEventListener('click', function (e) {
+    var w = e.target.dataset.wert; if (!w) return;
+    if (g.dataset.feld === 'zustand') { kd.dataset.ansicht = 'camille'; setze(w); }
+    else if (g.dataset.feld === 'ansicht') { if (w === 'camille') oeffne(); else { setze('bereit'); kd.dataset.ansicht = 'apps'; } }
+    else kd.dataset[g.dataset.feld] = w;
+    zeige(); }); });
+  // A tap on Camille: start, pause, go on. Same as in the cooking view.
+  function tipp() { var z = kd.dataset.zustand; if (z === 'ende') return; setze(GESPRAECH.indexOf(z) >= 0 ? 'pause' : 'zuhoeren'); }
+  $('figur').onclick = tipp; $('k-los').onclick = tipp; $('k-pause').onclick = tipp;
+  $('k-ende').onclick = function () { setze('ende'); };
+  $('zurueck').onclick = function () { setze('bereit'); kd.dataset.ansicht = 'apps'; zeige(); };
+  $('kachel').onclick = function () { oeffne(); zeige(); };
+  $('filou').onclick = function () { var f = this; f.classList.add('wach'); setTimeout(function () { f.classList.remove('wach'); }, 1300); };
+  oeffne(); zeige();
+})();
+</script>
+</html>
